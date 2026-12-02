@@ -1,6 +1,16 @@
 package com.castrolabs.kbplaybook.diagnostics
 
 import android.text.format.Formatter
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import com.castrolabs.kbplaybook.engine.documents.DocumentError
+import com.castrolabs.kbplaybook.library.BookStore
+import com.castrolabs.kbplaybook.library.StoredBook
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.TextButton
@@ -61,12 +71,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.castrolabs.kbplaybook.R
 import com.castrolabs.kbplaybook.core.design.KbPalette
 
 @Composable
-fun DiagnosticsScreen(vm: DiagnosticsViewModel = viewModel()) {
+fun DiagnosticsScreen(vm: DiagnosticsViewModel) {
     val sample = stringResource(R.string.diag_sample_text)
     LaunchedEffect(Unit) { vm.start(sample) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -94,6 +103,7 @@ fun DiagnosticsScreen(vm: DiagnosticsViewModel = viewModel()) {
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
+            item { BooksCard(state, vm) }
             item { PlayerCard(state, vm) }
             item { SourceSelector(state, vm) }
             if (state.source == VoiceSource.NEURAL) {
@@ -102,7 +112,7 @@ fun DiagnosticsScreen(vm: DiagnosticsViewModel = viewModel()) {
                 item { EngineCard(state, vm) }
                 item { VoiceCard(state, vm) }
             }
-            item { TextCard(state, vm) }
+            if (state.activeBookId == null) item { TextCard(state, vm) }
             itemsIndexed(state.segments) { index, seg ->
                 SegmentRow(index, seg.text, active = state.narration.currentIndex == index && (state.narration.playing || state.narration.buffering))
             }
@@ -177,6 +187,128 @@ private fun KbCard(title: String, content: @Composable () -> Unit) {
                 color = MaterialTheme.colorScheme.primary,
             )
             content()
+        }
+    }
+}
+
+@Composable
+private fun BooksCard(state: LabState, vm: DiagnosticsViewModel) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.importBooks(uris) }
+    KbCard(stringResource(R.string.books_section)) {
+        Text(stringResource(R.string.books_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val imp = state.importing
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = { picker.launch(BookStore.IMPORT_MIME_TYPES) }, enabled = imp?.running != true) {
+                Text(stringResource(R.string.books_import))
+            }
+            if (state.activeBookId != null) {
+                TextButton(onClick = vm::useSampleText) { Text(stringResource(R.string.books_use_sample)) }
+            }
+        }
+        if (imp != null) {
+            when {
+                imp.running && imp.totalPages > 0 -> {
+                    Text(stringResource(R.string.books_reading_pages, imp.page, imp.totalPages), style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(progress = { imp.page.toFloat() / imp.totalPages }, modifier = Modifier.fillMaxWidth())
+                }
+                imp.running -> {
+                    Text(stringResource(R.string.books_importing), style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                imp.error != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(importErrorText(imp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = vm::dismissImportError) { Text(stringResource(R.string.books_ok)) }
+                }
+            }
+        }
+        state.books.forEach { book ->
+            BookRow(book, state, vm)
+        }
+    }
+}
+
+@Composable
+private fun importErrorText(imp: ImportUi): String = when (imp.errorKind) {
+    DocumentError.PROTECTED -> stringResource(R.string.books_error_protected)
+    DocumentError.NO_TEXT -> stringResource(R.string.books_error_no_text)
+    DocumentError.CORRUPT -> stringResource(R.string.books_error_corrupt)
+    DocumentError.TOO_LARGE -> stringResource(R.string.books_error_too_large)
+    DocumentError.UNSUPPORTED -> stringResource(R.string.books_error_unsupported, imp.error.orEmpty())
+    null -> stringResource(R.string.lab_failed, imp.error.orEmpty())
+}
+
+@Composable
+private fun BookRow(book: StoredBook, state: LabState, vm: DiagnosticsViewModel) {
+    val open = state.openBookId == book.id
+    val active = state.activeBookId == book.id
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(
+                if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                MaterialTheme.shapes.medium,
+            )
+            .clickable { vm.openBook(if (open) null else book.id) }
+            .padding(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CoverThumb(book)
+            Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                if (book.authors.isNotEmpty()) {
+                    Text(book.authors.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(
+                    "${book.format.name} · " + pluralStringResource(R.plurals.books_chapters, book.chapterCount, book.chapterCount),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
+        }
+        if (open) {
+            book.warnings.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { vm.narrateBook(book.id) }, enabled = state.canNarrateBook) { Text(stringResource(R.string.books_listen)) }
+                TextButton(onClick = { vm.deleteBook(book.id) }) { Text(stringResource(R.string.books_delete)) }
+            }
+            Text(stringResource(R.string.books_delete_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            state.openBookChapters.forEachIndexed { i, title ->
+                Text(
+                    "${i + 1}. $title",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = state.canNarrateBook) { vm.narrateBook(book.id, i) }
+                        .padding(vertical = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoverThumb(book: StoredBook) {
+    val bitmap = remember(book.coverFile) {
+        book.coverFile?.let { f ->
+            runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(f.path, bounds)
+                var sample = 1
+                while (bounds.outHeight / (sample * 2) >= 240) sample *= 2
+                BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    Box(
+        Modifier
+            .size(width = 56.dp, height = 84.dp)
+            .background(KbPalette.Graphite, MaterialTheme.shapes.small),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bitmap != null) {
+            Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.small))
+        } else {
+            Text(book.title.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium, color = KbPalette.Gold)
         }
     }
 }

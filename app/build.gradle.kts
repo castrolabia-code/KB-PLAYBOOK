@@ -69,6 +69,7 @@ dependencies {
     implementation(project(":engine-text"))
     implementation(project(":engine-tts"))
     implementation(project(":engine-tts-neural"))
+    implementation(project(":engine-documents-pdf"))
     // Descargado y verificado por :engine-tts-neural (ver su build.gradle.kts).
     implementation(files(rootProject.file("third_party/sherpa-onnx/sherpa-onnx-1.13.6.aar")))
     implementation(libs.media3.exoplayer)

@@ -123,6 +123,8 @@ class NarrationController(
         params: SynthesisParams,
         paragraphPauseMs: Int,
         resumeRewindMs: Long,
+        /** Si se indica, empieza en esta posición (p. ej. el usuario eligió un capítulo) en lugar de la guardada. */
+        startAt: TextPosition? = null,
     ) {
         stop()
         this.bookId = bookId
@@ -130,10 +132,11 @@ class NarrationController(
         this.segments = plan
         durationsMs.clear(); rtfSum = 0.0; rtfCount = 0
         if (plan.isEmpty()) return
+        if (startAt != null) positions.save(bookId, SavedPosition(startAt, 0, textVersion))
         val saved = positions.load(bookId)?.takeIf { it.textVersion == textVersion }
         val startIndex = saved?.let { s -> plan.indexOfFirst { it.position == s.position.copy(charOffset = 0) } }
             ?.takeIf { it >= 0 } ?: 0
-        val startOffset = (saved?.offsetInSegmentMs ?: 0L) - resumeRewindMs
+        val startOffset = (saved?.offsetInSegmentMs ?: 0L) - if (startAt != null) 0 else resumeRewindMs
         firstIndex = if (startOffset < 0 && startIndex > 0) startIndex - 1 else startIndex
         val seekMs = if (firstIndex == startIndex) startOffset.coerceAtLeast(0) else 0L
         _state.value = NarrationState(buffering = true, currentIndex = firstIndex, preparedUntil = firstIndex - 1)

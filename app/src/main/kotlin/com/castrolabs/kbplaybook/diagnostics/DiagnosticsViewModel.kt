@@ -2,6 +2,11 @@ package com.castrolabs.kbplaybook.diagnostics
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
+import com.castrolabs.kbplaybook.engine.documents.DocumentError
+import com.castrolabs.kbplaybook.engine.documents.DocumentException
+import com.castrolabs.kbplaybook.library.ImportProgress
+import com.castrolabs.kbplaybook.library.StoredBook
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -62,6 +67,9 @@ data class PrepareState(
     val error: String? = null,
 )
 
+/** Estado de una importación en curso o terminada con error. */
+data class ImportUi(val running: Boolean, val page: Int = 0, val totalPages: Int = 0, val error: String? = null, val errorKind: DocumentError? = null)
+
 data class LabState(
     val source: VoiceSource = VoiceSource.NEURAL,
     val packStatus: Map<String, PackStatus> = emptyMap(),
@@ -79,7 +87,22 @@ data class LabState(
     val narration: NarrationState = NarrationState(),
     val cacheBytes: Long = 0,
     val prepare: PrepareState = PrepareState(),
+    val books: List<StoredBook> = emptyList(),
+    val importing: ImportUi? = null,
+    /** Libro abierto en el detalle (lista de capítulos). */
+    val openBookId: String? = null,
+    val openBookChapters: List<String> = emptyList(),
+    /** Libro que se está narrando; null = texto de prueba. */
+    val activeBookId: String? = null,
+    val activeTextVersion: String? = null,
 ) {
+    /** Hay una voz lista para narrar un libro. */
+    val canNarrateBook: Boolean
+        get() = when (source) {
+            VoiceSource.NEURAL -> selectedNeuralVoiceId != null
+            VoiceSource.SYSTEM -> systemStatus == EngineStatus.Ready
+        }
+
     val canNarrate: Boolean
         get() = segments.isNotEmpty() && when (source) {
             VoiceSource.NEURAL -> selectedNeuralVoiceId != null
@@ -115,27 +138,12 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         refreshPacks()
+        refreshBooks()
         (prefs.getString("neural_voice", null) ?: VoiceCatalog.DEFAULT_VOICE_ID)
             .let { id -> VoiceCatalog.voice(id)?.let { selectNeuralVoice(it) } }
         connectSystem(null)
         viewModelScope.launch { controller.state.collect { n -> _state.update { it.copy(narration = n) } } }
-        viewModelScope.launch {
-            WorkManager.getInstance(getApplication())
-                .getWorkInfosForUniqueWorkFlow(PrepareBookWorker.uniqueName(SAMPLE_BOOK_ID))
-                .collect { infos ->
-                    val info = infos.firstOrNull() ?: return@collect
-                    val data = if (info.state.isFinished) info.outputData else info.progress
-                    val p = PrepareState(
-                        running = info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED,
-                        done = data.getInt(PrepareBookWorker.KEY_DONE, 0),
-                        total = data.getInt(PrepareBookWorker.KEY_TOTAL, 0),
-                        finished = info.state == WorkInfo.State.SUCCEEDED,
-                        error = data.getString(PrepareBookWorker.KEY_ERROR),
-                    )
-                    _state.update { it.copy(prepare = p) }
-                    if (info.state.isFinished) refreshPacks()
-                }
-        }
+        observePrepare(SAMPLE_BOOK_ID)
     }
 
     private fun refreshPacks() {
@@ -264,12 +272,122 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setShowAllLanguages(show: Boolean) = _state.update { it.copy(showAllLanguages = show) }
 
+
+    private var prepareJob: Job? = null
+
+    private fun observePrepare(bookId: String) {
+        prepareJob?.cancel()
+        prepareJob = viewModelScope.launch {
+            WorkManager.getInstance(getApplication())
+                .getWorkInfosForUniqueWorkFlow(PrepareBookWorker.uniqueName(bookId))
+                .collect { infos ->
+                    val info = infos.firstOrNull() ?: return@collect
+                    val data = if (info.state.isFinished) info.outputData else info.progress
+                    val p = PrepareState(
+                        running = info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED,
+                        done = data.getInt(PrepareBookWorker.KEY_DONE, 0),
+                        total = data.getInt(PrepareBookWorker.KEY_TOTAL, 0),
+                        finished = info.state == WorkInfo.State.SUCCEEDED,
+                        error = data.getString(PrepareBookWorker.KEY_ERROR),
+                    )
+                    _state.update { it.copy(prepare = p) }
+                    if (info.state.isFinished) refreshPacks()
+                }
+        }
+    }
+
+    // ---------- Libros ----------
+
+    fun refreshBooks() {
+        viewModelScope.launch {
+            val books = withContext(Dispatchers.IO) { graph.books.list() }
+            _state.update { it.copy(books = books) }
+        }
+    }
+
+    fun importBooks(uris: List<Uri>) {
+        if (uris.isEmpty() || _state.value.importing?.running == true) return
+        viewModelScope.launch {
+            var last: StoredBook? = null
+            for (uri in uris) {
+                _state.update { it.copy(importing = ImportUi(running = true)) }
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        graph.books.import(uri, onProgress = { p ->
+                            if (p is ImportProgress.ReadingPages) {
+                                _state.update { it.copy(importing = ImportUi(running = true, page = p.page, totalPages = p.total)) }
+                            }
+                        })
+                    }
+                }
+                result.onSuccess { last = it }.onFailure { e ->
+                    val kind = (e as? DocumentException)?.error
+                    _state.update { it.copy(importing = ImportUi(running = false, error = e.message ?: "error", errorKind = kind)) }
+                    refreshBooks()
+                    return@launch
+                }
+            }
+            _state.update { it.copy(importing = null) }
+            refreshBooks()
+            last?.let { openBook(it.id) }
+        }
+    }
+
+    fun dismissImportError() = _state.update { it.copy(importing = null) }
+
+    fun openBook(id: String?) {
+        if (id == null) { _state.update { it.copy(openBookId = null, openBookChapters = emptyList()) }; return }
+        viewModelScope.launch {
+            val titles = withContext(Dispatchers.IO) { runCatching { graph.books.chapters(id).map { it.title } }.getOrDefault(emptyList()) }
+            _state.update { it.copy(openBookId = id, openBookChapters = titles) }
+        }
+    }
+
+    /** Borra la copia administrada del libro y su audio generado. El archivo original del usuario no se toca. */
+    fun deleteBook(id: String) {
+        if (_state.value.activeBookId == id) controller.stop()
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                graph.books.delete(id)
+                graph.audioCache.clearBook(id)
+                graph.positions.clear(id)
+                graph.pinBook(id, false)
+            }
+            _state.update { s ->
+                s.copy(
+                    openBookId = s.openBookId.takeIf { it != id },
+                    activeBookId = s.activeBookId.takeIf { it != id },
+                    segments = if (s.activeBookId == id) planner.prepare(listOf(RawChapter("Prueba", s.text))).flatMap { it.segments } else s.segments,
+                )
+            }
+            refreshBooks()
+        }
+    }
+
+    /** Narra el libro [id]; con [chapterIndex] empieza en ese capítulo, si no retoma donde quedó. */
+    fun narrateBook(id: String, chapterIndex: Int? = null) {
+        viewModelScope.launch {
+            val book = _state.value.books.firstOrNull { it.id == id } ?: return@launch
+            val plan = withContext(Dispatchers.Default) { planner.prepare(graph.books.chapters(id)).flatMap { it.segments } }
+            controller.stop()
+            _state.update { it.copy(activeBookId = id, activeTextVersion = book.textVersion, segments = plan) }
+            narrate(startAt = chapterIndex?.let { c -> plan.firstOrNull { it.position.chapterIndex == c }?.position })
+        }
+    }
+
+    fun useSampleText() {
+        controller.stop()
+        val s = _state.value
+        _state.update { it.copy(activeBookId = null, activeTextVersion = null, segments = planner.prepare(listOf(RawChapter("Prueba", s.text))).flatMap { it.segments }) }
+    }
+
     // ---------- Texto y narración ----------
 
     fun updateText(text: String) {
-        controller.stop()
+        val s = _state.value
+        if (s.activeBookId == null) controller.stop()
         val segments = planner.prepare(listOf(RawChapter("Prueba", text))).flatMap { it.segments }
-        _state.update { it.copy(text = text, segments = segments) }
+        _state.update { it.copy(text = text, segments = if (it.activeBookId == null) segments else it.segments) }
     }
 
     fun setPlaybackSpeed(speed: Float) {
@@ -280,7 +398,9 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setPitch(pitch: Float) = _state.update { it.copy(pitch = pitch) }
 
-    fun narrate() {
+    fun narrate() = narrate(startAt = null)
+
+    private fun narrate(startAt: com.castrolabs.kbplaybook.core.model.TextPosition?) {
         val s = _state.value
         if (!s.canNarrate) return
         val synthesizer = when (s.source) {
@@ -292,13 +412,14 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
         }
         controller.setPlaybackSpeed(s.playbackSpeed)
         controller.start(
-            bookId = SAMPLE_BOOK_ID,
-            textVersion = AudioCacheKey.textHash(s.text),
+            bookId = s.activeBookId ?: SAMPLE_BOOK_ID,
+            textVersion = s.activeTextVersion ?: AudioCacheKey.textHash(s.text),
             plan = s.segments,
             synthesizer = synthesizer,
             params = SynthesisParams(pitch = if (s.source == VoiceSource.SYSTEM) s.pitch else 1f),
             paragraphPauseMs = PARAGRAPH_PAUSE_MS,
             resumeRewindMs = RESUME_REWIND_MS,
+            startAt = startAt,
         )
     }
 
@@ -306,10 +427,15 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
     fun prepareAll() {
         val s = _state.value
         val voiceId = s.selectedNeuralVoiceId ?: return
-        PrepareBookWorker.enqueue(getApplication(), SAMPLE_BOOK_ID, voiceId, s.text, PARAGRAPH_PAUSE_MS)
+        if (s.activeBookId != null) {
+            PrepareBookWorker.enqueueStoredBook(getApplication(), s.activeBookId, voiceId, PARAGRAPH_PAUSE_MS)
+        } else {
+            PrepareBookWorker.enqueue(getApplication(), SAMPLE_BOOK_ID, voiceId, s.text, PARAGRAPH_PAUSE_MS)
+        }
+        observePrepare(s.activeBookId ?: SAMPLE_BOOK_ID)
     }
 
-    fun cancelPrepare() = PrepareBookWorker.cancel(getApplication(), SAMPLE_BOOK_ID)
+    fun cancelPrepare() = PrepareBookWorker.cancel(getApplication(), _state.value.activeBookId ?: SAMPLE_BOOK_ID)
 
     fun togglePlayPause() = controller.togglePlayPause()
     fun next() = controller.nextSegment()
@@ -322,7 +448,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restartFromBeginning() {
         controller.stop()
-        graph.positions.clear(SAMPLE_BOOK_ID)
+        graph.positions.clear(_state.value.activeBookId ?: SAMPLE_BOOK_ID)
         narrate()
     }
 

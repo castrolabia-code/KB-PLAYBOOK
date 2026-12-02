@@ -26,10 +26,14 @@ class PrepareBookWorker(context: Context, params: WorkerParameters) : CoroutineW
         val graph = (applicationContext as KbApp).graph
         val bookId = inputData.getString(KEY_BOOK) ?: return Result.failure()
         val voice = inputData.getString(KEY_VOICE)?.let(VoiceCatalog::voice) ?: return Result.failure()
-        val textFile = inputData.getString(KEY_TEXT_FILE)?.let(::File)?.takeIf { it.isFile } ?: return Result.failure()
         val pause = inputData.getInt(KEY_PAUSE, 450)
-
-        val plan = NarrationPlanner().prepare(listOf(RawChapter("", textFile.readText()))).flatMap { it.segments }
+        val chapters = if (inputData.getBoolean(KEY_STORED, false)) {
+            runCatching { graph.books.chapters(bookId) }.getOrElse { return Result.failure() }
+        } else {
+            val textFile = inputData.getString(KEY_TEXT_FILE)?.let(::File)?.takeIf { it.isFile } ?: return Result.failure()
+            listOf(RawChapter("", textFile.readText()))
+        }
+        val plan = NarrationPlanner().prepare(chapters).flatMap { it.segments }
         graph.pinBook(bookId, true)
         val renderer = SegmentRenderer(graph.audioCache, NeuralSynthesizer(graph.neural, voice), SynthesisParams(), pause, bookId)
         for (i in plan.indices) {
@@ -50,6 +54,7 @@ class PrepareBookWorker(context: Context, params: WorkerParameters) : CoroutineW
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
         const val KEY_ERROR = "error"
+        const val KEY_STORED = "stored"
 
         fun uniqueName(bookId: String) = "prepare-$bookId"
 
@@ -59,6 +64,13 @@ class PrepareBookWorker(context: Context, params: WorkerParameters) : CoroutineW
             val data: Data = workDataOf(
                 KEY_BOOK to bookId, KEY_VOICE to voiceId, KEY_TEXT_FILE to textFile.absolutePath, KEY_PAUSE to paragraphPauseMs,
             )
+            val request = OneTimeWorkRequestBuilder<PrepareBookWorker>().setInputData(data).build()
+            WorkManager.getInstance(context).enqueueUniqueWork(uniqueName(bookId), ExistingWorkPolicy.REPLACE, request)
+        }
+
+        /** Prepara un libro de la biblioteca (lee sus capítulos guardados). */
+        fun enqueueStoredBook(context: Context, bookId: String, voiceId: String, paragraphPauseMs: Int) {
+            val data = workDataOf(KEY_BOOK to bookId, KEY_VOICE to voiceId, KEY_STORED to true, KEY_PAUSE to paragraphPauseMs)
             val request = OneTimeWorkRequestBuilder<PrepareBookWorker>().setInputData(data).build()
             WorkManager.getInstance(context).enqueueUniqueWork(uniqueName(bookId), ExistingWorkPolicy.REPLACE, request)
         }

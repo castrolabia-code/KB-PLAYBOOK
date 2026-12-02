@@ -27,6 +27,7 @@ class AppGraph(app: Application) {
     )
     val audioCache = AudioSegmentCache(File(app.filesDir, "audio-cache"), maxBytes = DEFAULT_CACHE_BYTES)
     val positions = PositionStore(app)
+    val books = com.castrolabs.kbplaybook.library.BookStore(app)
 
     /** Motor neuronal compartido: un único modelo cargado en memoria para toda la app. */
     val neural = SherpaOnnxEngine(voiceInstaller)

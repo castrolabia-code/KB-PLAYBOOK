@@ -61,4 +61,23 @@
         <item quantity="one">Done: %1$d sentence prepared and saved.</item>
         <item quantity="other">Done: %1$d sentences prepared and saved.</item>
     </plurals>
+    <string name="books_section">Books</string>
+    <string name="books_intro">Import EPUB, PDF, TXT, DOCX, HTML or FB2. A copy is saved in the app: your original file is never modified.</string>
+    <string name="books_import">Import book</string>
+    <string name="books_use_sample">Use sample text</string>
+    <string name="books_importing">Processing the book…</string>
+    <string name="books_reading_pages">Reading page %1$d of %2$d…</string>
+    <string name="books_ok">OK</string>
+    <string name="books_error_protected">This book is protected (DRM or password). KB-PLAYBOOK does not bypass protections.</string>
+    <string name="books_error_no_text">No readable text was found. If it is a scanned PDF, it will need text recognition (OCR), coming in a future version.</string>
+    <string name="books_error_corrupt">The file is damaged or incomplete.</string>
+    <string name="books_error_too_large">The file exceeds the safety size limits.</string>
+    <string name="books_error_unsupported">Unsupported format: %1$s</string>
+    <string name="books_listen">Listen</string>
+    <string name="books_delete">Remove from app</string>
+    <string name="books_delete_note">Removing deletes the app copy and its audio; your original file stays intact.</string>
+    <plurals name="books_chapters">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
 </resources>

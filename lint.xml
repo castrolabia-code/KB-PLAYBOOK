@@ -9,4 +9,9 @@
     <issue id="ObsoleteSdkInt">
         <ignore regexp="mipmap-anydpi-v26" />
     </issue>
+    <!-- Código TLS dentro de BouncyCastle (dependencia de PdfBox-Android): la app no lo usa para red. -->
+    <issue id="TrustAllX509TrustManager">
+        <ignore path="**/org.bouncycastle/**" />
+        <ignore regexp="bouncycastle" />
+    </issue>
 </lint>
