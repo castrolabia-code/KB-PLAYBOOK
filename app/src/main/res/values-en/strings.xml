@@ -53,4 +53,12 @@
     <string name="lab_clear_cache">Delete generated audio</string>
     <string name="lab_select_voice_first">Download and choose a voice to start.</string>
     <string name="lab_recommended">RECOMMENDED · MOST NATURAL</string>
+    <string name="lab_prepare_title">Prepared mode</string>
+    <string name="lab_prepare_hint">Generates all the audio in advance, in the background, so you can listen later without waiting.</string>
+    <string name="lab_prepare_button">Prepare all</string>
+    <string name="lab_prepare_progress">Preparing sentence %1$d of %2$d…</string>
+    <plurals name="lab_prepare_done">
+        <item quantity="one">Done: %1$d sentence prepared and saved.</item>
+        <item quantity="other">Done: %1$d sentences prepared and saved.</item>
+    </plurals>
 </resources>

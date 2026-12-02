@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -298,14 +299,20 @@ private fun PlayerCard(state: LabState, vm: DiagnosticsViewModel) {
             horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedButton(onClick = vm::previous, enabled = active) { Text("‹‹", fontWeight = FontWeight.Bold) }
+            val prevLabel = stringResource(R.string.lab_previous)
+            OutlinedButton(onClick = vm::previous, enabled = active, modifier = Modifier.semantics { contentDescription = prevLabel }) {
+                Text("‹‹", fontWeight = FontWeight.Bold)
+            }
             PlayPauseButton(
                 playing = n.playing,
                 enabled = state.canNarrate,
                 onClick = { if (active) vm.togglePlayPause() else vm.narrate() },
                 label = stringResource(if (n.playing) R.string.lab_pause else R.string.lab_play),
             )
-            OutlinedButton(onClick = vm::next, enabled = active) { Text("››", fontWeight = FontWeight.Bold) }
+            val nextLabel = stringResource(R.string.lab_next)
+            OutlinedButton(onClick = vm::next, enabled = active, modifier = Modifier.semantics { contentDescription = nextLabel }) {
+                Text("››", fontWeight = FontWeight.Bold)
+            }
         }
         Text(
             when {
@@ -314,6 +321,7 @@ private fun PlayerCard(state: LabState, vm: DiagnosticsViewModel) {
                 n.buffering -> stringResource(R.string.lab_status_buffering)
                 n.playing -> stringResource(R.string.lab_status_playing, n.currentIndex + 1, total)
                 active -> stringResource(R.string.lab_status_paused, n.currentIndex + 1, total)
+                !state.canNarrate -> ""
                 else -> stringResource(R.string.lab_status_idle)
             },
             style = MaterialTheme.typography.bodyLarge,
@@ -335,6 +343,10 @@ private fun PlayerCard(state: LabState, vm: DiagnosticsViewModel) {
             OutlinedButton(onClick = vm::stop, enabled = active) { Text(stringResource(R.string.lab_stop)) }
             TextButton(onClick = vm::restartFromBeginning, enabled = state.canNarrate) { Text(stringResource(R.string.lab_restart)) }
         }
+        if (state.source == VoiceSource.NEURAL && state.selectedNeuralVoiceId != null) {
+            HorizontalDivider()
+            PrepareSection(state, vm)
+        }
         HorizontalDivider()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -345,6 +357,31 @@ private fun PlayerCard(state: LabState, vm: DiagnosticsViewModel) {
             )
             TextButton(onClick = vm::clearAudioCache) { Text(stringResource(R.string.lab_clear_cache)) }
         }
+    }
+}
+
+@Composable
+private fun PrepareSection(state: LabState, vm: DiagnosticsViewModel) {
+    val p = state.prepare
+    Text(stringResource(R.string.lab_prepare_title), style = MaterialTheme.typography.titleMedium)
+    Text(
+        when {
+            p.error != null -> stringResource(R.string.lab_failed, p.error)
+            p.running && p.total > 0 -> stringResource(R.string.lab_prepare_progress, p.done, p.total)
+            p.running -> stringResource(R.string.lab_installing)
+            p.finished -> pluralStringResource(R.plurals.lab_prepare_done, p.total, p.total)
+            else -> stringResource(R.string.lab_prepare_hint)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (p.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (p.running && p.total > 0) {
+        LinearProgressIndicator(progress = { p.done.toFloat() / p.total }, modifier = Modifier.fillMaxWidth())
+    }
+    if (p.running) {
+        OutlinedButton(onClick = vm::cancelPrepare) { Text(stringResource(R.string.lab_cancel)) }
+    } else {
+        OutlinedButton(onClick = vm::prepareAll, enabled = state.segments.isNotEmpty()) { Text(stringResource(R.string.lab_prepare_button)) }
     }
 }
 

@@ -7,14 +7,11 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.castrolabs.kbplaybook.core.model.TextPosition
-import com.castrolabs.kbplaybook.engine.cache.AudioCacheKey
 import com.castrolabs.kbplaybook.engine.cache.AudioSegmentCache
-import com.castrolabs.kbplaybook.engine.cache.WavWriter
 import com.castrolabs.kbplaybook.engine.text.PreparedSegment
 import com.castrolabs.kbplaybook.engine.tts.SpeakRequest
 import com.castrolabs.kbplaybook.engine.tts.SynthesisParams
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Fuente de síntesis: produce el WAV de un segmento. */
@@ -144,44 +140,19 @@ class NarrationController(
         player.clearMediaItems()
         player.playWhenReady = true
 
+        val renderer = SegmentRenderer(cache, synthesizer, params, paragraphPauseMs, bookId)
         producer = scope.launch {
             var i = firstIndex
             while (isActive && i < plan.size) {
                 // Control del búfer: no sintetizar más de lo necesario (ahorro de batería y almacenamiento).
                 while (isActive && aheadMs(i) > targetAheadMs) delay(250)
-                val seg = plan[i]
-                val endsParagraph = i == plan.lastIndex || plan[i + 1].paragraphIndex != seg.paragraphIndex ||
-                    plan[i + 1].position.chapterIndex != seg.position.chapterIndex
-                val pause = if (endsParagraph) paragraphPauseMs else 0
-                val key = AudioCacheKey(
-                    bookId = bookId,
-                    textHash = AudioCacheKey.textHash(seg.text),
-                    voiceId = synthesizer.voiceKey,
-                    modelVersion = synthesizer.modelVersion,
-                    synthesisParams = "p=${params.pitch};s=${params.speechRate};pause=$pause",
-                    position = seg.position,
-                )
-                val file = withContext(Dispatchers.IO) { cache.get(key) } ?: run {
-                    var failure: Throwable? = null
-                    val t0 = System.nanoTime()
-                    val tmp = cache.tempFileFor(key)
-                    val result = synthesizer.synthesize(seg.text, tmp, pause)
-                    val f = withContext(Dispatchers.IO) {
-                        runCatching { result.getOrThrow(); cache.commit(key, tmp) }
-                            .onFailure { failure = it; tmp.delete() }.getOrNull()
-                    }
-                    if (f != null) {
-                        val synthMs = (System.nanoTime() - t0) / 1_000_000
-                        val audioMs = WavWriter.durationMs(f)
-                        if (audioMs > 0) recordRtf(synthMs.toDouble() / audioMs)
-                    }
-                    f ?: run {
-                        _state.update { it.copy(error = failure?.message ?: "Error de síntesis", buffering = false) }
-                        return@launch
-                    }
+                val rendered = renderer.render(plan, i).getOrElse { e ->
+                    _state.update { it.copy(error = e.message ?: "Error de síntesis", buffering = false) }
+                    return@launch
                 }
-                durationsMs[i] = WavWriter.durationMs(file)
-                val item = MediaItem.Builder().setMediaId(i.toString()).setUri(Uri.fromFile(file)).build()
+                rendered.rtf?.let(::recordRtf)
+                durationsMs[i] = rendered.durationMs
+                val item = MediaItem.Builder().setMediaId(i.toString()).setUri(Uri.fromFile(rendered.file)).build()
                 player.addMediaItem(item)
                 if (i == firstIndex) {
                     player.prepare()

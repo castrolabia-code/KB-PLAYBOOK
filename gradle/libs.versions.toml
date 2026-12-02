@@ -11,6 +11,7 @@ lifecycle = "2.10.0"
 splashscreen = "1.0.1"
 junit = "4.13.2"
 media3 = "1.10.1"
+work = "2.10.5"
 commonsCompress = "1.28.0"
 androidxTestRunner = "1.6.2"
 androidxTestExtJunit = "1.2.1"
@@ -38,6 +39,7 @@ androidx-test-services-storage = { module = "androidx.test.services:storage", ve
 androidx-test-services = { module = "androidx.test.services:test-services", version.ref = "androidxTestServices" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }

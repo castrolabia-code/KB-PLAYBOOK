@@ -21,6 +21,7 @@ class NeuralSynthesizer(
 
     override suspend fun synthesize(text: String, target: File, trailingSilenceMs: Int): Result<Long> =
         engine.synthesizeToFile(
+            voice,
             SpeakRequest("n-${utteranceCounter.incrementAndGet()}", text),
             SynthesisParams(speechRate = 1.0f),
             target,

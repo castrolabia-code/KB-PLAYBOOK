@@ -1,6 +1,9 @@
 package com.castrolabs.kbplaybook
 
 import android.app.Application
+import android.content.Context
+import androidx.core.content.edit
+import com.castrolabs.kbplaybook.engine.tts.neural.SherpaOnnxEngine
 import com.castrolabs.kbplaybook.engine.cache.AudioSegmentCache
 import com.castrolabs.kbplaybook.engine.voicepack.VoicePackInstaller
 import com.castrolabs.kbplaybook.narration.PositionStore
@@ -24,6 +27,21 @@ class AppGraph(app: Application) {
     )
     val audioCache = AudioSegmentCache(File(app.filesDir, "audio-cache"), maxBytes = DEFAULT_CACHE_BYTES)
     val positions = PositionStore(app)
+
+    /** Motor neuronal compartido: un único modelo cargado en memoria para toda la app. */
+    val neural = SherpaOnnxEngine(voiceInstaller)
+
+    private val pinPrefs = app.getSharedPreferences("kb_cache_pins", Context.MODE_PRIVATE)
+
+    init {
+        pinPrefs.getStringSet("pinned", emptySet()).orEmpty().forEach(audioCache::pin)
+    }
+
+    /** Conserva el audio de un libro frente a la limpieza automática (modo preparado). */
+    fun pinBook(bookId: String, pinned: Boolean) {
+        if (pinned) audioCache.pin(bookId) else audioCache.unpin(bookId)
+        pinPrefs.edit { putStringSet("pinned", audioCache.pinnedBooks) }
+    }
 
     companion object {
         const val DEFAULT_CACHE_BYTES = 1024L * 1024 * 1024 // 1 GiB, configurable en Ajustes (fase 4)

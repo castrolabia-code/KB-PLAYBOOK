@@ -1,6 +1,7 @@
 package com.castrolabs.kbplaybook.narration
 
 import android.content.Context
+import androidx.core.content.edit
 import com.castrolabs.kbplaybook.core.model.TextPosition
 
 /** Posición guardada: textual (canónica) más el desplazamiento dentro del audio del segmento. */
@@ -14,12 +15,12 @@ class PositionStore(context: Context) {
     private val prefs = context.getSharedPreferences("kb_positions", Context.MODE_PRIVATE)
 
     fun save(bookId: String, saved: SavedPosition) {
-        prefs.edit()
-            .putString(bookId, listOf(
+        prefs.edit {
+            putString(bookId, listOf(
                 saved.position.chapterIndex, saved.position.segmentIndex, saved.position.charOffset,
                 saved.offsetInSegmentMs, saved.textVersion,
             ).joinToString("|"))
-            .apply()
+        }
     }
 
     fun load(bookId: String): SavedPosition? {
@@ -34,5 +35,5 @@ class PositionStore(context: Context) {
         }.getOrNull()
     }
 
-    fun clear(bookId: String) = prefs.edit().remove(bookId).apply()
+    fun clear(bookId: String) = prefs.edit { remove(bookId) }
 }

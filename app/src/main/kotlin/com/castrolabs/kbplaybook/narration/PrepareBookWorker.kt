@@ -1,0 +1,69 @@
+package com.castrolabs.kbplaybook.narration
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.castrolabs.kbplaybook.KbApp
+import com.castrolabs.kbplaybook.engine.text.NarrationPlanner
+import com.castrolabs.kbplaybook.engine.text.RawChapter
+import com.castrolabs.kbplaybook.engine.tts.SynthesisParams
+import com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog
+import java.io.File
+
+/**
+ * Modo preparado: genera de antemano todo el audio de un texto con una voz neuronal, para escucharlo
+ * después sin esperas (útil con voces lentas o teléfonos modestos). Reanudable: los segmentos ya
+ * generados se toman de la caché. El libro queda fijado para que la limpieza automática no lo borre.
+ */
+class PrepareBookWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        val graph = (applicationContext as KbApp).graph
+        val bookId = inputData.getString(KEY_BOOK) ?: return Result.failure()
+        val voice = inputData.getString(KEY_VOICE)?.let(VoiceCatalog::voice) ?: return Result.failure()
+        val textFile = inputData.getString(KEY_TEXT_FILE)?.let(::File)?.takeIf { it.isFile } ?: return Result.failure()
+        val pause = inputData.getInt(KEY_PAUSE, 450)
+
+        val plan = NarrationPlanner().prepare(listOf(RawChapter("", textFile.readText()))).flatMap { it.segments }
+        graph.pinBook(bookId, true)
+        val renderer = SegmentRenderer(graph.audioCache, NeuralSynthesizer(graph.neural, voice), SynthesisParams(), pause, bookId)
+        for (i in plan.indices) {
+            if (isStopped) return Result.retry()
+            renderer.render(plan, i).getOrElse { e ->
+                return Result.failure(workDataOf(KEY_ERROR to (e.message ?: "error")))
+            }
+            setProgress(workDataOf(KEY_DONE to i + 1, KEY_TOTAL to plan.size))
+        }
+        return Result.success(workDataOf(KEY_DONE to plan.size, KEY_TOTAL to plan.size))
+    }
+
+    companion object {
+        const val KEY_BOOK = "book"
+        const val KEY_VOICE = "voice"
+        const val KEY_TEXT_FILE = "text_file"
+        const val KEY_PAUSE = "pause"
+        const val KEY_DONE = "done"
+        const val KEY_TOTAL = "total"
+        const val KEY_ERROR = "error"
+
+        fun uniqueName(bookId: String) = "prepare-$bookId"
+
+        fun enqueue(context: Context, bookId: String, voiceId: String, text: String, paragraphPauseMs: Int) {
+            val dir = File(context.filesDir, "prepare").apply { mkdirs() }
+            val textFile = File(dir, bookId.hashCode().toUInt().toString() + ".txt").apply { writeText(text) }
+            val data: Data = workDataOf(
+                KEY_BOOK to bookId, KEY_VOICE to voiceId, KEY_TEXT_FILE to textFile.absolutePath, KEY_PAUSE to paragraphPauseMs,
+            )
+            val request = OneTimeWorkRequestBuilder<PrepareBookWorker>().setInputData(data).build()
+            WorkManager.getInstance(context).enqueueUniqueWork(uniqueName(bookId), ExistingWorkPolicy.REPLACE, request)
+        }
+
+        fun cancel(context: Context, bookId: String) =
+            WorkManager.getInstance(context).cancelUniqueWork(uniqueName(bookId))
+    }
+}

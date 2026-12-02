@@ -91,9 +91,25 @@ class SherpaOnnxEngine(
         params: SynthesisParams,
         target: File,
         trailingSilenceMs: Int,
+    ): Result<File> {
+        val v = voice ?: return Result.failure(IllegalStateException("No hay una voz neuronal seleccionada"))
+        return synthesizeToFile(v, request, params, target, trailingSilenceMs)
+    }
+
+    /**
+     * Sintetiza con una voz explícita. Varias fuentes (reproductor y preparación en segundo plano) pueden
+     * compartir el motor: las llamadas se serializan y el modelo solo se recarga si cambia el paquete.
+     */
+    suspend fun synthesizeToFile(
+        v: NeuralVoice,
+        request: SpeakRequest,
+        params: SynthesisParams,
+        target: File,
+        trailingSilenceMs: Int,
     ): Result<File> = withContext(Dispatchers.Default) {
         runCatching {
-            val v = voice ?: error("No hay una voz neuronal seleccionada")
+            val pack = VoiceCatalog.pack(v.packId) ?: error("Paquete desconocido ${v.packId}")
+            check(installer.isInstalled(pack)) { "La voz ${v.id} no está instalada" }
             mutex.withLock {
                 val engine = ensureLoaded(v)
                 val t0 = System.nanoTime()
@@ -164,9 +180,10 @@ class SherpaOnnxEngine(
     override fun stop() = Unit
 
     override fun shutdown() {
-        tts?.release()
-        tts = null
-        loadedPackId = null
+        // Libera el modelo sin interrumpir una síntesis en curso.
+        if (mutex.tryLock()) {
+            try { tts?.release(); tts = null; loadedPackId = null } finally { mutex.unlock() }
+        }
     }
 
     companion object {

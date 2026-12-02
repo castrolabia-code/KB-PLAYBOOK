@@ -15,6 +15,10 @@ import com.castrolabs.kbplaybook.engine.voicepack.VoicePackInstaller
 import com.castrolabs.kbplaybook.narration.NarrationController
 import com.castrolabs.kbplaybook.narration.NeuralSynthesizer
 import com.castrolabs.kbplaybook.narration.PositionStore
+import com.castrolabs.kbplaybook.narration.PrepareBookWorker
+import com.castrolabs.kbplaybook.narration.SegmentRenderer
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,7 +64,8 @@ class NeuralNarrationTest {
         @BeforeClass @JvmStatic
         fun instalarVoz() {
             root = File(ctx.filesDir, "test-neural").apply { deleteRecursively(); mkdirs() }
-            installer = VoicePackInstaller(File(root, "voices"), File(root, "dl"))
+            // Se usa el instalador real de la app: el worker del modo preparado lo necesita.
+            installer = (ctx.applicationContext as KbApp).graph.voiceInstaller
             val t0 = System.nanoTime()
             installer.install(pack)
             val secs = (System.nanoTime() - t0) / 1e9
@@ -68,7 +73,10 @@ class NeuralNarrationTest {
         }
 
         @AfterClass @JvmStatic
-        fun limpiar() { root.deleteRecursively() }
+        fun limpiar() {
+            root.deleteRecursively()
+            installer.uninstall(pack)
+        }
     }
 
     private fun plan() = NarrationPlanner().prepare(listOf(RawChapter("Prueba", TEXT))).flatMap { it.segments }
@@ -96,6 +104,30 @@ class NeuralNarrationTest {
                 "voice=${voice.id} pack=${pack.id}\n" + lines.joinToString("\n") + "\nrtf_sin_primer_segmento=%.3f\n".format(rtf),
         )
         assertTrue("RTF medido $rtf: el emulador de CI no alcanza ni 1/3 del tiempo real", rtf < 3.0)
+    }
+
+    @Test
+    fun d_modoPreparadoGeneraTodoEnSegundoPlano(): Unit = runBlocking {
+        val graph = (ctx.applicationContext as KbApp).graph
+        val book = "test-preparado-${System.nanoTime()}"
+        val wm = WorkManager.getInstance(ctx)
+        PrepareBookWorker.enqueue(ctx, book, voice.id, TEXT, 450)
+        val info = withTimeout(240_000) {
+            wm.getWorkInfosForUniqueWorkFlow(PrepareBookWorker.uniqueName(book)).first { l -> l.firstOrNull()?.state?.isFinished == true }.first()
+        }
+        assertEquals(WorkInfo.State.SUCCEEDED, info.state)
+        val total = info.outputData.getInt(PrepareBookWorker.KEY_TOTAL, -1)
+        assertEquals(plan().size, total)
+        assertTrue("libro fijado", book in graph.audioCache.pinnedBooks)
+        val bytes = graph.audioCache.bookSizeBytes(book)
+        assertTrue("audio preparado en caché", bytes > 0)
+        // Todos los segmentos deben estar en caché con las mismas claves que usa el reproductor.
+        val renderer = SegmentRenderer(graph.audioCache, NeuralSynthesizer(graph.neural, voice), SynthesisParams(), 450, book)
+        val segs = plan()
+        segs.indices.forEach { assertTrue("segmento $it en caché", renderer.isCached(segs, it)) }
+        Evidence.text("prepare_report.txt", "segmentos=$total bytes=$bytes estado=${info.state}\n")
+        graph.pinBook(book, false)
+        graph.audioCache.clearBook(book)
     }
 
     @Test

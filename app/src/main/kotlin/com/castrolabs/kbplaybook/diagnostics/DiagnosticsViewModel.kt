@@ -2,6 +2,7 @@ package com.castrolabs.kbplaybook.diagnostics
 
 import android.app.Application
 import android.content.Context
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.castrolabs.kbplaybook.KbApp
@@ -22,6 +23,9 @@ import com.castrolabs.kbplaybook.narration.NarrationController
 import com.castrolabs.kbplaybook.narration.NarrationState
 import com.castrolabs.kbplaybook.narration.NeuralSynthesizer
 import com.castrolabs.kbplaybook.narration.SystemSynthesizer
+import com.castrolabs.kbplaybook.narration.PrepareBookWorker
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +53,15 @@ sealed interface PackStatus {
     data class Failed(val message: String) : PackStatus
 }
 
+/** Progreso del modo preparado (generación anticipada en segundo plano). */
+data class PrepareState(
+    val running: Boolean = false,
+    val done: Int = 0,
+    val total: Int = 0,
+    val finished: Boolean = false,
+    val error: String? = null,
+)
+
 data class LabState(
     val source: VoiceSource = VoiceSource.NEURAL,
     val packStatus: Map<String, PackStatus> = emptyMap(),
@@ -65,6 +78,7 @@ data class LabState(
     val pitch: Float = 1.0f,
     val narration: NarrationState = NarrationState(),
     val cacheBytes: Long = 0,
+    val prepare: PrepareState = PrepareState(),
 ) {
     val canNarrate: Boolean
         get() = segments.isNotEmpty() && when (source) {
@@ -78,7 +92,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
     private val graph = (app as KbApp).graph
     private val prefs = app.getSharedPreferences("kb_lab", Context.MODE_PRIVATE)
     private val planner = NarrationPlanner()
-    private val neural = SherpaOnnxEngine(graph.voiceInstaller)
+    private val neural = graph.neural
     private var system: AndroidSystemTtsEngine? = null
     private val downloads = mutableMapOf<String, Job>()
     private val cancelled = mutableSetOf<String>()
@@ -105,6 +119,23 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
             .let { id -> VoiceCatalog.voice(id)?.let { selectNeuralVoice(it) } }
         connectSystem(null)
         viewModelScope.launch { controller.state.collect { n -> _state.update { it.copy(narration = n) } } }
+        viewModelScope.launch {
+            WorkManager.getInstance(getApplication())
+                .getWorkInfosForUniqueWorkFlow(PrepareBookWorker.uniqueName(SAMPLE_BOOK_ID))
+                .collect { infos ->
+                    val info = infos.firstOrNull() ?: return@collect
+                    val data = if (info.state.isFinished) info.outputData else info.progress
+                    val p = PrepareState(
+                        running = info.state == WorkInfo.State.RUNNING || info.state == WorkInfo.State.ENQUEUED,
+                        done = data.getInt(PrepareBookWorker.KEY_DONE, 0),
+                        total = data.getInt(PrepareBookWorker.KEY_TOTAL, 0),
+                        finished = info.state == WorkInfo.State.SUCCEEDED,
+                        error = data.getString(PrepareBookWorker.KEY_ERROR),
+                    )
+                    _state.update { it.copy(prepare = p) }
+                    if (info.state.isFinished) refreshPacks()
+                }
+        }
     }
 
     private fun refreshPacks() {
@@ -127,7 +158,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setSource(source: VoiceSource) {
         controller.stop()
-        prefs.edit().putString("source", source.name).apply()
+        prefs.edit { putString("source", source.name) }
         _state.update { it.copy(source = source) }
     }
 
@@ -177,7 +208,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
             controller.stop()
             neural.shutdown()
             _state.update { it.copy(selectedNeuralVoiceId = null) }
-            prefs.edit().remove("neural_voice").apply()
+            prefs.edit { remove("neural_voice") }
         }
         viewModelScope.launch {
             withContext(Dispatchers.IO) { graph.voiceInstaller.uninstall(pack) }
@@ -190,7 +221,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
         if (!graph.voiceInstaller.isInstalled(pack)) return
         controller.stop()
         if (neural.selectVoice(with(SherpaOnnxEngine) { voice.toDescriptor() })) {
-            prefs.edit().putString("neural_voice", voice.id).apply()
+            prefs.edit { putString("neural_voice", voice.id) }
             _state.update { it.copy(selectedNeuralVoiceId = voice.id) }
         }
     }
@@ -243,7 +274,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setPlaybackSpeed(speed: Float) {
         controller.setPlaybackSpeed(speed)
-        prefs.edit().putFloat("speed", speed).apply()
+        prefs.edit { putFloat("speed", speed) }
         _state.update { it.copy(playbackSpeed = speed) }
     }
 
@@ -271,6 +302,15 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /** Genera todo el audio del texto en segundo plano con la voz neuronal elegida. */
+    fun prepareAll() {
+        val s = _state.value
+        val voiceId = s.selectedNeuralVoiceId ?: return
+        PrepareBookWorker.enqueue(getApplication(), SAMPLE_BOOK_ID, voiceId, s.text, PARAGRAPH_PAUSE_MS)
+    }
+
+    fun cancelPrepare() = PrepareBookWorker.cancel(getApplication(), SAMPLE_BOOK_ID)
+
     fun togglePlayPause() = controller.togglePlayPause()
     fun next() = controller.nextSegment()
     fun previous() = controller.previousSegment()
@@ -296,7 +336,6 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         controller.release()
-        neural.shutdown()
         system?.shutdown()
     }
 
