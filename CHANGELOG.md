@@ -13,5 +13,5 @@
 - Documentación de la §30, más `docs/MASTER_PROMPT.md`, `DECISIONS.md`, `ACCEPTANCE_CRITERIA.md` y `CLAUDE.md`.
 
 ### Decisiones
-- D-001 (pendiente del propietario): licencia de la cadena neuronal (espeak-ng GPL-3.0).
+- D-001: motor neuronal integrado en la app por pedido del propietario (calidad y simplicidad); la licencia de publicación (GPL-3.0 abierta o fonemizador propio cerrado) se decide antes de publicar.
 - D-002 a D-007: herramientas, modularización, posición textual, backup, tipografía y alcance de la fase 0.

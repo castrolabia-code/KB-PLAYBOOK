@@ -29,7 +29,7 @@ app ──► core-design
 
 | Fase | Módulos |
 |---|---|
-| 1 | `engine-cache` (caché de audio por segmento), `engine-tts-neural` (experimental, aislado por D-001) |
+| 1 | `engine-cache` (caché de audio por segmento), `engine-tts-neural` (sherpa-onnx integrado) |
 | 2 | `engine-documents` (EPUB, PDF, TXT, DOCX, HTML, FB2), `feature-ocr` |
 | 3 | `core-database` (Room), `core-storage` (SAF, URIs persistentes), `feature-library`, `feature-import`, `feature-cover-finder`, `core-network` |
 | 4 | `core-ui` (componentes), `feature-home`, `feature-player` (UI), `feature-voices` (Voice Lab), `feature-settings` |
@@ -57,7 +57,7 @@ Documento ─► engine-documents ─► RawChapter[] ─► NarrationPlanner �
 ## Motores de voz
 
 - `AndroidSystemTtsEngine`: integrado. Capacidades: velocidad, tono y síntesis a archivo. No entrega PCM en vivo durante `speak`.
-- Motor neuronal: según D-001 (app separada "KB Voice Engine" consumida como TTS del sistema, o integración en proceso). La interfaz no cambia en ningún caso.
+- Motor neuronal: integrado en proceso (D-001), sin instalaciones extra para el usuario. El fonemizador queda detrás de `Phonemizer` para poder reemplazar espeak-ng (GPL-3.0) si la app se publica cerrada.
 - La UI de Voice Lab habilita controles a partir de `EngineCapabilities`, nunca de supuestos.
 
 ## Visualizadores (fase 4)

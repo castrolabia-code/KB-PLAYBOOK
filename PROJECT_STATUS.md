@@ -8,7 +8,7 @@ El repositorio `castrolabia-code/kb-playbook` estaba **vacío** (sin commits) al
 
 ## Resumen
 - Fase 0 **implementada**; espera la evidencia de CI y la aceptación del propietario.
-- Bloqueo principal para la fase 1 (solo la parte neuronal): **D-001**, licencia de espeak-ng (GPL-3.0).
+- D-001 orientado (2026-12-02): motor neuronal **integrado en la misma app**, sin pasos extra para el usuario. Falta decidir, antes de publicar, si la app será de código abierto GPL-3.0 o cerrada con fonemizador propio.
 
 ## Estado por función
 Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental · Bloqueada.
@@ -22,7 +22,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Texto | Plan de narración con `TextPosition` | **Probada** | 2 pruebas unitarias |
 | Voz | Interfaz multimotor `TtsEngine` | Implementada | — |
 | Voz | TTS del sistema Android | Implementada | Prueba instrumentada en CI; narración audible pendiente en un dispositivo real |
-| Voz | Motor neuronal (sherpa-onnx + Piper) | **Bloqueada** | D-001 |
+| Voz | Motor neuronal integrado (sherpa-onnx + Piper) | Pendiente | Fase 1; licencia de publicación según D-001 |
 | Voz | Síntesis a archivo (base de la caché) | Implementada | Sin prueba todavía (fase 1) |
 | Diseño | Paleta y temas premium, oscuro, claro y sepia | Implementada | Selector de tema pendiente (fase 4) |
 | Diseño | Emblema, icono adaptativo y monocromático, splash | Implementada | Variantes horizontal y compacta del logo pendientes (fase 4) |
@@ -33,7 +33,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Resto | Cover Finder, modos, Android Auto, MP3, ambientales, listas, respaldos, estadísticas, Recap, My Voice | Pendiente | Fases 3 a 8 |
 
 ## Decisiones pendientes del propietario
-1. **D-001**: cómo distribuir el motor neuronal: A) app GPL abierta; B) app propietaria más "KB Voice Engine" GPL separado (recomendada); C) fonemizador propio.
+1. **D-001 (antes de publicar)**: app de código abierto GPL-3.0 (A) o cerrada con fonemizador propio (C). La opción B (dos apps) quedó descartada por la experiencia de usuario.
 
 ## Próxima acción
 1. Confirmar CI verde y adjuntar la evidencia (captura e informe TTS) en `TEST_REPORT.md`.

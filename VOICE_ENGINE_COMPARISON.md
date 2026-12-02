@@ -31,8 +31,8 @@ en emulador de CI y en dispositivos reales. No se inventan cifras.
 1. **Base universal**: TTS del sistema Android. Ya integrado, sin costo de licencia; también es el
    respaldo cuando un dispositivo no alcanza tiempo real con un modelo neuronal.
 2. **Neuronal recomendado**: sherpa-onnx + voces Piper (VITS) "medium" en español, por el mejor
-   equilibrio conocido entre calidad, tamaño (~60 MB por voz) y velocidad en CPU. El modo de
-   distribución depende de **D-001**.
+   equilibrio conocido entre calidad, tamaño (~60 MB por voz) y velocidad en CPU. Se integra dentro
+   de la app (D-001); el usuario solo elige y descarga voces en Voice Lab.
 3. **Kokoro**: candidato secundario si su español resulta aceptable en la escucha ciega.
 4. Clonación de voz (§11): fuera del alcance hasta la fase 8, como módulo experimental.
 

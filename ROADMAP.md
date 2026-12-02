@@ -6,7 +6,7 @@ Las fases siguen la §28 de `docs/MASTER_PROMPT.md`. Se cierra una fase solo con
 | Fase | Objetivo | Estado |
 |---|---|---|
 | 0 | Auditoría, viabilidad, arquitectura, documentación y CI | **En revisión**: implementada, falta la evidencia de CI y la aceptación del propietario |
-| 1 | Motor de narración: TTS del sistema + ≥1 neuronal, segmentación, búfer, caché, posición | Pendiente (bloqueada parcialmente por D-001 para el neuronal en release) |
+| 1 | Motor de narración: TTS del sistema + ≥1 neuronal integrado, segmentación, búfer, caché, posición | Pendiente de autorización |
 | 2 | Procesamiento de libros: EPUB, PDF, TXT, DOCX, HTML, FB2, capítulos, limpieza, OCR | Pendiente |
 | 3 | Biblioteca: Room, importación SAF, Cover Finder, búsqueda, filtros, 5.000+ registros | Pendiente |
 | 4 | Diseño premium completo: 5 secciones, mini reproductor, temas, visualizadores reales | Pendiente |
@@ -19,8 +19,8 @@ Las fases siguen la §28 de `docs/MASTER_PROMPT.md`. Se cierra una fase solo con
 
 ## Próximo paso propuesto (fase 1)
 
-1. Resolver D-001 (decisión del propietario).
+1. Integrar sherpa-onnx dentro de la app, con el fonemizador detrás de la interfaz `Phonemizer` (D-001).
 2. `engine-cache`: síntesis a WAV por segmento con `synthesizeToFile`, clave de caché y límites de tamaño.
 3. Reproducción continua sin huecos de los segmentos en caché con Media3 ExoPlayer, más guardado de `TextPosition`.
-4. Prototipo neuronal aislado (sherpa-onnx + 1 voz Piper en español con licencia verificada): medir RTF en emulador y pedir al propietario una medición en un teléfono real.
+4. Primera voz neuronal en español con licencia verificada, descargable desde la app con un toque y con verificación SHA-256; medir RTF en emulador y en un teléfono real.
 5. Pruebas: texto largo (más de 500 páginas sintéticas), cambio de voz y de velocidad, interrupción y reanudación.

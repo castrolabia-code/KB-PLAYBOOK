@@ -5,7 +5,25 @@ Cada decisión relevante queda registrada con contexto, alternativas y estado. L
 
 ---
 
-## D-001 · Licencia de la cadena neuronal de voz (espeak-ng, GPL-3.0) — **PENDIENTE DEL PROPIETARIO**
+## D-001 · Licencia de la cadena neuronal de voz (espeak-ng, GPL-3.0) — **ORIENTACIÓN DEFINIDA; LICENCIA DE PUBLICACIÓN PENDIENTE**
+
+**Indicación del propietario (2026-12-02):** "quiero que para el usuario sea lo mejor posible, de la
+mejor calidad, y que no tenga que andar haciendo cosas raras que no entienda".
+
+**Resolución técnica.** Se descarta la opción B (dos apps), porque obliga al usuario a instalar y
+configurar un segundo motor. El motor neuronal se integra **dentro de KB-PLAYBOOK**: una sola app, voces
+descargables desde Voice Lab con un toque y la mejor calidad disponible (sherpa-onnx + voces VITS/Piper,
+más Kokoro si supera la escucha ciega). El fonemizador queda detrás de una interfaz propia
+(`Phonemizer`), para poder reemplazar espeak-ng sin tocar el resto.
+
+**Queda pendiente del propietario, antes de la primera publicación (fase 10):** publicar como
+**código abierto GPL-3.0** (opción A: sin trabajo extra; la app se puede vender igual) o mantenerla
+**cerrada** reemplazando espeak-ng por un fonemizador propio (opción C: trabajo adicional y validación
+de calidad). Mientras no haya publicación, las compilaciones de desarrollo no obligan a nada.
+
+Nota: el repositorio `castrolabia-code/kb-playbook` es hoy **público** en GitHub.
+
+### Análisis original
 
 **Contexto.** Todas las vías neuronales locales evaluadas que producen español (voces Piper/VITS y
 Kokoro ejecutadas con sherpa-onnx, o con Piper directamente) convierten texto en fonemas con
