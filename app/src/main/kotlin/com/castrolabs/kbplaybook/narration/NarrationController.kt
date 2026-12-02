@@ -72,6 +72,9 @@ class NarrationController(
     private var rtfCount = 0
     private val durationsMs = mutableMapOf<Int, Long>()
 
+    /** Se llama al guardar la posición: (libro, posición, índice del segmento, total de segmentos). */
+    var onPositionSaved: ((String, TextPosition, Int, Int) -> Unit)? = null
+
     /** Audio preparado por delante de la posición actual antes de pausar la síntesis. */
     var targetAheadMs: Long = 45_000
 
@@ -211,6 +214,7 @@ class NarrationController(
         if (bookId.isEmpty() || segments.isEmpty()) return
         val idx = currentGlobalIndex().takeIf { it in segments.indices } ?: return
         positions.save(bookId, SavedPosition(segments[idx].position, player.currentPosition.coerceAtLeast(0), textVersion))
+        onPositionSaved?.invoke(bookId, segments[idx].position, idx, segments.size)
     }
 
     fun stop() {

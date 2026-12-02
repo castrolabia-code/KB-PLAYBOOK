@@ -3,7 +3,7 @@
 > Borrador que describe el comportamiento **real** de la versión actual. Se actualiza con cada función
 > nueva y se revisa antes de publicar en Google Play.
 
-**Responsable:** Castro Labs. **Versión de la app:** 0.2.0-fase1.
+**Responsable:** Castro Labs. **Versión de la app:** 0.3.0-fase2.
 
 ## Qué datos trata la app hoy
 - **Audio generado**: se guarda en una caché local de la app (borrable desde el laboratorio) y no sale del dispositivo.
@@ -13,6 +13,10 @@
 ## Permisos y conexión
 - **Internet**: solo para descargar paquetes de voz cuando tocás "Descargar". Se conecta a GitHub (releases oficiales de sherpa-onnx); no se envían datos personales ni texto. Una vez instalada, la voz funciona sin conexión.
 - La narración con voces neuronales se hace completamente en tu dispositivo.
+
+## Libros importados
+- Al importar, la app guarda **una copia** dentro de su almacenamiento privado; tu archivo original no se modifica ni se borra.
+- El texto se procesa en el dispositivo. El reconocimiento de texto (OCR) de PDF escaneados también es local (ML Kit sin conexión): las páginas no se envían a ningún servidor.
 
 ## Copias de seguridad
 La copia automática de Android está desactivada. Los respaldos futuros serán manuales y guardados donde vos elijas.

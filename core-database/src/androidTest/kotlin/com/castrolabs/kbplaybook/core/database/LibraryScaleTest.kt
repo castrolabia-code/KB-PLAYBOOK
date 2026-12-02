@@ -1,0 +1,122 @@
+package com.castrolabs.kbplaybook.core.database
+
+import android.util.Log
+import androidx.paging.PagingSource
+import androidx.room.withTransaction
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Biblioteca sintética de 10 000 libros: tiempos de inserción, búsqueda, filtros, orden y paginación. */
+@RunWith(AndroidJUnit4::class)
+class LibraryScaleTest {
+    private lateinit var db: KbDatabase
+    private val dao get() = db.library()
+    private val metrics = StringBuilder()
+
+    @Before fun open() { db = KbDatabase.inMemory(InstrumentationRegistry.getInstrumentation().targetContext) }
+
+    @After fun close() {
+        Log.i("KbPerf", metrics.toString())
+        db.close()
+    }
+
+    private inline fun <T> timed(label: String, block: () -> T): T {
+        val t0 = System.nanoTime()
+        val r = block()
+        metrics.appendLine("$label ms=${(System.nanoTime() - t0) / 1_000_000}")
+        return r
+    }
+
+    private val authors = listOf("Ana Pérez", "Luis Gómez", "María José Núñez", "John Smith", "Élodie Martin", "Carlos Ruiz Zafón Sintético")
+    private val genres = listOf("Novela", "Ensayo", "Historia", "Ciencia", "Poesía")
+    private val langs = listOf("es", "en", "pt", "fr")
+
+    private fun book(i: Int): BookEntity {
+        val title = (if (i % 7 == 0) "El " else "") + "Libro sintético número $i" + if (i % 13 == 0) " de la ciudad" else ""
+        val author = authors[i % authors.size]
+        return BookEntity(
+            id = "%064x".format(i),
+            title = title, titleSort = SortKeys.title(title),
+            authors = author, authorSort = SortKeys.author(listOf(author)),
+            genre = genres[i % genres.size], language = langs[i % langs.size], year = 1900 + i % 125,
+            format = if (i % 3 == 0) "PDF" else "EPUB",
+            addedAt = 1_700_000_000_000L + i * 1000L,
+            estimatedDurationMs = (i % 50 + 1) * 3_600_000L,
+            readingState = ReadingState.entries[i % 3], favorite = i % 10 == 0, rating = i % 6,
+        )
+    }
+
+    @Test
+    fun diezMilLibros() = runBlocking {
+        val n = 10_000
+        timed("insertar_$n") { db.runInTransactionSuspend { dao.insertAll((1..n).map(::book)) } }
+        assertEquals(n, dao.count())
+
+        val porTitulo = timed("busqueda_fts_ciudad") { dao.query(LibraryQuery(search = "ciudad").toSql()) }
+        assertEquals((1..n).count { it % 13 == 0 }, porTitulo.size)
+
+        // Sin acentos: "nunez" encuentra "Núñez"; prefijo: "elod" encuentra "Élodie".
+        val sinAcento = timed("busqueda_fts_sin_acentos") { dao.query(LibraryQuery(search = "nunez").toSql()) }
+        assertTrue(sinAcento.isNotEmpty() && sinAcento.all { it.authors.contains("Núñez") })
+        assertTrue(dao.query(LibraryQuery(search = "elod").toSql()).isNotEmpty())
+
+        val filtrado = timed("filtro_combinado") {
+            dao.query(LibraryQuery(states = setOf(ReadingState.FINISHED), favoritesOnly = true, language = "es", sort = SortField.TITLE, descending = false).toSql())
+        }
+        assertTrue(filtrado.all { it.readingState == ReadingState.FINISHED && it.favorite && it.language == "es" })
+        assertEquals(filtrado.map { it.titleSort }, filtrado.map { it.titleSort }.sorted())
+
+        val porAutor = timed("orden_por_autor") { dao.query(LibraryQuery(sort = SortField.AUTHOR, descending = false).toSql()) }
+        assertEquals(n, porAutor.size)
+        assertTrue("El artículo inicial no cuenta para ordenar", SortKeys.title("El Libro") == "libro")
+
+        val page = timed("primera_pagina_paging_60") {
+            dao.pagingSource(LibraryQuery().toSql()).load(PagingSource.LoadParams.Refresh(null, 60, false))
+        }
+        assertEquals(60, (page as PagingSource.LoadResult.Page).data.size)
+
+        // Edición masiva, etiquetas y colecciones.
+        val ids = (1..500).map { "%064x".format(it) }
+        timed("edicion_masiva_500") { dao.setFavorite(ids, true); dao.setState(ids, ReadingState.LISTENING) }
+        dao.tagBooks(ids.take(100), "Clásicos")
+        assertEquals(100, dao.query(LibraryQuery(tag = "Clásicos").toSql()).size)
+        val col = dao.insertCollection(CollectionEntity(name = "Verano", createdAt = 0))
+        dao.addToCollection(ids.take(30).mapIndexed { i, id -> BookCollectionCrossRef(col, id, i) })
+        assertEquals(30, dao.query(LibraryQuery(collectionId = col).toSql()).size)
+        assertEquals(30, dao.observeCollections().first().single().count)
+
+        val stats = dao.observeStats().first()
+        assertEquals(n, stats.total)
+
+        // Borrado en cascada: etiquetas y colecciones del libro desaparecen con él.
+        dao.delete(ids.take(10))
+        assertEquals(90, dao.query(LibraryQuery(tag = "Clásicos").toSql()).size)
+        assertEquals(20, dao.query(LibraryQuery(collectionId = col).toSql()).size)
+    }
+
+    @Test
+    fun consultaFtsEsSegura() {
+        assertEquals(null, LibraryQuery.ftsTerms("  \"'*) OR (  "))
+        assertEquals("drop* table*", LibraryQuery.ftsTerms("DROP TABLE; --"))
+    }
+
+    @Test
+    fun progresoMarcaEstado() = runBlocking {
+        dao.upsert(book(1))
+        val id = "%064x".format(1)
+        dao.updateProgress(id, 2, 10, 0.5f, 123)
+        assertEquals(ReadingState.LISTENING, dao.book(id)!!.readingState)
+        dao.updateProgress(id, 9, 99, 1f, 124)
+        assertEquals(ReadingState.FINISHED, dao.book(id)!!.readingState)
+    }
+}
+
+private suspend fun <T> KbDatabase.runInTransactionSuspend(block: suspend () -> T): T = withTransaction { block() }

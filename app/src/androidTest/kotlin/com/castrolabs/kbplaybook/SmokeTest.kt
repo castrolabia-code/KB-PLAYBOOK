@@ -3,6 +3,8 @@ package com.castrolabs.kbplaybook
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.castrolabs.kbplaybook.engine.tts.AndroidSystemTtsEngine
@@ -15,6 +17,18 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SmokeTest {
 
+    companion object {
+        /** La captura se toma con la app en español latinoamericano (idioma prioritario). */
+        @org.junit.BeforeClass @JvmStatic
+        fun idiomaEspanol() {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+                ctx.getSystemService(android.app.LocaleManager::class.java).applicationLocales =
+                    android.os.LocaleList.forLanguageTags("es-419")
+            }
+        }
+    }
+
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
@@ -22,11 +36,17 @@ class SmokeTest {
 
     @Test
     fun arrancaYMuestraLaMarca() {
-        compose.onNodeWithText("KB-PLAYBOOK").assertExists()
-        compose.onNodeWithText(targetContext.getString(R.string.lab_player_section).uppercase()).assertExists()
+        // Pantalla inicial: Biblioteca. Se toleran ES o EN según el idioma aplicado en el dispositivo.
         compose.waitForIdle()
-        Thread.sleep(1_500)
-        Evidence.screenshot("01_laboratorio_inicio")
+        val title = listOf("Biblioteca", "Library").firstOrNull { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
+        org.junit.Assert.assertNotNull("se muestra la Biblioteca", title)
+        Thread.sleep(1_000)
+        Evidence.screenshot("01_biblioteca_inicio")
+        compose.onAllNodesWithText(if (title == "Biblioteca") "Narración" else "Narration").onFirst().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("KB-PLAYBOOK").assertExists()
+        Thread.sleep(1_000)
+        Evidence.screenshot("02_narracion")
     }
 
     @Test

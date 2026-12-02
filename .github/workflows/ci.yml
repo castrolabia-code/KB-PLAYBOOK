@@ -73,11 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - api: 29
-            locale: ""
-          - api: 35
-            locale: "-change-locale es-419"
+        api: [29, 35]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -99,8 +95,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim ${{ matrix.locale }}
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
           disable-animations: true
+          # -change-locale reiniciaba los servicios del sistema justo después del arranque (adb 224);
+          # el idioma de la app se fija desde la prueba con LocaleManager.
           script: |
             for i in $(seq 1 60); do adb shell pm path android >/dev/null 2>&1 && adb shell cmd package list packages >/dev/null 2>&1 && break; sleep 2; done; sleep 15
             ./gradlew connectedDebugAndroidTest || (sleep 20 && ./gradlew connectedDebugAndroidTest)

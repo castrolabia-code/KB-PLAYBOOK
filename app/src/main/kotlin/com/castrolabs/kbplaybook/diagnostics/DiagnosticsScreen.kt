@@ -8,8 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import com.castrolabs.kbplaybook.engine.documents.DocumentError
 import com.castrolabs.kbplaybook.library.BookStore
+import com.castrolabs.kbplaybook.library.importErrorText
 import com.castrolabs.kbplaybook.library.StoredBook
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,7 +37,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -90,7 +90,7 @@ fun DiagnosticsScreen(vm: DiagnosticsViewModel) {
             modifier = Modifier
                 .widthIn(max = 720.dp)
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .windowInsetsPadding(WindowInsets.statusBars),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { BrandHeader() }
@@ -231,16 +231,6 @@ private fun BooksCard(state: LabState, vm: DiagnosticsViewModel) {
             BookRow(book, state, vm)
         }
     }
-}
-
-@Composable
-private fun importErrorText(imp: ImportUi): String = when (imp.errorKind) {
-    DocumentError.PROTECTED -> stringResource(R.string.books_error_protected)
-    DocumentError.NO_TEXT -> stringResource(R.string.books_error_no_text)
-    DocumentError.CORRUPT -> stringResource(R.string.books_error_corrupt)
-    DocumentError.TOO_LARGE -> stringResource(R.string.books_error_too_large)
-    DocumentError.UNSUPPORTED -> stringResource(R.string.books_error_unsupported, imp.error.orEmpty())
-    null -> stringResource(R.string.lab_failed, imp.error.orEmpty())
 }
 
 @Composable

@@ -2,7 +2,7 @@
 
 | ID | Descripción | Impacto | Plan |
 |---|---|---|---|
-| KI-001 | La app es solo un diagnóstico: no importa libros ni tiene reproductor, biblioteca ni Voice Lab | Esperado en la fase 0 | Fases 1 a 4 |
+| KI-001 | La interfaz es un laboratorio: importa y narra libros, pero todavía no tiene las 5 secciones finales (Home, Library, Player, Voice Lab, Settings) | Esperado | Fases 3 y 4 |
 | KI-002 | La mayoría de las voces Piper en español derivan de un corpus no comercial (lessac) | No aptas para la versión comercial | D-008: limitar el catálogo comercial o reentrenar voces |
 | KI-003 | La narración se detiene si la app pasa a segundo plano y el sistema la cierra (todavía no hay servicio multimedia) | Interrumpe la escucha con la pantalla apagada | Fase 5 (`MediaSessionService`) |
 | KI-004 | El segmentador no distingue "etc." a mitad de oración seguido de un nombre propio; corta ahí | Pausa de más en casos raros | Ajustable con abreviaturas por idioma y por libro |
@@ -13,3 +13,8 @@
 | KI-009 | Kokoro es unas 15 veces más lenta que Piper en CPU | En teléfonos modestos puede no alcanzar tiempo real | Modo preparado (fase 1+) y perfiles de rendimiento (fase 9) |
 | KI-010 | Con la voz del sistema, la pausa entre párrafos la decide el motor | Pausas menos uniformes que con voces neuronales | Analizar el WAV generado y agregar silencio (fase 4) |
 | KI-011 | El debug APK pesa 60 a 74 MB por arquitectura | Descarga grande para pruebas | El AAB de Play entrega unos 30 MB por dispositivo; minificación en release |
+| KI-012 | Detección de columnas en PDF: se respeta el orden del flujo del PDF; en el OCR se usa una heurística de 2 columnas | Libros con maquetación compleja pueden leerse en desorden | Desactivable; mejorar con libros reales (fase 9) |
+| KI-013 | Las notas al pie de EPUB se omiten de la narración (no se leen al final del capítulo) | No se escuchan las notas | Opción "leer notas al final del capítulo" (fase 4) |
+| KI-014 | OCR solo para alfabeto latino (es, en, pt, fr, it, de) y unos 11 MB extra por ABI | Sin OCR para otros alfabetos | Módulo bajo demanda (fase 9) |
+| KI-015 | Los números romanos y las abreviaturas se leen como los interpreta el motor de voz | Pronunciación a veces literal ("cap.") | Diccionario de pronunciación (Voice Lab, fase 4) |
+| KI-016 | MP3 y M4B se detectan pero todavía no se importan | Los audiolibros existentes no se pueden escuchar aún | Fase 3 (biblioteca con Media3) |

@@ -126,3 +126,30 @@ Tras escuchar muestras reales, el propietario eligió a **Daniela (es-AR)** como
 - Nota para la publicación: Daniela y Miro no son aptas para uso comercial (D-008). Para la versión
   comercial, Supertonic 3 es la mejor alternativa natural verificada. Queda pendiente evaluar un
   reentrenamiento de una voz argentina sobre una base con licencia libre (fase 8).
+
+## D-013 · OCR con ML Kit Text Recognition (2026-12-02)
+
+**Evaluado:** ML Kit Text Recognition v2 (modelo latino integrado) frente a Tesseract (tesseract4android).
+**Elegido:** ML Kit 16.0.1, integrado en el APK y sin conexión. Tesseract para Android solo se publica en
+JitPack, que no está en los repositorios aprobados del proyecto, y además requiere descargar datos
+entrenados por idioma. ML Kit es gratuito, también para uso comercial, pero **no es código abierto**
+(términos de Google ML Kit). Agrega unos 11 MB por ABI.
+**Pendiente (fase 9):** evaluar entregar el OCR como módulo bajo demanda (Play Feature Delivery) para
+reducir el tamaño base.
+
+## D-014 · Librerías de documentos (2026-12-02)
+
+- **jsoup 1.23.2 (MIT)** para HTML y XHTML de EPUB y FB2: su parser XML no resuelve entidades externas (XXE).
+- **PdfBox-Android 2.0.27.0 (Apache-2.0)** para texto de PDF. Su dependencia BouncyCastle 1.72 tiene CVE
+  conocidos: se fuerza **1.86** con restricciones de Gradle.
+- Sin Readium por ahora: el lector EPUB propio (container → OPF → spine → nav/NCX) cubre la narración con
+  menos dependencias. Readium se reconsiderará si se agrega un lector visual completo (modo estudio, fase 6).
+- **DRM:** EPUB con `rights.xml`, `license.lcpl` o contenido cifrado, y PDF con contraseña de apertura,
+  se rechazan con un mensaje claro. **No se intenta eludir ninguna protección.**
+
+## D-015 · Biblioteca administrada mínima en la fase 2
+
+Hasta la base de datos de la fase 3, cada libro importado se guarda en `filesDir/library/<sha256>/`
+(copia del original, capítulos procesados, portada y manifiesto). El SHA-256 del contenido detecta
+duplicados. Quitar un libro borra solo la copia de la app y su audio: el archivo del usuario nunca se
+modifica ni se borra.

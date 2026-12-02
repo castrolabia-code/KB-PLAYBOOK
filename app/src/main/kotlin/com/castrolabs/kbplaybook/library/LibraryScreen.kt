@@ -1,0 +1,563 @@
+package com.castrolabs.kbplaybook.library
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import com.castrolabs.kbplaybook.R
+import com.castrolabs.kbplaybook.core.database.BookEntity
+import com.castrolabs.kbplaybook.core.database.ReadingState
+import com.castrolabs.kbplaybook.core.database.SortField
+import com.castrolabs.kbplaybook.core.design.KbPalette
+import kotlin.math.absoluteValue
+
+@Composable
+fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Modifier = Modifier) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val stats by vm.stats.collectAsStateWithLifecycle()
+    val collections by vm.collections.collectAsStateWithLifecycle()
+    val languages by vm.languages.collectAsStateWithLifecycle()
+    val importing by vm.importing.collectAsStateWithLifecycle()
+    val books = vm.books.collectAsLazyPagingItems()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.import(it) }
+    var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
+
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
+        if (ui.selecting) {
+            SelectionBar(ui, vm, onDialog = { dialog = it })
+        } else {
+            LibraryHeader(stats?.total ?: 0, stats?.listening ?: 0, onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
+        }
+        importing?.let { ImportBanner(it, vm) }
+        OutlinedTextField(
+            value = ui.search,
+            onValueChange = vm::setSearch,
+            placeholder = { Text(stringResource(R.string.lib_search_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            shape = RoundedCornerShape(24.dp),
+        )
+        ChipsRow {
+            QuickFilter.entries.forEach { q ->
+                FilterChip(selected = ui.quick == q, onClick = { vm.setQuick(q) }, label = { Text(quickLabel(q)) })
+            }
+            languages.forEach { l ->
+                FilterChip(selected = ui.language == l, onClick = { vm.setLanguage(if (ui.language == l) null else l) }, label = { Text(l.uppercase()) })
+            }
+        }
+        ChipsRow {
+            collections.forEach { c ->
+                FilterChip(
+                    selected = ui.collectionId == c.id,
+                    onClick = { vm.setCollection(if (ui.collectionId == c.id) null else c.id) },
+                    label = { Text("${c.name} · ${c.count}") },
+                )
+            }
+            TextButton(onClick = { dialog = LibraryDialog.NewCollection(addSelection = false) }) { Text(stringResource(R.string.lib_new_collection)) }
+            ui.collectionId?.let { id ->
+                TextButton(onClick = { dialog = LibraryDialog.RenameCollection(id, collections.firstOrNull { it.id == id }?.name.orEmpty()) }) { Text(stringResource(R.string.lib_rename)) }
+                TextButton(onClick = { dialog = LibraryDialog.DeleteCollection(id) }) { Text(stringResource(R.string.lib_delete_collection)) }
+            }
+        }
+        ViewControls(ui, vm)
+        if (books.itemCount == 0 && (stats?.total ?: 0) == 0) {
+            EmptyLibrary(onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
+        } else if (ui.view == LibraryView.GRID) {
+            BookGrid(books, ui, vm)
+        } else {
+            BookList(books, ui, vm)
+        }
+    }
+
+    if (ui.detailId != null) BookDetailSheet(vm, onListen = { id -> vm.openDetail(null); onListen(id) })
+    dialog?.let { d -> LibraryDialogs(d, vm, collections.map { it.id to it.name }) { dialog = null } }
+}
+
+sealed interface LibraryDialog {
+    data class NewCollection(val addSelection: Boolean) : LibraryDialog
+    data class RenameCollection(val id: Long, val name: String) : LibraryDialog
+    data class DeleteCollection(val id: Long) : LibraryDialog
+    data object AddToCollection : LibraryDialog
+    data object Tag : LibraryDialog
+    data object Genre : LibraryDialog
+    data object ConfirmRemove : LibraryDialog
+}
+
+@Composable
+private fun ChipsRow(content: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) { content() }
+}
+
+@Composable
+private fun quickLabel(q: QuickFilter) = stringResource(
+    when (q) {
+        QuickFilter.ALL -> R.string.lib_filter_all
+        QuickFilter.LISTENING -> R.string.lib_filter_listening
+        QuickFilter.PENDING -> R.string.lib_filter_pending
+        QuickFilter.FINISHED -> R.string.lib_filter_finished
+        QuickFilter.FAVORITES -> R.string.lib_filter_favorites
+    },
+)
+
+@Composable
+private fun LibraryHeader(total: Int, listening: Int, onImport: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.lib_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+            Text(
+                pluralStringResource(R.plurals.lib_count, total, total) + " · " + stringResource(R.string.lib_listening_count, listening),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Button(onClick = onImport) { Text(stringResource(R.string.books_import)) }
+    }
+}
+
+@Composable
+private fun ImportBanner(imp: ImportUi, vm: LibraryViewModel) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        when {
+            imp.running -> {
+                Text(
+                    when {
+                        imp.totalPages > 0 && imp.ocr -> stringResource(R.string.books_ocr_pages, imp.page, imp.totalPages)
+                        imp.totalPages > 0 -> stringResource(R.string.books_reading_pages, imp.page, imp.totalPages)
+                        imp.count > 1 -> stringResource(R.string.lib_importing_n, imp.current, imp.count)
+                        else -> stringResource(R.string.books_importing)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (imp.totalPages > 0) LinearProgressIndicator(progress = { imp.page.toFloat() / imp.totalPages }, Modifier.fillMaxWidth())
+                else LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            imp.error != null -> {
+                Text(importErrorText(imp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (imp.canRetryWithOcr) Button(onClick = vm::retryOcr) { Text(stringResource(R.string.books_ocr_retry)) }
+                    TextButton(onClick = vm::dismissImport) { Text(stringResource(R.string.books_ok)) }
+                }
+            }
+            imp.count > 1 -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.lib_imported_n, imp.imported, imp.count), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = vm::dismissImport) { Text(stringResource(R.string.books_ok)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ViewControls(ui: LibraryUi, vm: LibraryViewModel) {
+    var sortMenu by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box {
+            TextButton(onClick = { sortMenu = true }) {
+                Text(stringResource(R.string.lib_sort_by, sortLabel(ui.sort)) + if (ui.descending) " ↓" else " ↑")
+            }
+            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                SortField.entries.forEach { s ->
+                    DropdownMenuItem(text = { Text(sortLabel(s)) }, onClick = { vm.setSort(s); sortMenu = false })
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = { vm.setView(if (ui.view == LibraryView.GRID) LibraryView.LIST else LibraryView.GRID) }) {
+            Text(stringResource(if (ui.view == LibraryView.GRID) R.string.lib_view_list else R.string.lib_view_grid))
+        }
+        if (ui.view == LibraryView.GRID) {
+            TextButton(onClick = { vm.setCoverSize(CoverSize.entries[(ui.coverSize.ordinal + 1) % CoverSize.entries.size]) }) {
+                Text(stringResource(when (ui.coverSize) { CoverSize.SMALL -> R.string.lib_size_s; CoverSize.MEDIUM -> R.string.lib_size_m; CoverSize.LARGE -> R.string.lib_size_l }))
+            }
+        }
+    }
+}
+
+@Composable
+private fun sortLabel(s: SortField) = stringResource(
+    when (s) {
+        SortField.TITLE -> R.string.lib_sort_title
+        SortField.AUTHOR -> R.string.lib_sort_author
+        SortField.ADDED -> R.string.lib_sort_added
+        SortField.LAST_PLAYED -> R.string.lib_sort_played
+        SortField.PROGRESS -> R.string.lib_sort_progress
+        SortField.DURATION -> R.string.lib_sort_duration
+        SortField.YEAR -> R.string.lib_sort_year
+        SortField.GENRE -> R.string.lib_sort_genre
+        SortField.LANGUAGE -> R.string.lib_sort_language
+    },
+)
+
+@Composable
+private fun EmptyLibrary(onImport: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text(stringResource(R.string.lib_empty_title), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(R.string.books_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onImport) { Text(stringResource(R.string.books_import)) }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(ui.coverSize.dp.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        items(books.itemCount, key = { i -> books.peek(i)?.id ?: i }) { i ->
+            val book = books[i] ?: return@items
+            val selected = book.id in ui.selection
+            Column(
+                Modifier.combinedClickable(
+                    onClick = { if (ui.selecting) vm.toggleSelect(book.id) else vm.openDetail(book.id) },
+                    onLongClick = { vm.toggleSelect(book.id) },
+                ),
+            ) {
+                BookCover(book, Modifier.fillMaxWidth().aspectRatio(2f / 3f), selected)
+                Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                Text(authorsOf(book), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (book.progress > 0f) LinearProgressIndicator(progress = { book.progress }, Modifier.fillMaxWidth().padding(top = 4.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BookList(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel) {
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        items(books.itemCount, key = { i -> books.peek(i)?.id ?: i }) { i ->
+            val book = books[i] ?: return@items
+            val selected = book.id in ui.selection
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        onClick = { if (ui.selecting) vm.toggleSelect(book.id) else vm.openDetail(book.id) },
+                        onLongClick = { vm.toggleSelect(book.id) },
+                    )
+                    .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BookCover(book, Modifier.width(48.dp).aspectRatio(2f / 3f), selected)
+                Column(Modifier.padding(start = 12.dp).weight(1f)) {
+                    Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(authorsOf(book), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(
+                        "${book.format} · " + durationText(book.estimatedDurationMs) + if (book.favorite) " · ★" else "",
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline,
+                    )
+                    if (book.progress > 0f) LinearProgressIndicator(progress = { book.progress }, Modifier.fillMaxWidth().padding(top = 4.dp))
+                }
+            }
+        }
+    }
+}
+
+fun authorsOf(book: BookEntity) = book.authors.split('\u001F').filter { it.isNotBlank() }.joinToString(", ")
+
+@Composable
+fun durationText(ms: Long): String {
+    val minutes = (ms / 60_000).toInt()
+    return if (minutes >= 60) stringResource(R.string.lib_duration_h, minutes / 60, minutes % 60) else stringResource(R.string.lib_duration_m, minutes)
+}
+
+/** Portada real o, si no hay, portada tipográfica generada (original, sin imágenes de terceros). */
+@Composable
+fun BookCover(book: BookEntity, modifier: Modifier, selected: Boolean = false) {
+    val heightPx = with(LocalDensity.current) { 240.dp.roundToPx() }
+    val image = CoverImages.rememberCover(book.coverPath, heightPx)
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        modifier
+            .clip(shape)
+            .border(if (selected) 3.dp else 0.5.dp, if (selected) KbPalette.Gold else KbPalette.Gold.copy(alpha = 0.25f), shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (image != null) {
+            Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            TypographicCover(book.title, authorsOf(book))
+        }
+        if (book.favorite) {
+            Text("★", color = KbPalette.Gold, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp), fontSize = 18.sp)
+        }
+        if (selected) {
+            Box(Modifier.fillMaxSize().background(KbPalette.DeepBlack.copy(alpha = 0.35f)))
+            Text("✓", color = KbPalette.Gold, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Portada generada: degradado determinista por título, filete dorado y tipografía serif. */
+@Composable
+fun TypographicCover(title: String, author: String) {
+    val hue = (title.hashCode().absoluteValue % 360).toFloat()
+    val top = Color.hsv(hue, 0.35f, 0.22f)
+    val bottom = Color.hsv((hue + 30) % 360, 0.45f, 0.08f)
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top, bottom))).padding(10.dp)) {
+        Box(Modifier.fillMaxSize().border(0.8.dp, KbPalette.Gold.copy(alpha = 0.6f), RoundedCornerShape(4.dp)).padding(8.dp)) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    title, color = KbPalette.Champagne, style = MaterialTheme.typography.titleMedium.copy(fontFamily = MaterialTheme.typography.headlineSmall.fontFamily),
+                    textAlign = TextAlign.Center, maxLines = 5, overflow = TextOverflow.Ellipsis,
+                )
+                Box(Modifier.width(24.dp).height(1.dp).background(KbPalette.Gold))
+                Text(author, color = KbPalette.Gold, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 2)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionBar(ui: LibraryUi, vm: LibraryViewModel, onDialog: (LibraryDialog) -> Unit) {
+    var more by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = vm::clearSelection) { Text("✕") }
+        Text(pluralStringResource(R.plurals.lib_selected, ui.selection.size, ui.selection.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        TextButton(onClick = { vm.bulkFavorite(true) }, modifier = Modifier.semantics { contentDescription = "favorito" }) { Text("★") }
+        Box {
+            TextButton(onClick = { more = true }) { Text(stringResource(R.string.lib_actions)) }
+            DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.lib_unfavorite)) }, onClick = { vm.bulkFavorite(false); more = false })
+                DropdownMenuItem(text = { Text(stringResource(R.string.lib_mark_finished)) }, onClick = { vm.bulkState(ReadingState.FINISHED); more = false })
+                DropdownMenuItem(text = { Text(stringResource(R.string.lib_mark_pending)) }, onClick = { vm.bulkState(ReadingState.PENDING); more = false })
+                DropdownMenuItem(text = { Text(stringResource(R.string.lib_add_to_collection)) }, onClick = { onDialog(LibraryDialog.AddToCollection); more = false })
+                if (ui.collectionId != null) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.lib_remove_from_collection)) }, onClick = { vm.bulkRemoveFromCollection(); more = false })
+                }
+                DropdownMenuItem(text = { Text(stringResource(R.string.lib_tag)) }, onClick = { onDialog(LibraryDialog.Tag); more = false })
+                DropdownMenuItem(text = { Text(stringResource(R.string.lib_set_genre)) }, onClick = { onDialog(LibraryDialog.Genre); more = false })
+                DropdownMenuItem(text = { Text(stringResource(R.string.books_delete)) }, onClick = { onDialog(LibraryDialog.ConfirmRemove); more = false })
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryDialogs(d: LibraryDialog, vm: LibraryViewModel, collections: List<Pair<Long, String>>, dismiss: () -> Unit) {
+    when (d) {
+        is LibraryDialog.NewCollection -> TextInputDialog(stringResource(R.string.lib_new_collection), "", dismiss) { vm.createCollection(it, d.addSelection) }
+        is LibraryDialog.RenameCollection -> TextInputDialog(stringResource(R.string.lib_rename), d.name, dismiss) { vm.renameCollection(d.id, it) }
+        LibraryDialog.Tag -> TextInputDialog(stringResource(R.string.lib_tag), "", dismiss) { vm.bulkTag(it) }
+        LibraryDialog.Genre -> TextInputDialog(stringResource(R.string.lib_set_genre), "", dismiss) { vm.bulkGenre(it) }
+        is LibraryDialog.DeleteCollection -> AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(R.string.lib_delete_collection)) },
+            text = { Text(stringResource(R.string.lib_delete_collection_note)) },
+            confirmButton = { TextButton(onClick = { vm.deleteCollection(d.id); dismiss() }) { Text(stringResource(R.string.lib_delete_collection)) } },
+            dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.lib_cancel)) } },
+        )
+        LibraryDialog.ConfirmRemove -> AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(R.string.books_delete)) },
+            text = { Text(stringResource(R.string.books_delete_note)) },
+            confirmButton = { TextButton(onClick = { vm.bulkRemove(); dismiss() }) { Text(stringResource(R.string.books_delete)) } },
+            dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.lib_cancel)) } },
+        )
+        LibraryDialog.AddToCollection -> AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(R.string.lib_add_to_collection)) },
+            text = {
+                Column {
+                    collections.forEach { (id, name) ->
+                        TextButton(onClick = { vm.bulkAddToCollection(id); dismiss() }) { Text(name) }
+                    }
+                    TextButton(onClick = { dismiss() }) { Text(stringResource(R.string.lib_cancel)) }
+                }
+            },
+            confirmButton = {
+                var naming by remember { mutableStateOf(false) }
+                if (naming) TextInputDialog(stringResource(R.string.lib_new_collection), "", { naming = false; dismiss() }) { vm.createCollection(it, addSelection = true) }
+                TextButton(onClick = { naming = true }) { Text(stringResource(R.string.lib_new_collection)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun TextInputDialog(title: String, initial: String, dismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text(title) },
+        text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true) },
+        confirmButton = { TextButton(onClick = { onConfirm(text); dismiss() }, enabled = text.isNotBlank()) { Text(stringResource(R.string.books_ok)) } },
+        dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.lib_cancel)) } },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BookDetailSheet(vm: LibraryViewModel, onListen: (String) -> Unit) {
+    val book by vm.detail.collectAsStateWithLifecycle()
+    val tags by vm.detailTags.collectAsStateWithLifecycle()
+    ModalBottomSheet(onDismissRequest = { vm.openDetail(null) }) {
+        val b = book ?: return@ModalBottomSheet
+        var title by remember(b.id) { mutableStateOf(b.title) }
+        var authors by remember(b.id) { mutableStateOf(authorsOf(b)) }
+        var genre by remember(b.id) { mutableStateOf(b.genre.orEmpty()) }
+        var year by remember(b.id) { mutableStateOf(b.year?.toString().orEmpty()) }
+        var language by remember(b.id) { mutableStateOf(b.language.orEmpty()) }
+        var notes by remember(b.id) { mutableStateOf(b.notes.orEmpty()) }
+        var newTag by remember(b.id) { mutableStateOf("") }
+        LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                Row(verticalAlignment = Alignment.Top) {
+                    BookCover(b, Modifier.width(110.dp).aspectRatio(2f / 3f))
+                    Column(Modifier.padding(start = 16.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(b.title, style = MaterialTheme.typography.headlineSmall)
+                        Text(authorsOf(b), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${b.format} · " + pluralStringResource(R.plurals.books_chapters, b.chapterCount, b.chapterCount) + " · " +
+                                stringResource(R.string.lib_estimated, durationText(b.estimatedDurationMs)),
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline,
+                        )
+                        Button(onClick = { onListen(b.id) }) { Text(stringResource(if (b.progress > 0f) R.string.lib_continue else R.string.books_listen)) }
+                    }
+                }
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { vm.saveDetail(b.copy(favorite = !b.favorite), "favorite") }) {
+                        Text(if (b.favorite) "★ " + stringResource(R.string.lib_filter_favorites) else "☆ " + stringResource(R.string.lib_filter_favorites))
+                    }
+                    Row(Modifier.semantics { contentDescription = "valoración ${b.rating} de 5" }) {
+                        (1..5).forEach { n ->
+                            Text(
+                                if (n <= b.rating) "★" else "☆", fontSize = 24.sp, color = KbPalette.Gold,
+                                modifier = Modifier.padding(2.dp).combinedClickableCompat { vm.saveDetail(b.copy(rating = if (b.rating == n) 0 else n), "rating") },
+                            )
+                        }
+                    }
+                }
+            }
+            b.synopsis?.let { s ->
+                item {
+                    Text(stringResource(R.string.lib_synopsis, b.synopsisSource ?: "—"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(s, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            item { Field(stringResource(R.string.lib_field_title), title) { title = it } }
+            item { Field(stringResource(R.string.lib_field_authors), authors) { authors = it } }
+            item { Field(stringResource(R.string.lib_field_genre), genre) { genre = it } }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.weight(1f)) { Field(stringResource(R.string.lib_field_year), year, KeyboardType.Number) { year = it.filter(Char::isDigit).take(4) } }
+                    Box(Modifier.weight(1f)) { Field(stringResource(R.string.lib_field_language), language) { language = it.take(8) } }
+                }
+            }
+            item { Field(stringResource(R.string.lib_field_notes), notes, singleLine = false) { notes = it } }
+            item {
+                Button(onClick = {
+                    vm.saveDetail(
+                        b.copy(
+                            title = title.trim().ifEmpty { b.title },
+                            authors = authors.split(',').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\u001F"),
+                            genre = genre.trim().ifEmpty { null },
+                            year = year.toIntOrNull(),
+                            language = language.trim().ifEmpty { null },
+                            notes = notes.trim().ifEmpty { null },
+                        ),
+                        "title,authors,genre,year,language,notes",
+                    )
+                }) { Text(stringResource(R.string.lib_save)) }
+            }
+            item {
+                Text(stringResource(R.string.lib_tags), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(if (tags.isEmpty()) "—" else tags.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { Field(stringResource(R.string.lib_tag), newTag) { newTag = it } }
+                    TextButton(onClick = { vm.addTag(b.id, newTag); newTag = "" }, enabled = newTag.isNotBlank()) { Text(stringResource(R.string.lib_add)) }
+                }
+            }
+            item { Spacer(Modifier.height(32.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String, keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = singleLine,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard), modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.combinedClickableCompat(onClick: () -> Unit) = this.then(Modifier.combinedClickable(onClick = onClick))
+

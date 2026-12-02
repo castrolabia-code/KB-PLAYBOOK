@@ -1,5 +1,24 @@
 # Changelog — KB-PLAYBOOK
 
+## [0.3.0-fase2] — 2026-12-02
+
+### Agregado
+- Importación de libros **EPUB 2 y 3, PDF, TXT, DOCX, HTML y FB2** desde el selector de archivos, "Compartir" y "Abrir con".
+- Capítulos: índice del EPUB (nav o NCX), títulos de DOCX y HTML, secciones de FB2 y detección de "Capítulo N", "Prólogo"… en TXT y PDF.
+- Metadatos: título, autores, idioma (declarado o detectado), editorial, año, ISBN validado, sinopsis, géneros y portada (EPUB, FB2 y primera página del PDF).
+- Limpieza de PDF: encabezados y pies repetidos, números de página, palabras cortadas, reconstrucción de párrafos; todos los filtros son desactivables.
+- **OCR local** de PDF escaneados (ML Kit, sin conexión), con progreso, cancelación, reanudación por página y prueba de orientación.
+- Rechazo de **DRM** y de PDF con contraseña, sin intentar eludirlos; mensajes claros para archivos dañados, vacíos o demasiado grandes.
+- Biblioteca administrada mínima: copia por SHA-256, detección de duplicados, narración desde cualquier capítulo, modo preparado por libro; el original nunca se toca.
+- 20 pruebas JVM y 5 instrumentadas nuevas (EPUB, DRM, ZIP dañado o bomba, TXT Windows-1252, DOCX, HTML, FB2, PDF sintéticos, OCR, importación).
+
+### Seguridad
+- BouncyCastle forzado a 1.86 (CVE en la 1.72 transitiva de PdfBox-Android).
+
+### Decisiones
+- D-013 OCR con ML Kit; D-014 librerías de documentos y DRM; D-015 biblioteca administrada mínima.
+
+
 ## [0.2.0-fase1] — 2026-12-02
 
 ### Agregado

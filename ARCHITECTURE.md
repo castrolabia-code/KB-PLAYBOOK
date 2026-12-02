@@ -27,14 +27,16 @@ app ──► core-design
 | `engine-cache` | Kotlin/JVM puro | `AudioCacheKey` (libro, hash del texto, voz, versión del modelo, parámetros, posición), `AudioSegmentCache` (escritura atómica, LRU, libros fijados, aislamiento de rutas) y `WavWriter`. |
 | `engine-voicepack` | Kotlin/JVM puro | `VoiceCatalog` declarativo (paquetes, voces, licencias, SHA-256) y `VoicePackInstaller` (descarga reanudable, verificación, extracción segura de .tar.bz2). |
 | `engine-tts-neural` | Biblioteca Android | `SherpaOnnxEngine`: VITS/Piper y Kokoro con sherpa-onnx; síntesis a PCM y WAV con métricas de RTF. |
-| `app` | Aplicación | `AppGraph` (dependencias), `NarrationController` (búfer, caché, Media3, Smart Resume), `PositionStore` y el laboratorio de narración. |
+| `engine-documents` | Kotlin/JVM puro | Detección de formato, `SafeZip`, `HtmlText`, parsers EPUB, TXT, DOCX, HTML y FB2, `ChapterDetector`, `PdfTextCleaner`, `LanguageGuess`, `Isbn`. |
+| `engine-documents-pdf` | Biblioteca Android | `PdfExtractor` (PdfBox-Android) y `PdfOcr` (ML Kit), con progreso, cancelación y reanudación. |
+| `app` | Aplicación | `AppGraph` (dependencias), `BookStore` (biblioteca administrada mínima), `NarrationController` (búfer, caché, Media3, Smart Resume), `PositionStore` y el laboratorio de narración. |
 
 ## Módulos previstos (se crean cuando su fase tenga código real)
 
 | Fase | Módulos |
 |---|---|
 | 1 | ✅ `engine-cache`, `engine-voicepack`, `engine-tts-neural` |
-| 2 | `engine-documents` (EPUB, PDF, TXT, DOCX, HTML, FB2), `feature-ocr` |
+| 2 | ✅ `engine-documents`, `engine-documents-pdf` (incluye OCR) |
 | 3 | `core-database` (Room), `core-storage` (SAF, URIs persistentes), `feature-library`, `feature-import`, `feature-cover-finder`, `core-network` |
 | 4 | `core-ui` (componentes), `feature-home`, `feature-player` (UI), `feature-voices` (Voice Lab), `feature-settings` |
 | 5 | `core-audio` (Media3: `MediaLibraryService`, sesión, foco de audio) |

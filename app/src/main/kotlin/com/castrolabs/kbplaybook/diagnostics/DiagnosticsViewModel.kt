@@ -4,8 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import com.castrolabs.kbplaybook.engine.documents.DocumentError
-import com.castrolabs.kbplaybook.engine.documents.DocumentException
-import com.castrolabs.kbplaybook.library.ImportProgress
+import com.castrolabs.kbplaybook.library.ImportUi
 import com.castrolabs.kbplaybook.library.StoredBook
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
@@ -67,18 +66,6 @@ data class PrepareState(
     val error: String? = null,
 )
 
-/** Estado de una importación en curso o terminada con error. */
-data class ImportUi(
-    val running: Boolean,
-    val page: Int = 0,
-    val totalPages: Int = 0,
-    val ocr: Boolean = false,
-    val error: String? = null,
-    val errorKind: DocumentError? = null,
-    /** El documento que falló puede reintentarse con OCR. */
-    val canRetryWithOcr: Boolean = false,
-)
-
 data class LabState(
     val source: VoiceSource = VoiceSource.NEURAL,
     val packStatus: Map<String, PackStatus> = emptyMap(),
@@ -135,6 +122,21 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<LabState> = _state.asStateFlow()
 
     private var started = false
+
+    init {
+        // El progreso de los libros reales se guarda en la biblioteca (estado, porcentaje, última escucha).
+        controller.onPositionSaved = { bookId, pos, index, total ->
+            if (bookId != SAMPLE_BOOK_ID) viewModelScope.launch {
+                val progress = if (total <= 1) 1f else index.toFloat() / (total - 1)
+                graph.library.saveProgress(bookId, pos.chapterIndex, pos.segmentIndex, progress)
+            }
+        }
+        viewModelScope.launch { graph.library.syncFromStore() }
+        viewModelScope.launch { graph.importer.state.collect { imp -> _state.update { it.copy(importing = imp) } } }
+        viewModelScope.launch {
+            graph.importer.imported.collect { id -> refreshBooks(); openBook(id) }
+        }
+    }
 
     fun start(sampleText: String) {
         if (started) return
@@ -314,47 +316,11 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private var failedUri: Uri? = null
+    fun retryWithOcr() = graph.importer.retryWithOcr()
 
-    fun retryWithOcr() {
-        val uri = failedUri ?: return
-        importBooks(listOf(uri), allowOcr = true)
-    }
+    fun importBooks(uris: List<Uri>, allowOcr: Boolean = false) = graph.importer.import(uris, allowOcr)
 
-    fun importBooks(uris: List<Uri>, allowOcr: Boolean = false) {
-        if (uris.isEmpty() || _state.value.importing?.running == true) return
-        viewModelScope.launch {
-            var last: StoredBook? = null
-            for (uri in uris) {
-                _state.update { it.copy(importing = ImportUi(running = true)) }
-                val result = withContext(Dispatchers.IO) {
-                    runCatching {
-                        graph.books.import(uri, allowOcr = allowOcr, onProgress = { p ->
-                            when (p) {
-                                is ImportProgress.ReadingPages -> _state.update { it.copy(importing = ImportUi(running = true, page = p.page, totalPages = p.total)) }
-                                is ImportProgress.Recognizing -> _state.update { it.copy(importing = ImportUi(running = true, page = p.page, totalPages = p.total, ocr = true)) }
-                                else -> Unit
-                            }
-                        })
-                    }
-                }
-                result.onSuccess { last = it }.onFailure { e ->
-                    val kind = (e as? DocumentException)?.error
-                    failedUri = uri
-                    _state.update {
-                        it.copy(importing = ImportUi(running = false, error = e.message ?: "error", errorKind = kind, canRetryWithOcr = kind == DocumentError.NO_TEXT && !allowOcr))
-                    }
-                    refreshBooks()
-                    return@launch
-                }
-            }
-            _state.update { it.copy(importing = null) }
-            refreshBooks()
-            last?.let { openBook(it.id) }
-        }
-    }
-
-    fun dismissImportError() = _state.update { it.copy(importing = null) }
+    fun dismissImportError() = graph.importer.dismiss()
 
     fun openBook(id: String?) {
         if (id == null) { _state.update { it.copy(openBookId = null, openBookChapters = emptyList()) }; return }
@@ -368,11 +334,10 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteBook(id: String) {
         if (_state.value.activeBookId == id) controller.stop()
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                graph.books.delete(id)
-                graph.audioCache.clearBook(id)
-                graph.positions.clear(id)
-                graph.pinBook(id, false)
+            graph.library.remove(listOf(id)) { bid ->
+                graph.audioCache.clearBook(bid)
+                graph.positions.clear(bid)
+                graph.pinBook(bid, false)
             }
             _state.update { s ->
                 s.copy(
@@ -388,7 +353,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
     /** Narra el libro [id]; con [chapterIndex] empieza en ese capítulo, si no retoma donde quedó. */
     fun narrateBook(id: String, chapterIndex: Int? = null) {
         viewModelScope.launch {
-            val book = _state.value.books.firstOrNull { it.id == id } ?: return@launch
+            val book = graph.library.book(id) ?: return@launch
             val plan = withContext(Dispatchers.Default) { planner.prepare(graph.books.chapters(id)).flatMap { it.segments } }
             controller.stop()
             _state.update { it.copy(activeBookId = id, activeTextVersion = book.textVersion, segments = plan) }

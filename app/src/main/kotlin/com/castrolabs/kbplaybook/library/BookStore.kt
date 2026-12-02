@@ -32,6 +32,10 @@ data class StoredBook(
     val warnings: List<String>,
     val textVersion: String,
     val originalName: String,
+    val isbn: String? = null,
+    val publisher: String? = null,
+    val year: Int? = null,
+    val description: String? = null,
 )
 
 sealed interface ImportProgress {
@@ -168,6 +172,10 @@ class BookStore(private val context: Context) {
             warnings = list("warnings"),
             textVersion = p.getProperty("textVersion"),
             originalName = p.getProperty("originalName").orEmpty(),
+            isbn = p.getProperty("isbn"),
+            publisher = p.getProperty("publisher"),
+            year = p.getProperty("year")?.toIntOrNull(),
+            description = p.getProperty("description"),
         )
     }
 

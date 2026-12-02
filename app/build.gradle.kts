@@ -14,8 +14,8 @@ android {
         applicationId = "com.castrolabs.kbplaybook"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0-fase1"
+        versionCode = 3
+        versionName = "0.3.0-fase2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // La evidencia (capturas, informes de RTF) se guarda con TestStorage y AGP la copia a build/outputs.
         testInstrumentationRunnerArguments["useTestStorageService"] = "true"
@@ -70,6 +70,8 @@ dependencies {
     implementation(project(":engine-tts"))
     implementation(project(":engine-tts-neural"))
     implementation(project(":engine-documents-pdf"))
+    implementation(project(":core-database"))
+    implementation(libs.paging.compose)
     // Descargado y verificado por :engine-tts-neural (ver su build.gradle.kts).
     implementation(files(rootProject.file("third_party/sherpa-onnx/sherpa-onnx-1.13.6.aar")))
     implementation(libs.media3.exoplayer)

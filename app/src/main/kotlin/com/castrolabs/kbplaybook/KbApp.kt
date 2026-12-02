@@ -28,6 +28,12 @@ class AppGraph(app: Application) {
     val audioCache = AudioSegmentCache(File(app.filesDir, "audio-cache"), maxBytes = DEFAULT_CACHE_BYTES)
     val positions = PositionStore(app)
     val books = com.castrolabs.kbplaybook.library.BookStore(app)
+    val database = com.castrolabs.kbplaybook.core.database.KbDatabase.create(app)
+    val library = com.castrolabs.kbplaybook.library.LibraryRepository(database, books)
+
+    /** Ámbito de la aplicación para trabajos que no dependen de una pantalla (importaciones). */
+    val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+    val importer = com.castrolabs.kbplaybook.library.ImportManager(appScope, library)
 
     /** Motor neuronal compartido: un único modelo cargado en memoria para toda la app. */
     val neural = SherpaOnnxEngine(voiceInstaller)
