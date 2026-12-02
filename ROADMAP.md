@@ -5,8 +5,8 @@ Las fases siguen la §28 de `docs/MASTER_PROMPT.md`. Se cierra una fase solo con
 
 | Fase | Objetivo | Estado |
 |---|---|---|
-| 0 | Auditoría, viabilidad, arquitectura, documentación y CI | **En revisión**: implementada, falta la evidencia de CI y la aceptación del propietario |
-| 1 | Motor de narración: TTS del sistema + ≥1 neuronal integrado, segmentación, búfer, caché, posición | Pendiente de autorización |
+| 0 | Auditoría, viabilidad, arquitectura, documentación y CI | **Completada** (CI verde; el propietario autorizó la fase 1) |
+| 1 | Motor de narración: TTS del sistema + ≥1 neuronal integrado, segmentación, búfer, caché, posición | **En revisión**: implementada y probada en CI; falta la prueba en el teléfono del propietario |
 | 2 | Procesamiento de libros: EPUB, PDF, TXT, DOCX, HTML, FB2, capítulos, limpieza, OCR | Pendiente |
 | 3 | Biblioteca: Room, importación SAF, Cover Finder, búsqueda, filtros, 5.000+ registros | Pendiente |
 | 4 | Diseño premium completo: 5 secciones, mini reproductor, temas, visualizadores reales | Pendiente |

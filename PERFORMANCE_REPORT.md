@@ -30,9 +30,17 @@ más lenta que esas voces. Kokoro está cerca del tiempo real en este servidor y
 probablemente sea más lenta que el tiempo real: queda para el **modo preparado** (generar antes de
 escuchar) salvo en equipos potentes. A confirmar en dispositivos reales.
 
-### 1.b Emulador de CI (API 29 y 35, x86_64)
-Medido por `NeuralNarrationTest.a_midoRtfDeLaVozNeuronal` (voz claude). Resultado: ver `TEST_REPORT.md`
-y el resumen del job `instrumented`.
+### 1.b Emulador de CI (x86_64, 2 núcleos, 1 hilo de inferencia) — ejecución 46958661839
+Medido por `NeuralNarrationTest` (sin contar el primer segmento, que incluye la carga del modelo).
+
+| Voz | API 35 | API 29 |
+|---|---|---|
+| Piper claude (high) | 0,173 | 0,191 |
+| Supertonic 3 F1 | 0,397 | 0,397 |
+| Supertonic 3 M1 | 0,401 | 0,397 |
+
+Incluso en un emulador de 2 núcleos con un solo hilo, ambas familias generan audio entre 2,5 y 6 veces
+más rápido que el tiempo real: la narración completa a 2,0× terminó con **0 faltas de búfer**.
 
 ### 1.c Dispositivos reales
 Pendiente: requiere hardware. El laboratorio de narración muestra el RTF medido en vivo ("Velocidad de

@@ -19,7 +19,7 @@ significa que no puede cerrarse solo en CI.
 | 0.9 | Documentación base de la §30 creada | Archivos en la raíz del repositorio |
 | 0.10 | Narración audible con la pantalla de diagnóstico | **Requiere hardware**: prueba manual del propietario (ver `TEST_REPORT.md`) |
 
-## Fase 1 — Motor de narración (borrador)
+## Fase 1 — Motor de narración
 
 | # | Criterio |
 |---|---|
@@ -29,3 +29,14 @@ significa que no puede cerrarse solo en CI.
 | 1.4 | Smart Resume: cerrar el proceso a mitad de un segmento y reanudar dentro de ese segmento (prueba instrumentada) |
 | 1.5 | La caché respeta su límite y nunca borra originales (prueba unitaria e instrumentada) |
 | 1.6 | Prototipo neuronal: RTF medido y registrado en `PERFORMANCE_REPORT.md` (emulador más al menos un dispositivo real) |
+
+### Estado al 2026-12-02 (evidencia en `TEST_REPORT.md`)
+
+| # | Estado |
+|---|---|
+| 1.1 | **Parcial**: preparación de 500 páginas ✅ (89 ms); narración continua sin faltas de búfer en emulador ✅; narración audible de un libro largo, pendiente (fase 2, con libros reales) |
+| 1.2 | **Pendiente** de medición explícita; el primer segmento neuronal se sintetiza en 0,27 a 0,43 s en el emulador |
+| 1.3 | ✅ Claves de caché por voz, modelo, parámetros y texto (JVM); la velocidad no invalida la caché |
+| 1.4 | ✅ Smart Resume en API 29 y 35 |
+| 1.5 | ✅ Límite LRU, libros fijados, nunca borra originales (JVM) |
+| 1.6 | **Parcial**: servidor ✅ y emulador ✅; dispositivo real pendiente (requiere el teléfono del propietario) |
