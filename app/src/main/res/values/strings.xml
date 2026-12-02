@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">KB-PLAYBOOK</string>
+    <string name="app_subtitle">Smart Audiobook Player</string>
+    <string name="brand_byline" translatable="false">by Castro Labs</string>
+    <string name="diag_title">Diagnóstico de narración</string>
+    <string name="diag_phase_note">Compilación de la fase 0. Esta pantalla valida el motor de voz del sistema con el segmentador de texto real. La biblioteca, el reproductor y Voice Lab llegan en las fases siguientes.</string>
+    <string name="diag_engine_section">Motor de voz</string>
+    <string name="diag_engine_initializing">Inicializando el motor…</string>
+    <string name="diag_engine_error">No se pudo inicializar el motor: %1$s</string>
+    <string name="diag_no_engines">No hay ningún motor de texto a voz instalado en el dispositivo.</string>
+    <string name="diag_voice_section">Voz</string>
+    <string name="diag_voices_count" tools:ignore="PluralsCandidate">%1$d voces disponibles sin conexión · %2$d en línea</string>
+    <string name="diag_show_all_languages">Mostrar todos los idiomas</string>
+    <string name="diag_voice_online">requiere conexión</string>
+    <string name="diag_no_spanish_voices">Este motor no informa voces en español instaladas. Activá «Mostrar todos los idiomas» o instalá una voz en español en los ajustes de Android.</string>
+    <string name="diag_text_section">Texto de prueba</string>
+    <string name="diag_sample_text" tools:ignore="TypographyEllipsis">Capítulo de prueba sintético. El Sr. Gómez abrió el libro en la pág. 12 y leyó en voz alta: «La tarde caía sobre la ciudad.» —¿Seguimos? —preguntó Ana. Bueno... sí. ¡Claro que sí!\n\nEste segundo párrafo comprueba que la narración continúa sin silencios largos entre segmentos.</string>
+    <string name="diag_speed">Velocidad: %1$.2f×</string>
+    <string name="diag_pitch">Tono: %1$.2f</string>
+    <string name="diag_narrate">Narrar</string>
+    <string name="diag_stop">Detener</string>
+    <string name="diag_segments_section">Segmentos (%1$d)</string>
+    <string name="diag_status_idle">Listo</string>
+    <string name="diag_status_speaking">Narrando segmento %1$d de %2$d</string>
+    <string name="diag_status_finished">Narración terminada</string>
+    <string name="diag_status_error">Error del motor en el segmento %1$d (código %2$d)</string>
+</resources>

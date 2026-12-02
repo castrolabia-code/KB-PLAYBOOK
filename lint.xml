@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Las actualizaciones de versión se gestionan con una política explícita (ver ARCHITECTURE.md,
+     sección «Política de dependencias»), no con avisos de lint que cambian cada semana. -->
+<lint>
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <!-- AAPT2 exige el calificador v26 para adaptive-icon aunque minSdk sea 29. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore regexp="mipmap-anydpi-v26" />
+    </issue>
+</lint>

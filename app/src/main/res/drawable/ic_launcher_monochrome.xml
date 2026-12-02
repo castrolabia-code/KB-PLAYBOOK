@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Variante monocromática del emblema (iconos temáticos de Android 13+): libro abierto, botón Play y ondas sonoras.
+     Contenido dentro de la zona segura de 66dp del icono adaptativo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Página izquierda -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,64.5 C38.5,61 46,61.2 52.6,65 L52.6,75.5 C46,71.8 38.5,71.6 31,75 Z" />
+    <!-- Página derecha -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M55.4,65 C62,61.2 69.5,61 77,64.5 L77,75 C69.5,71.6 62,71.8 55.4,75.5 Z" />
+    <!-- Botón Play -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48.5,36 L48.5,56 C48.5,57.2 49.8,57.9 50.8,57.2 L64.6,47.8 C65.5,47.2 65.5,45.8 64.6,45.2 L50.8,35.8 C49.8,35.1 48.5,35.8 48.5,36 Z" />
+    <!-- Ondas derechas -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M69,40.5 C72,44 72,49 69,52.5" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.65"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M74,36 C79,42 79,51 74,57" />
+    <!-- Ondas izquierdas -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M43,40.5 C40,44 40,49 43,52.5" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.65"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M38,36 C33,42 33,51 38,57" />
+</vector>

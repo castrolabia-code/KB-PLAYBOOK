@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_subtitle">Smart Audiobook Player</string>
+    <string name="diag_title">Narration diagnostics</string>
+    <string name="diag_phase_note">Phase 0 build. This screen validates the system voice engine with the real text segmenter. Library, player and Voice Lab arrive in later phases.</string>
+    <string name="diag_engine_section">Voice engine</string>
+    <string name="diag_engine_initializing">Initializing engine…</string>
+    <string name="diag_engine_error">Could not initialize the engine: %1$s</string>
+    <string name="diag_no_engines">No text-to-speech engine is installed on this device.</string>
+    <string name="diag_voice_section">Voice</string>
+    <string name="diag_voices_count" tools:ignore="PluralsCandidate">%1$d offline voices · %2$d online</string>
+    <string name="diag_show_all_languages">Show all languages</string>
+    <string name="diag_voice_online">requires network</string>
+    <string name="diag_no_spanish_voices">This engine reports no installed Spanish voices. Enable “Show all languages” or install a Spanish voice in Android settings.</string>
+    <string name="diag_text_section">Sample text</string>
+    <string name="diag_sample_text" tools:ignore="TypographyEllipsis">Synthetic test chapter. Mr. Smith opened the book on page 12 and read aloud: “Evening fell over the city.” “Shall we go on?” Anna asked. Well... yes. Of course!\n\nThis second paragraph checks that narration continues without long gaps between segments.</string>
+    <string name="diag_speed">Speed: %1$.2f×</string>
+    <string name="diag_pitch">Pitch: %1$.2f</string>
+    <string name="diag_narrate">Narrate</string>
+    <string name="diag_stop">Stop</string>
+    <string name="diag_segments_section">Segments (%1$d)</string>
+    <string name="diag_status_idle">Ready</string>
+    <string name="diag_status_speaking">Narrating segment %1$d of %2$d</string>
+    <string name="diag_status_finished">Narration finished</string>
+    <string name="diag_status_error">Engine error on segment %1$d (code %2$d)</string>
+</resources>
