@@ -69,7 +69,7 @@
     <string name="books_reading_pages">Reading page %1$d of %2$d…</string>
     <string name="books_ok">OK</string>
     <string name="books_error_protected">This book is protected (DRM or password). KB-PLAYBOOK does not bypass protections.</string>
-    <string name="books_error_no_text">No readable text was found. If it is a scanned PDF, it will need text recognition (OCR), coming in a future version.</string>
+    <string name="books_error_no_text">No readable text was found. If it is a scanned PDF, you can recognize the text with OCR (offline; it may take a few minutes).</string>
     <string name="books_error_corrupt">The file is damaged or incomplete.</string>
     <string name="books_error_too_large">The file exceeds the safety size limits.</string>
     <string name="books_error_unsupported">Unsupported format: %1$s</string>
@@ -80,4 +80,6 @@
         <item quantity="one">%1$d chapter</item>
         <item quantity="other">%1$d chapters</item>
     </plurals>
+    <string name="books_ocr_pages">Recognizing text: page %1$d of %2$d…</string>
+    <string name="books_ocr_retry">Recognize text (OCR)</string>
 </resources>

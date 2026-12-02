@@ -11,6 +11,7 @@ import com.castrolabs.kbplaybook.engine.documents.DocumentImporter
 import com.castrolabs.kbplaybook.engine.documents.FormatDetector
 import com.castrolabs.kbplaybook.engine.documents.ParsedBook
 import com.castrolabs.kbplaybook.engine.documents.pdf.PdfExtractor
+import com.castrolabs.kbplaybook.engine.documents.pdf.PdfOcr
 import com.castrolabs.kbplaybook.engine.text.RawChapter
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -36,6 +37,7 @@ data class StoredBook(
 sealed interface ImportProgress {
     data object Copying : ImportProgress
     data class ReadingPages(val page: Int, val total: Int) : ImportProgress
+    data class Recognizing(val page: Int, val total: Int) : ImportProgress
     data object Processing : ImportProgress
 }
 
@@ -69,7 +71,13 @@ class BookStore(private val context: Context) {
      * Importa un documento desde un [uri] del Storage Access Framework o de "Compartir".
      * Devuelve el libro existente si ya estaba importado (duplicado).
      */
-    fun import(uri: Uri, onProgress: (ImportProgress) -> Unit = {}, isCancelled: () -> Boolean = { false }): StoredBook {
+    fun import(
+        uri: Uri,
+        onProgress: (ImportProgress) -> Unit = {},
+        isCancelled: () -> Boolean = { false },
+        /** Si el PDF no tiene texto, reconocerlo con OCR local (lento: el usuario lo pide explícitamente). */
+        allowOcr: Boolean = false,
+    ): StoredBook {
         onProgress(ImportProgress.Copying)
         val name = displayName(uri) ?: "documento"
         val tmp = File(context.cacheDir, "import-${System.nanoTime()}").apply { parentFile?.mkdirs() }
@@ -96,7 +104,15 @@ class BookStore(private val context: Context) {
             val format = FormatDetector.detect(tmp, name) ?: throw DocumentException(DocumentError.UNSUPPORTED, "Formato no reconocido: $name")
             onProgress(ImportProgress.Processing)
             val parsed = when {
-                format == DocumentFormat.PDF -> PdfExtractor(context).parse(tmp, name, { p, t -> onProgress(ImportProgress.ReadingPages(p, t)) }, isCancelled)
+                format == DocumentFormat.PDF -> try {
+                    PdfExtractor(context).parse(tmp, name, { p, t -> onProgress(ImportProgress.ReadingPages(p, t)) }, isCancelled)
+                } catch (e: DocumentException) {
+                    if (e.error != DocumentError.NO_TEXT || !allowOcr) throw e
+                    // OCR reanudable: el texto de cada página queda en caché por hash del archivo.
+                    val work = File(context.cacheDir, "ocr/$id")
+                    PdfOcr(context).parse(tmp, work, name, { onProgress(ImportProgress.Recognizing(it.page, it.total)) }, isCancelled)
+                        .also { work.deleteRecursively() }
+                }
                 format.isAudio -> throw DocumentException(DocumentError.UNSUPPORTED, "Los audiolibros MP3/M4B se incorporan con la biblioteca (fase 3)")
                 else -> DocumentImporter.parseText(tmp, name)
             }

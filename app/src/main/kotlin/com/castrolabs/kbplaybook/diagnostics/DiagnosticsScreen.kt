@@ -208,16 +208,22 @@ private fun BooksCard(state: LabState, vm: DiagnosticsViewModel) {
         if (imp != null) {
             when {
                 imp.running && imp.totalPages > 0 -> {
-                    Text(stringResource(R.string.books_reading_pages, imp.page, imp.totalPages), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(if (imp.ocr) R.string.books_ocr_pages else R.string.books_reading_pages, imp.page, imp.totalPages),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                     LinearProgressIndicator(progress = { imp.page.toFloat() / imp.totalPages }, modifier = Modifier.fillMaxWidth())
                 }
                 imp.running -> {
                     Text(stringResource(R.string.books_importing), style = MaterialTheme.typography.bodyMedium)
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
-                imp.error != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(importErrorText(imp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = vm::dismissImportError) { Text(stringResource(R.string.books_ok)) }
+                imp.error != null -> Column {
+                    Text(importErrorText(imp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (imp.canRetryWithOcr) Button(onClick = vm::retryWithOcr) { Text(stringResource(R.string.books_ocr_retry)) }
+                        TextButton(onClick = vm::dismissImportError) { Text(stringResource(R.string.books_ok)) }
+                    }
                 }
             }
         }

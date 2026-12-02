@@ -68,7 +68,16 @@ data class PrepareState(
 )
 
 /** Estado de una importación en curso o terminada con error. */
-data class ImportUi(val running: Boolean, val page: Int = 0, val totalPages: Int = 0, val error: String? = null, val errorKind: DocumentError? = null)
+data class ImportUi(
+    val running: Boolean,
+    val page: Int = 0,
+    val totalPages: Int = 0,
+    val ocr: Boolean = false,
+    val error: String? = null,
+    val errorKind: DocumentError? = null,
+    /** El documento que falló puede reintentarse con OCR. */
+    val canRetryWithOcr: Boolean = false,
+)
 
 data class LabState(
     val source: VoiceSource = VoiceSource.NEURAL,
@@ -305,7 +314,14 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun importBooks(uris: List<Uri>) {
+    private var failedUri: Uri? = null
+
+    fun retryWithOcr() {
+        val uri = failedUri ?: return
+        importBooks(listOf(uri), allowOcr = true)
+    }
+
+    fun importBooks(uris: List<Uri>, allowOcr: Boolean = false) {
         if (uris.isEmpty() || _state.value.importing?.running == true) return
         viewModelScope.launch {
             var last: StoredBook? = null
@@ -313,16 +329,21 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(importing = ImportUi(running = true)) }
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
-                        graph.books.import(uri, onProgress = { p ->
-                            if (p is ImportProgress.ReadingPages) {
-                                _state.update { it.copy(importing = ImportUi(running = true, page = p.page, totalPages = p.total)) }
+                        graph.books.import(uri, allowOcr = allowOcr, onProgress = { p ->
+                            when (p) {
+                                is ImportProgress.ReadingPages -> _state.update { it.copy(importing = ImportUi(running = true, page = p.page, totalPages = p.total)) }
+                                is ImportProgress.Recognizing -> _state.update { it.copy(importing = ImportUi(running = true, page = p.page, totalPages = p.total, ocr = true)) }
+                                else -> Unit
                             }
                         })
                     }
                 }
                 result.onSuccess { last = it }.onFailure { e ->
                     val kind = (e as? DocumentException)?.error
-                    _state.update { it.copy(importing = ImportUi(running = false, error = e.message ?: "error", errorKind = kind)) }
+                    failedUri = uri
+                    _state.update {
+                        it.copy(importing = ImportUi(running = false, error = e.message ?: "error", errorKind = kind, canRetryWithOcr = kind == DocumentError.NO_TEXT && !allowOcr))
+                    }
                     refreshBooks()
                     return@launch
                 }
