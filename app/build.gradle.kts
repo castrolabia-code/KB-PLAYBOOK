@@ -14,8 +14,8 @@ android {
         applicationId = "com.castrolabs.kbplaybook"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0-fase2"
+        versionCode = 4
+        versionName = "0.4.0-fase3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // La evidencia (capturas, informes de RTF) se guarda con TestStorage y AGP la copia a build/outputs.
         testInstrumentationRunnerArguments["useTestStorageService"] = "true"

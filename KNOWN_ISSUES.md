@@ -18,3 +18,7 @@
 | KI-014 | OCR solo para alfabeto latino (es, en, pt, fr, it, de) y unos 11 MB extra por ABI | Sin OCR para otros alfabetos | Módulo bajo demanda (fase 9) |
 | KI-015 | Los números romanos y las abreviaturas se leen como los interpreta el motor de voz | Pronunciación a veces literal ("cap.") | Diccionario de pronunciación (Voice Lab, fase 4) |
 | KI-016 | MP3 y M4B se detectan pero todavía no se importan | Los audiolibros existentes no se pueden escuchar aún | Fase 3 (biblioteca con Media3) |
+| KI-017 | Capítulos de MP3 (ID3 CHAP) no se leen; los MP3 de una carpeta sí se tratan como capítulos | Un MP3 único con capítulos internos se reproduce como un solo capítulo | Lector ID3 CHAP (fase 7) |
+| KI-018 | La importación masiva corre en el ámbito de la app, sin servicio en primer plano | Si Android cierra la app en segundo plano, una importación muy grande se corta | Servicio en primer plano o WorkManager (fase 5) |
+| KI-019 | El recorte de portadas es automático (centro, 2:3); no hay recorte manual | Algunas imágenes propias pueden recortarse de más | Editor de recorte (fase 4) |
+| KI-020 | La interfaz de Biblioteca es funcional pero todavía no es el diseño premium final (Home, estanterías, mini reproductor) | Estética provisoria | Fase 4 |

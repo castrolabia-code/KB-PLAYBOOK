@@ -7,8 +7,8 @@ Las fases siguen la §28 de `docs/MASTER_PROMPT.md`. Se cierra una fase solo con
 |---|---|---|
 | 0 | Auditoría, viabilidad, arquitectura, documentación y CI | **Completada** (CI verde; el propietario autorizó la fase 1) |
 | 1 | Motor de narración: TTS del sistema + ≥1 neuronal integrado, segmentación, búfer, caché, posición | **En revisión**: implementada y probada en CI; falta la prueba en el teléfono del propietario |
-| 2 | Procesamiento de libros: EPUB, PDF, TXT, DOCX, HTML, FB2, capítulos, limpieza, OCR | **Implementada**; en verificación en CI |
-| 3 | Biblioteca: Room, importación SAF, Cover Finder, búsqueda, filtros, 5.000+ registros | Pendiente |
+| 2 | Procesamiento de libros: EPUB, PDF, TXT, DOCX, HTML, FB2, capítulos, limpieza, OCR | **Implementada y probada en CI** |
+| 3 | Biblioteca: Room, importación SAF, Cover Finder, búsqueda, filtros, 5.000+ registros | **Implementada**; en verificación en CI |
 | 4 | Diseño premium completo: 5 secciones, mini reproductor, temas, visualizadores reales | Pendiente |
 | 5 | Media3: segundo plano, MediaSession, notificación, Bluetooth, interrupciones, Smart Resume | Pendiente |
 | 6 | Modos auto, caminata, descanso, estudio, inmersivo; Android Auto; tablets | Pendiente |

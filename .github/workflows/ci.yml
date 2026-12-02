@@ -29,7 +29,8 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar, probar y analizar
-        run: ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest test lint
+        # Un reintento ante fallas transitorias de red al resolver dependencias o plugins.
+        run: ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest test lint || (sleep 30 && ./gradlew --stacktrace assembleDebug assembleDebugAndroidTest test lint)
       - name: Generar AAB de release (sin firmar)
         # Invocación separada: AGP desactiva los APK por arquitectura cuando se genera el AAB.
         run: ./gradlew --stacktrace bundleRelease
@@ -87,7 +88,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Compilar APKs de prueba
-        run: ./gradlew assembleDebug assembleDebugAndroidTest
+        run: ./gradlew assembleDebug assembleDebugAndroidTest || (sleep 30 && ./gradlew assembleDebug assembleDebugAndroidTest)
       - name: Ejecutar pruebas en emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:

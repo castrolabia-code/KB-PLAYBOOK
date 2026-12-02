@@ -153,3 +153,31 @@ Hasta la base de datos de la fase 3, cada libro importado se guarda en `filesDir
 (copia del original, capítulos procesados, portada y manifiesto). El SHA-256 del contenido detecta
 duplicados. Quitar un libro borra solo la copia de la app y su audio: el archivo del usuario nunca se
 modifica ni se borra.
+
+## D-016 · Fuentes del Cover Finder y sus términos (2026-12-02)
+
+- **Open Library** (Internet Archive) es la fuente principal: datos CC0 y portadas de libre acceso que
+  se pueden guardar para verlas sin conexión. Se usa en los modos automático, manual y masivo, con una
+  pausa de 1,2 s entre libros en el masivo y un User-Agent genérico de la app (sin datos personales).
+- **Google Books** solo en la búsqueda manual que inicia el usuario, con la atribución "Google Books". Sus
+  términos limitan el almacenamiento de contenido, así que la portada no se guarda automáticamente; solo
+  si el usuario elige ese resultado para su copia personal.
+- **Privacidad:** se envían solo título, autores, ISBN o idioma, nunca el contenido. El modo automático
+  al importar requiere consentimiento explícito (tarjeta "Portadas y datos automáticos").
+- Las ediciones manuales del usuario (campos bloqueados) nunca se sobrescriben.
+
+## D-017 · Base de datos (2026-12-02)
+
+Room 2.8.4 con KSP 2.3.13 y Paging 3.3.6. Los esquemas se exportan a `core-database/schemas/` y las
+migraciones se prueban con `MigrationTestHelper` (v1→v2 automática). La búsqueda usa FTS4 con el
+tokenizador unicode61, que ignora acentos. Las consultas dinámicas siempre usan parámetros enlazados.
+
+## D-018 · Modos de almacenamiento (2026-12-02)
+
+- **Por defecto, copia administrada** de los documentos: el original nunca se modifica y la app sigue
+  funcionando aunque el usuario mueva o borre su archivo.
+- **"Mantener archivos en su lugar"** (modo referencia, elegible por el usuario): no ocupa espacio extra.
+  Se toma un permiso persistente de lectura; si el archivo desaparece, se marca "No disponible" y se puede
+  revincular solo si el contenido es idéntico (mismo SHA-256).
+- **Audiolibros:** en modo automático se mantienen en su lugar cuando hay permiso persistente (pesan mucho);
+  si el archivo llega por "Compartir" (permiso temporal), se copia.

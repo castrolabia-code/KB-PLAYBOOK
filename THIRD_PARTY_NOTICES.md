@@ -1,6 +1,6 @@
 # Avisos de terceros — KB-PLAYBOOK
 
-Dependencias incluidas en la compilación actual (fase 2). Todas son de código abierto con licencias
+Dependencias incluidas en la compilación actual (fase 3). Todas son de código abierto con licencias
 compatibles con la distribución comercial. Excepciones a tener en cuenta: **espeak-ng (GPL-3.0)**,
 incluido en sherpa-onnx (ver D-001), y **ML Kit**, gratuito pero de código cerrado (ver D-013).
 
@@ -19,7 +19,9 @@ incluido en sherpa-onnx (ver D-001), y **ML Kit**, gratuito pero de código cerr
 | AndroidX Media3 ExoPlayer | 1.10.1 | Apache-2.0 | Reproducción continua |
 | Apache Commons Compress | 1.28.0 | Apache-2.0 | Descompresión de paquetes de voz (.tar.bz2) |
 | Apache Commons IO / Lang3 / Codec (transitivas) | 2.20.0 / 3.18.0 / 1.19.0 | Apache-2.0 | Dependencias de Commons Compress |
-| AndroidX WorkManager | 2.10.5 | Apache-2.0 | Modo preparado en segundo plano |
+| AndroidX WorkManager | 2.10.5 | Apache-2.0 | Modo preparado y búsqueda masiva de portadas |
+| AndroidX Room (runtime, ktx, paging) | 2.8.4 | Apache-2.0 | Base de datos de la biblioteca |
+| AndroidX Paging (runtime, compose) | 3.3.6 | Apache-2.0 | Listas de miles de libros |
 | jsoup | 1.23.2 | MIT | HTML/XHTML (EPUB, HTML, FB2) |
 | PdfBox-Android | 2.0.27.0 | Apache-2.0 | Texto de PDF |
 | Bouncy Castle (bcprov, bcpkix, bcutil jdk15to18) | 1.86 (forzada) | Bouncy Castle Licence (tipo MIT) | Dependencia de PdfBox-Android (PDF cifrados) |
@@ -29,7 +31,10 @@ incluido en sherpa-onnx (ver D-001), y **ML Kit**, gratuito pero de código cerr
 Solo en pruebas (no se distribuyen): JUnit 4.13.2 (EPL-1.0), kotlin-test (Apache-2.0),
 AndroidX Test Runner 1.6.2, Ext JUnit 1.2.1 y Test Services 1.5.0 (Apache-2.0), Compose UI Test (Apache-2.0).
 
-Herramientas de compilación (no se distribuyen): Gradle 8.14.3 (Apache-2.0), Android Gradle Plugin 8.13.2 (Apache-2.0).
+Herramientas de compilación (no se distribuyen): Gradle 8.14.3, Android Gradle Plugin 8.13.2, KSP 2.3.13 y Room compiler 2.8.4 (Apache-2.0).
+
+Servicios en línea opcionales (no se distribuyen con la app): Open Library (datos CC0) y Google Books
+(solo en búsqueda manual, con atribución). Ver D-016.
 
 ## Candidatas evaluadas, no incluidas
 
@@ -38,8 +43,8 @@ Herramientas de compilación (no se distribuyen): Gradle 8.14.3 (Apache-2.0), An
 | ONNX Runtime Android 1.32.0 | MIT | Opción C de D-001 |
 | Readium Kotlin Toolkit 3.4.0 | BSD-3-Clause | No necesario para narrar EPUB (D-014); posible para el lector visual |
 | tesseract4android | Apache-2.0 | Solo en JitPack (repositorio no aprobado); ver D-013 |
-| Coil 3.3.x | Apache-2.0 | Candidata para portadas (fase 3) |
-| Room 2.8.x, WorkManager 2.11.x, DataStore 1.2.x | Apache-2.0 | Fases 1 a 5 |
+| Coil 3.3.x | Apache-2.0 | No necesario: caché de portadas propia (`CoverImages`) |
+| DataStore 1.2.x | Apache-2.0 | Posible para ajustes (fase 4) |
 
 Las versiones de esta tabla son las estables verificadas en los repositorios Maven el 2026-12-02;
 se confirman al incorporarlas.

@@ -1,4 +1,4 @@
-# Manual de usuario — KB-PLAYBOOK (versión de prueba 0.3.0-fase2)
+# Manual de usuario — KB-PLAYBOOK (versión de prueba 0.4.0-fase3)
 
 Esta versión de prueba sirve para importar tus libros, escuchar las voces neuronales y comprobar la
 narración en tu teléfono. La biblioteca completa y el reproductor definitivo llegan en las fases 3 y 4.
@@ -16,6 +16,14 @@ narración en tu teléfono. La biblioteca completa y el reproductor definitivo l
 5. Si salís y volvés, la narración retoma donde quedó, unos segundos antes para recuperar el contexto. **Desde el principio** reinicia.
 
 Cada voz indica su licencia: "Uso comercial permitido" o "Solo uso personal y pruebas". Para escucharla vos, cualquiera sirve.
+
+## Biblioteca
+- La app abre en **Biblioteca**. Arriba: **Importar libro**, **Importar carpeta** (todos los libros de una carpeta; los audios de una misma carpeta se agrupan como un audiolibro) y el modo de guardado: **Guardar copia en la app** (por defecto) o **Mantener archivos en su lugar** (no ocupa espacio extra).
+- Buscá por título, autor, género o ISBN; filtrá por Escuchando, Pendientes, Terminados, Favoritos o idioma; ordená y cambiá entre cuadrícula y lista.
+- Mantené apretado un libro para **seleccionar varios** y aplicar acciones (favoritos, estado, colección, etiqueta, género, quitar).
+- Tocá un libro para ver su **ficha**: editar datos, valorarlo, etiquetarlo, cambiar la portada y **Escuchar** o **Continuar**.
+- **Portadas**: la primera vez la app pregunta si querés buscarlas automáticamente en Open Library (solo envía título, autor o ISBN). También podés usar **Buscar portadas** para toda la biblioteca, elegir una **imagen propia** o crear una **portada tipográfica**.
+- **Audiolibros MP3/M4B**: se escuchan tal cual, con sus capítulos, sin voz sintetizada.
 
 ## Importar y escuchar un libro
 1. En **Libros**, tocá **Importar libro** y elegí uno o varios archivos EPUB, PDF, TXT, DOCX, HTML o FB2 (del teléfono, la tarjeta SD, Google Drive, etc.). También podés usar **Compartir** o **Abrir con** desde otra app.

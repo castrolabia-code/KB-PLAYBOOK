@@ -29,7 +29,9 @@ app ──► core-design
 | `engine-tts-neural` | Biblioteca Android | `SherpaOnnxEngine`: VITS/Piper y Kokoro con sherpa-onnx; síntesis a PCM y WAV con métricas de RTF. |
 | `engine-documents` | Kotlin/JVM puro | Detección de formato, `SafeZip`, `HtmlText`, parsers EPUB, TXT, DOCX, HTML y FB2, `ChapterDetector`, `PdfTextCleaner`, `LanguageGuess`, `Isbn`. |
 | `engine-documents-pdf` | Biblioteca Android | `PdfExtractor` (PdfBox-Android) y `PdfOcr` (ML Kit), con progreso, cancelación y reanudación. |
-| `app` | Aplicación | `AppGraph` (dependencias), `BookStore` (biblioteca administrada mínima), `NarrationController` (búfer, caché, Media3, Smart Resume), `PositionStore` y el laboratorio de narración. |
+| `core-database` | Biblioteca Android (Room) | Libros, etiquetas, colecciones, marcadores, FTS4, `LibraryQuery` dinámica, Paging; esquemas v1–v2 exportados. |
+| `engine-metadata` | Kotlin/JVM puro | `MatchScorer`: coincidencias de catálogo con niveles de confianza. |
+| `app` | Aplicación | `AppGraph`, `BookStore` (archivos, audio, referencia), `LibraryRepository`, `ImportManager`, `FolderScanner`, Cover Finder (`covers/`), `NarrationController`, `AudioBookController` (búfer, caché, Media3, Smart Resume), `PositionStore` y el laboratorio de narración. |
 
 ## Módulos previstos (se crean cuando su fase tenga código real)
 
@@ -37,7 +39,7 @@ app ──► core-design
 |---|---|
 | 1 | ✅ `engine-cache`, `engine-voicepack`, `engine-tts-neural` |
 | 2 | ✅ `engine-documents`, `engine-documents-pdf` (incluye OCR) |
-| 3 | `core-database` (Room), `core-storage` (SAF, URIs persistentes), `feature-library`, `feature-import`, `feature-cover-finder`, `core-network` |
+| 3 | ✅ `core-database`, `engine-metadata`; biblioteca, importación y Cover Finder dentro de `app` (se separarán en módulos `feature-*` en la fase 4) |
 | 4 | `core-ui` (componentes), `feature-home`, `feature-player` (UI), `feature-voices` (Voice Lab), `feature-settings` |
 | 5 | `core-audio` (Media3: `MediaLibraryService`, sesión, foco de audio) |
 | 6 | `feature-car` (modo auto y Android Auto) |

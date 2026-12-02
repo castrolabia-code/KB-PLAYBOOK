@@ -18,7 +18,7 @@ Abrir un *security advisory* privado en GitHub (Security → Report a vulnerabil
 | HTML/EPUB/FB2: contenido activo | **Implementado y probado** | jsoup solo analiza: no ejecuta scripts ni carga recursos; se descartan script, style, iframe y object; su parser XML no resuelve entidades externas (XXE). |
 | PDF malformados | **Implementado** | PdfBox con memoria en archivo temporal (`MemoryUsageSetting.setupTempFileOnly`), errores → "archivo dañado"; importación de hasta 512 MB; cancelable. BouncyCastle forzado a 1.86 (CVE en la 1.72). |
 | Modelos descargables | **Implementado y probado** | Solo HTTPS, incluso en redirecciones; SHA-256 fijado en el catálogo y verificado antes de descomprimir; extracción con normalización de rutas, rechazo de enlaces y rutas absolutas, y límites de tamaño y de entradas; instalación atómica (staging + renombrado); nunca se ejecuta código descargado. 8 pruebas en `VoicePackInstallerTest`. |
-| Red | Pendiente (fase 3) | `network_security_config` con *cleartext* deshabilitado; solo hosts del Cover Finder, y solo con datos mínimos (ISBN, título, autor). |
+| Red | **Implementado** | `network_security_config` sin tráfico en claro; clientes solo HTTPS, con tiempos de espera, respuestas JSON de hasta 2 MB e imágenes de hasta 8 MB; solo se envían título, autor, ISBN o idioma; el modo automático requiere consentimiento. |
 | Grabaciones de voz | Pendiente (fase 8) | Almacenamiento interno de la app; consentimiento explícito; sin transmisión sin autorización informada. |
 | Respaldos del usuario | Pendiente (fase 7) | Escritura atómica (archivo temporal y renombrado); sin sobrescribir sin confirmación; cifrado opcional con contraseña. |
 | Dependencias | Parcial | Versiones fijadas en `libs.versions.toml`; se evaluará el escaneo con Dependabot o con OSV en CI. |
@@ -26,3 +26,5 @@ Abrir un *security advisory* privado en GitHub (Security → Report a vulnerabil
 | Dependencia nativa | **Implementado** | El AAR de sherpa-onnx se verifica con SHA-256 fijo antes de compilar. |
 | DRM | **Implementado y probado** | EPUB con DRM y PDF con contraseña se rechazan sin intentar eludir la protección. |
 | Originales del usuario | **Implementado y probado** | Se importa una copia; quitar un libro nunca toca el original (`BookImportTest`). |
+| Archivos referenciados | **Implementado** | Permisos persistentes solo de lectura; revinculación solo con SHA-256 idéntico. |
+| Base de datos | **Implementado y probado** | Consultas con parámetros enlazados; búsqueda FTS con términos saneados (`consultaFtsEsSegura`); borrado en cascada. |

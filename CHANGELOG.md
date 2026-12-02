@@ -1,5 +1,19 @@
 # Changelog — KB-PLAYBOOK
 
+## [0.4.0-fase3] — 2026-12-02
+
+### Agregado
+- **Biblioteca con base de datos** (Room): búsqueda instantánea sin acentos (FTS4), filtros combinables (estado, favoritos, idioma, colección, etiqueta), orden por título, autor, fechas, progreso, duración, año, género e idioma, y paginación probada con 10 000 libros.
+- Pantalla **Biblioteca**: cuadrícula o lista, 3 tamaños de portada, selección múltiple con edición masiva (favoritos, estado, género, etiquetas, colecciones, quitar), colecciones (crear, renombrar, eliminar), ficha con edición de metadatos, valoración, notas y etiquetas.
+- **KB Cover Finder**: Open Library (automático con consentimiento, manual y masivo) y Google Books (manual), con niveles de confianza; imagen propia; portada tipográfica original; las ediciones manuales se respetan.
+- **Importar carpetas completas**; **modo "Mantener archivos en su lugar"** con detección de archivos faltantes y revinculación segura.
+- **Audiolibros MP3/M4B/M4A**: metadatos, portada incrustada, duración real, capítulos (M4B o un archivo por parte) y reproducción directa con retoma de posición.
+- Navegación inferior Biblioteca / Narración; el progreso de lectura se guarda en la biblioteca.
+
+### Decisiones
+- D-016 fuentes del Cover Finder; D-017 base de datos; D-018 modos de almacenamiento.
+
+
 ## [0.3.0-fase2] — 2026-12-02
 
 ### Agregado
