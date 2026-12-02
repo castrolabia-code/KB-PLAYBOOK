@@ -36,6 +36,10 @@ interface LibraryDao {
     @Query("SELECT * FROM books WHERE id = :id")
     fun observeBook(id: String): Flow<BookEntity?>
 
+    /** Libros sin portada cuya portada no fue fijada a mano (para el Cover Finder masivo). */
+    @Query("SELECT id FROM books WHERE cover_path IS NULL AND locked_fields NOT LIKE '%cover%' ORDER BY added_at DESC")
+    suspend fun booksMissingCover(): List<String>
+
     @Query("SELECT COUNT(*) FROM books")
     suspend fun count(): Int
 

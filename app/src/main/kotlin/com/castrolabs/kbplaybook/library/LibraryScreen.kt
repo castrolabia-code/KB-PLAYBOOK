@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -93,6 +94,8 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
             LibraryHeader(stats?.total ?: 0, stats?.listening ?: 0, onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
         }
         importing?.let { ImportBanner(it, vm) }
+        if (ui.coverConsentPending && (stats?.total ?: 0) > 0) CoverConsentCard(vm)
+        ui.coverBatch?.let { CoverBatchBanner(it, vm) }
         OutlinedTextField(
             value = ui.search,
             onValueChange = vm::setSearch,
@@ -134,6 +137,7 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
     }
 
     if (ui.detailId != null) BookDetailSheet(vm, onListen = { id -> vm.openDetail(null); onListen(id) })
+    ui.coverSearch?.let { CoverSearchDialog(it, vm) }
     dialog?.let { d -> LibraryDialogs(d, vm, collections.map { it.id to it.name }) { dialog = null } }
 }
 
@@ -228,6 +232,9 @@ private fun ViewControls(ui: LibraryUi, vm: LibraryViewModel) {
             }
         }
         Spacer(Modifier.weight(1f))
+        if (ui.coverBatch?.running != true) {
+            TextButton(onClick = vm::startCoverBatch) { Text(stringResource(R.string.cover_batch)) }
+        }
         TextButton(onClick = { vm.setView(if (ui.view == LibraryView.GRID) LibraryView.LIST else LibraryView.GRID) }) {
             Text(stringResource(if (ui.view == LibraryView.GRID) R.string.lib_view_list else R.string.lib_view_grid))
         }
@@ -506,6 +513,7 @@ private fun BookDetailSheet(vm: LibraryViewModel, onListen: (String) -> Unit) {
                     }
                 }
             }
+            item { CoverActions(b, vm) }
             b.synopsis?.let { s ->
                 item {
                     Text(stringResource(R.string.lib_synopsis, b.synopsisSource ?: "—"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -561,3 +569,121 @@ private fun Field(label: String, value: String, keyboard: KeyboardType = Keyboar
 @OptIn(ExperimentalFoundationApi::class)
 private fun Modifier.combinedClickableCompat(onClick: () -> Unit) = this.then(Modifier.combinedClickable(onClick = onClick))
 
+
+
+@Composable
+private fun CoverConsentCard(vm: LibraryViewModel) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.cover_consent_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.cover_consent_body), style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { vm.answerCoverConsent(true) }) { Text(stringResource(R.string.cover_consent_yes)) }
+            TextButton(onClick = { vm.answerCoverConsent(false) }) { Text(stringResource(R.string.cover_consent_no)) }
+        }
+    }
+}
+
+@Composable
+private fun CoverBatchBanner(b: CoverBatchUi, vm: LibraryViewModel) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        if (b.running) {
+            Text(stringResource(R.string.cover_batch_progress, b.done, b.total), style = MaterialTheme.typography.bodyMedium)
+            if (b.total > 0) LinearProgressIndicator(progress = { b.done.toFloat() / b.total }, Modifier.fillMaxWidth())
+            else LinearProgressIndicator(Modifier.fillMaxWidth())
+            TextButton(onClick = vm::cancelCoverBatch) { Text(stringResource(R.string.lib_cancel)) }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.cover_batch_done, b.assigned, b.review, b.notFound + b.failed), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                if (b.failed > 0) TextButton(onClick = vm::startCoverBatch) { Text(stringResource(R.string.cover_retry)) }
+                TextButton(onClick = vm::dismissCoverBatch) { Text(stringResource(R.string.books_ok)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoverActions(b: BookEntity, vm: LibraryViewModel) {
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { vm.useOwnCover(b.id, it) } }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.cover_section), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        b.coverSource?.let { Text(stringResource(R.string.cover_source, it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline) }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { vm.searchCover(b.id) }) { Text(stringResource(R.string.cover_search)) }
+            OutlinedButton(onClick = { pickImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(stringResource(R.string.cover_own)) }
+            OutlinedButton(onClick = { vm.generateCover(b.id) }) { Text(stringResource(R.string.cover_generate)) }
+        }
+    }
+}
+
+@Composable
+private fun CoverSearchDialog(s: CoverSearchUi, vm: LibraryViewModel) {
+    AlertDialog(
+        onDismissRequest = vm::closeCoverSearch,
+        title = { Text(stringResource(R.string.cover_results)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.cover_privacy_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                when {
+                    s.loading || s.applying -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    s.results.isEmpty() -> Text(stringResource(R.string.cover_none))
+                    else -> LazyColumn(Modifier.height(380.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(s.results.size) { i ->
+                            val r = s.results[i]
+                            val c = r.candidate
+                            Row(
+                                Modifier.fillMaxWidth().combinedClickableCompat { vm.applyCover(c) }.padding(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                RemoteThumb(c.coverUrl)
+                                Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                                    Text(c.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(c.authors.joinToString(", ") + (c.year?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                    Text(
+                                        c.attribution + " · " + stringResource(
+                                            when (r.confidence) {
+                                                com.castrolabs.kbplaybook.engine.metadata.Confidence.HIGH -> R.string.cover_conf_high
+                                                com.castrolabs.kbplaybook.engine.metadata.Confidence.MEDIUM -> R.string.cover_conf_medium
+                                                com.castrolabs.kbplaybook.engine.metadata.Confidence.LOW -> R.string.cover_conf_low
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!s.includeGoogle && !s.loading) {
+                    TextButton(onClick = { vm.searchCover(s.bookId, includeGoogle = true) }) { Text(stringResource(R.string.cover_include_google)) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = vm::closeCoverSearch) { Text(stringResource(R.string.lib_cancel)) } },
+    )
+}
+
+/** Miniatura remota (solo vista previa; no se guarda salvo que el usuario elija el resultado). */
+@Composable
+private fun RemoteThumb(url: String?) {
+    val image by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, url) {
+        value = url?.let { u ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val conn = (java.net.URL(u).openConnection() as java.net.HttpURLConnection).apply { connectTimeout = 8_000; readTimeout = 10_000 }
+                    try {
+                        val bytes = conn.inputStream.use { it.readBytes() }
+                        val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }
+                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)?.asImageBitmap()
+                    } finally { conn.disconnect() }
+                }.getOrNull()
+            }
+        }
+    }
+    Box(Modifier.width(48.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(6.dp)).background(KbPalette.Graphite), contentAlignment = Alignment.Center) {
+        image?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) } ?: Text("?", color = KbPalette.Gold)
+    }
+}

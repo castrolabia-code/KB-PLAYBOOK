@@ -32,7 +32,11 @@ data class ImportUi(
  * aplicación: cambiar de pantalla no la interrumpe. Importación masiva: procesa la lista en orden y
  * continúa con el siguiente archivo si uno falla.
  */
-class ImportManager(private val scope: CoroutineScope, private val library: LibraryRepository) {
+class ImportManager(
+    private val scope: CoroutineScope,
+    private val library: LibraryRepository,
+    private val onImported: (String) -> Unit = {},
+) {
     private val _state = MutableStateFlow<ImportUi?>(null)
     val state: StateFlow<ImportUi?> = _state.asStateFlow()
     private val _imported = MutableSharedFlow<String>(extraBufferCapacity = 16)
@@ -63,6 +67,7 @@ class ImportManager(private val scope: CoroutineScope, private val library: Libr
                 }.onSuccess {
                     ok++
                     _imported.tryEmit(it.id)
+                    onImported(it.id)
                 }.onFailure { e ->
                     val kind = (e as? DocumentException)?.error
                     failedUri = uri

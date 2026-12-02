@@ -35,6 +35,18 @@ enum class CoverSize(val dp: Int) { SMALL(96), MEDIUM(128), LARGE(168) }
 /** Filtro rápido (chips). */
 enum class QuickFilter { ALL, LISTENING, PENDING, FINISHED, FAVORITES }
 
+/** Estado de la búsqueda manual de portada en la ficha del libro. */
+data class CoverSearchUi(
+    val bookId: String,
+    val loading: Boolean = true,
+    val includeGoogle: Boolean = false,
+    val results: List<com.castrolabs.kbplaybook.engine.metadata.ScoredCandidate> = emptyList(),
+    val error: String? = null,
+    val applying: Boolean = false,
+)
+
+data class CoverBatchUi(val running: Boolean, val done: Int, val total: Int, val assigned: Int, val review: Int, val notFound: Int, val failed: Int)
+
 data class LibraryUi(
     val search: String = "",
     val quick: QuickFilter = QuickFilter.ALL,
@@ -46,6 +58,9 @@ data class LibraryUi(
     val coverSize: CoverSize = CoverSize.MEDIUM,
     val selection: Set<String> = emptySet(),
     val detailId: String? = null,
+    val coverSearch: CoverSearchUi? = null,
+    val coverConsentPending: Boolean = false,
+    val coverBatch: CoverBatchUi? = null,
 ) {
     val selecting get() = selection.isNotEmpty()
 
@@ -98,7 +113,59 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch { repo.syncFromStore() }
+        _ui.update { it.copy(coverConsentPending = !graph.coverSettings.consentAsked) }
+        viewModelScope.launch {
+            androidx.work.WorkManager.getInstance(app).getWorkInfosForUniqueWorkFlow(com.castrolabs.kbplaybook.covers.CoverBatchWorker.NAME).collect { infos ->
+                val info = infos.firstOrNull() ?: return@collect
+                val d = if (info.state.isFinished) info.outputData else info.progress
+                _ui.update {
+                    it.copy(
+                        coverBatch = CoverBatchUi(
+                            running = !info.state.isFinished, done = d.getInt("done", 0), total = d.getInt("total", 0),
+                            assigned = d.getInt("assigned", 0), review = d.getInt("review", 0), notFound = d.getInt("notFound", 0), failed = d.getInt("failed", 0),
+                        ),
+                    )
+                }
+            }
+        }
     }
+
+    // --- Cover Finder ---
+    fun answerCoverConsent(enable: Boolean) {
+        graph.coverSettings.consentAsked = true
+        graph.coverSettings.autoOnImport = enable
+        _ui.update { it.copy(coverConsentPending = false) }
+    }
+
+    fun startCoverBatch() = com.castrolabs.kbplaybook.covers.CoverBatchWorker.enqueue(getApplication(), graph.coverSettings.batchWifiOnly)
+    fun cancelCoverBatch() = com.castrolabs.kbplaybook.covers.CoverBatchWorker.cancel(getApplication())
+    fun dismissCoverBatch() = _ui.update { it.copy(coverBatch = null) }
+
+    fun searchCover(bookId: String, includeGoogle: Boolean = false) {
+        _ui.update { it.copy(coverSearch = CoverSearchUi(bookId, includeGoogle = includeGoogle)) }
+        viewModelScope.launch {
+            val book = repo.book(bookId) ?: return@launch
+            val r = runCatching { graph.coverFinder.search(book, includeGoogle) }
+            _ui.update { u ->
+                u.copy(coverSearch = u.coverSearch?.copy(loading = false, results = r.getOrDefault(emptyList()), error = r.exceptionOrNull()?.message))
+            }
+        }
+    }
+
+    fun applyCover(candidate: com.castrolabs.kbplaybook.engine.metadata.CatalogCandidate) {
+        val s = _ui.value.coverSearch ?: return
+        _ui.update { it.copy(coverSearch = s.copy(applying = true)) }
+        viewModelScope.launch {
+            graph.coverFinder.apply(s.bookId, candidate, userChosen = true)
+            _ui.update { it.copy(coverSearch = null) }
+        }
+    }
+
+    fun closeCoverSearch() = _ui.update { it.copy(coverSearch = null) }
+
+    fun useOwnCover(bookId: String, uri: Uri) { viewModelScope.launch { runCatching { graph.coverFinder.useOwnImage(bookId, uri) } } }
+
+    fun generateCover(bookId: String) { viewModelScope.launch { graph.coverFinder.generateTypographic(bookId) } }
 
     private fun change(f: (LibraryUi) -> LibraryUi) {
         _ui.update(f)

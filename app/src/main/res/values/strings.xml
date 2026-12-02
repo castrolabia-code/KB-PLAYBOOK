@@ -151,4 +151,24 @@
         <item quantity="other">%1$d seleccionados</item>
         <item quantity="many">%1$d seleccionados</item>
     </plurals>
+    <string name="cover_batch">Buscar portadas</string>
+    <string name="cover_batch_progress">Buscando portadas: %1$d de %2$d…</string>
+    <string name="cover_batch_done" tools:ignore="PluralsCandidate">Portadas: %1$d asignadas · %2$d para revisar · %3$d sin resultado</string>
+    <string name="cover_retry">Reintentar</string>
+    <string name="cover_consent_title">Portadas y datos automáticos</string>
+    <string name="cover_consent_body">KB-PLAYBOOK puede buscar la portada y los datos de cada libro en Open Library. Solo se envía el título, el autor o el ISBN; nunca el contenido del libro.</string>
+    <string name="cover_consent_yes">Activar</string>
+    <string name="cover_consent_no">Ahora no</string>
+    <string name="cover_section">Portada</string>
+    <string name="cover_source">Origen de la portada: %1$s</string>
+    <string name="cover_search">Buscar portada y datos</string>
+    <string name="cover_own">Usar imagen propia</string>
+    <string name="cover_generate">Portada tipográfica</string>
+    <string name="cover_results">Resultados</string>
+    <string name="cover_privacy_note">Se envió solo título, autor o ISBN. Tocá un resultado para usarlo; tus ediciones manuales se conservan.</string>
+    <string name="cover_none">No se encontraron coincidencias.</string>
+    <string name="cover_include_google">Incluir resultados de Google Books</string>
+    <string name="cover_conf_high">coincidencia alta</string>
+    <string name="cover_conf_medium">coincidencia probable</string>
+    <string name="cover_conf_low">coincidencia dudosa</string>
 </resources>

@@ -38,7 +38,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     // x86 de 32 bits se omite: no hay teléfonos actuales con esa ABI (también reduce el AAB).
     packaging { jniLibs { excludes += "lib/x86/**" } }
     // Un APK por arquitectura para instalar a mano (el AAB ya se divide solo en Google Play).
@@ -71,6 +74,7 @@ dependencies {
     implementation(project(":engine-tts-neural"))
     implementation(project(":engine-documents-pdf"))
     implementation(project(":core-database"))
+    implementation(project(":engine-metadata"))
     implementation(libs.paging.compose)
     // Descargado y verificado por :engine-tts-neural (ver su build.gradle.kts).
     implementation(files(rootProject.file("third_party/sherpa-onnx/sherpa-onnx-1.13.6.aar")))

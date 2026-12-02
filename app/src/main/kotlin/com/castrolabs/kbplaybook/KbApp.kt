@@ -2,6 +2,7 @@ package com.castrolabs.kbplaybook
 
 import android.app.Application
 import android.content.Context
+import kotlinx.coroutines.launch
 import androidx.core.content.edit
 import com.castrolabs.kbplaybook.engine.tts.neural.SherpaOnnxEngine
 import com.castrolabs.kbplaybook.engine.cache.AudioSegmentCache
@@ -33,7 +34,12 @@ class AppGraph(app: Application) {
 
     /** Ámbito de la aplicación para trabajos que no dependen de una pantalla (importaciones). */
     val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
-    val importer = com.castrolabs.kbplaybook.library.ImportManager(appScope, library)
+    val coverSettings = com.castrolabs.kbplaybook.covers.CoverSettings(app)
+    val coverFinder = com.castrolabs.kbplaybook.covers.CoverFinder(database, com.castrolabs.kbplaybook.covers.CoverStorage(app))
+    val importer = com.castrolabs.kbplaybook.library.ImportManager(appScope, library) { bookId ->
+        // Modo automático al importar: solo con consentimiento y sin bloquear la importación.
+        if (coverSettings.autoOnImport) appScope.launch { coverFinder.auto(bookId, coverSettings.autoAssignHigh) }
+    }
 
     /** Motor neuronal compartido: un único modelo cargado en memoria para toda la app. */
     val neural = SherpaOnnxEngine(voiceInstaller)

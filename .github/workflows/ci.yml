@@ -102,6 +102,7 @@ jobs:
           script: |
             for i in $(seq 1 60); do adb shell pm path android >/dev/null 2>&1 && adb shell cmd package list packages >/dev/null 2>&1 && break; sleep 2; done; sleep 15
             ./gradlew connectedDebugAndroidTest || (sleep 20 && ./gradlew connectedDebugAndroidTest)
+            adb logcat -d -s KbPerf:I | tail -60 || true
       - name: Publicar evidencia
         if: always()
         run: |

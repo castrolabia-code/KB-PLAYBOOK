@@ -145,4 +145,24 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
+    <string name="cover_batch">Find covers</string>
+    <string name="cover_batch_progress">Finding covers: %1$d of %2$d…</string>
+    <string name="cover_batch_done" tools:ignore="PluralsCandidate">Covers: %1$d assigned · %2$d to review · %3$d not found</string>
+    <string name="cover_retry">Retry</string>
+    <string name="cover_consent_title">Automatic covers and details</string>
+    <string name="cover_consent_body">KB-PLAYBOOK can look up each book’s cover and details on Open Library. Only the title, author or ISBN is sent; never the book content.</string>
+    <string name="cover_consent_yes">Enable</string>
+    <string name="cover_consent_no">Not now</string>
+    <string name="cover_section">Cover</string>
+    <string name="cover_source">Cover source: %1$s</string>
+    <string name="cover_search">Find cover and details</string>
+    <string name="cover_own">Use my own image</string>
+    <string name="cover_generate">Typographic cover</string>
+    <string name="cover_results">Results</string>
+    <string name="cover_privacy_note">Only title, author or ISBN was sent. Tap a result to use it; your manual edits are kept.</string>
+    <string name="cover_none">No matches found.</string>
+    <string name="cover_include_google">Include Google Books results</string>
+    <string name="cover_conf_high">high match</string>
+    <string name="cover_conf_medium">likely match</string>
+    <string name="cover_conf_low">doubtful match</string>
 </resources>
