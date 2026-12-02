@@ -1,0 +1,163 @@
+package com.castrolabs.kbplaybook.engine.tts.neural
+
+import com.castrolabs.kbplaybook.core.model.EngineCapabilities
+import com.castrolabs.kbplaybook.core.model.EngineKind
+import com.castrolabs.kbplaybook.core.model.VoiceDescriptor
+import com.castrolabs.kbplaybook.engine.cache.WavWriter
+import com.castrolabs.kbplaybook.engine.tts.NarrationEvent
+import com.castrolabs.kbplaybook.engine.tts.SpeakRequest
+import com.castrolabs.kbplaybook.engine.tts.SynthesisParams
+import com.castrolabs.kbplaybook.engine.tts.TtsEngine
+import com.castrolabs.kbplaybook.engine.voicepack.ModelFamily
+import com.castrolabs.kbplaybook.engine.voicepack.NeuralVoice
+import com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog
+import com.castrolabs.kbplaybook.engine.voicepack.VoicePack
+import com.castrolabs.kbplaybook.engine.voicepack.VoicePackInstaller
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/** Resultado medido de una síntesis: base de las métricas de RTF del informe de rendimiento. */
+data class SynthesisStats(val synthesisMs: Long, val audioMs: Long) {
+    val rtf: Double get() = if (audioMs == 0L) 0.0 else synthesisMs.toDouble() / audioMs
+}
+
+/**
+ * Motor neuronal local basado en sherpa-onnx (VITS/Piper y Kokoro).
+ *
+ * Sintetiza a PCM en memoria y escribe WAV; la reproducción la hace el reproductor de la app a partir de
+ * la caché. No ofrece reproducción directa (`speak` devuelve false): la UI lo sabe por las capacidades.
+ */
+class SherpaOnnxEngine(
+    private val installer: VoicePackInstaller,
+    private val numThreads: Int = defaultThreads(),
+) : TtsEngine {
+
+    override val engineId = "sherpa-onnx"
+    override val kind = EngineKind.LOCAL_NEURAL
+    override val capabilities = EngineCapabilities(
+        supportsSpeechRate = true,
+        supportsPitch = false, // los modelos VITS/Kokoro no exponen tono
+        supportsPcmOutput = true,
+        supportsSynthesisToFile = true,
+        requiresNetwork = false,
+    )
+    override val events: Flow<NarrationEvent> = emptyFlow()
+
+    private val mutex = Mutex()
+    private var loadedPackId: String? = null
+    private var tts: OfflineTts? = null
+    private var voice: NeuralVoice? = null
+
+    @Volatile var lastStats: SynthesisStats? = null
+        private set
+
+    override suspend fun initialize(): Result<Unit> = Result.success(Unit)
+
+    /** Voces del catálogo cuyo paquete está instalado. */
+    override suspend fun voices(): List<VoiceDescriptor> = VoiceCatalog.voices
+        .filter { v -> VoiceCatalog.pack(v.packId)?.let(installer::isInstalled) == true }
+        .map { it.toDescriptor() }
+
+    override fun selectVoice(voice: VoiceDescriptor): Boolean {
+        val v = VoiceCatalog.voice(voice.id) ?: return false
+        val pack = VoiceCatalog.pack(v.packId) ?: return false
+        if (!installer.isInstalled(pack)) return false
+        this.voice = v
+        return true
+    }
+
+    val selectedVoice: NeuralVoice? get() = voice
+
+    override fun speak(requests: List<SpeakRequest>, params: SynthesisParams, flush: Boolean): Boolean = false
+
+    /** Sintetiza [request] y escribe un WAV mono de 16 bits en [target]. */
+    override suspend fun synthesizeToFile(request: SpeakRequest, params: SynthesisParams, target: File): Result<File> =
+        synthesizeToFile(request, params, target, trailingSilenceMs = 0)
+
+    suspend fun synthesizeToFile(
+        request: SpeakRequest,
+        params: SynthesisParams,
+        target: File,
+        trailingSilenceMs: Int,
+    ): Result<File> = withContext(Dispatchers.Default) {
+        runCatching {
+            val v = voice ?: error("No hay una voz neuronal seleccionada")
+            mutex.withLock {
+                val engine = ensureLoaded(v)
+                val t0 = System.nanoTime()
+                val audio = engine.generate(request.text, v.speakerId, params.speechRate.coerceIn(0.5f, 3.0f))
+                val synthMs = (System.nanoTime() - t0) / 1_000_000
+                val samples = audio.samples
+                check(samples.isNotEmpty()) { "El motor no generó audio" }
+                WavWriter.writeMono16(target, samples, audio.sampleRate, trailingSilenceMs)
+                lastStats = SynthesisStats(synthMs, samples.size * 1000L / audio.sampleRate)
+            }
+            target
+        }
+    }
+
+    /** Clave de versión del modelo para la caché de audio. */
+    fun modelVersionFor(v: NeuralVoice): String = VoiceCatalog.pack(v.packId)?.modelVersion ?: "desconocido"
+
+    private fun ensureLoaded(v: NeuralVoice): OfflineTts {
+        if (loadedPackId == v.packId && tts != null) return tts!!
+        tts?.release()
+        tts = null
+        val pack = VoiceCatalog.pack(v.packId) ?: error("Paquete desconocido ${v.packId}")
+        val dir = installer.installDir(pack)
+        tts = OfflineTts(null, configFor(pack, v, dir))
+        loadedPackId = v.packId
+        return tts!!
+    }
+
+    private fun configFor(pack: VoicePack, v: NeuralVoice, dir: File): OfflineTtsConfig {
+        fun p(name: String) = File(dir, name).absolutePath
+        val model = when (pack.family) {
+            ModelFamily.VITS_PIPER -> OfflineTtsModelConfig(
+                vits = OfflineTtsVitsModelConfig(model = p(pack.modelFile), tokens = p(pack.tokensFile), dataDir = p(pack.dataDir)),
+                numThreads = numThreads, debug = false, provider = "cpu",
+            )
+            ModelFamily.KOKORO -> OfflineTtsModelConfig(
+                kokoro = OfflineTtsKokoroModelConfig(
+                    model = p(pack.modelFile), voices = p(pack.voicesFile ?: "voices.bin"),
+                    tokens = p(pack.tokensFile), dataDir = p(pack.dataDir), lang = v.kokoroLang ?: "",
+                ),
+                numThreads = numThreads, debug = false, provider = "cpu",
+            )
+        }
+        // maxNumSentences=1: cada llamada recibe ya un segmento preparado por engine-text.
+        return OfflineTtsConfig(model = model, maxNumSentences = 1)
+    }
+
+    override fun stop() = Unit
+
+    override fun shutdown() {
+        tts?.release()
+        tts = null
+        loadedPackId = null
+    }
+
+    companion object {
+        fun defaultThreads(): Int = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+
+        fun NeuralVoice.toDescriptor() = VoiceDescriptor(
+            id = id,
+            engineId = "sherpa-onnx",
+            engineKind = EngineKind.LOCAL_NEURAL,
+            displayName = "$displayName · $accentLabel",
+            languageTag = languageTag,
+            requiresNetwork = false,
+            license = VoiceCatalog.pack(packId)?.license,
+        )
+    }
+}

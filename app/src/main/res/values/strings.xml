@@ -3,8 +3,8 @@
     <string name="app_name" translatable="false">KB-PLAYBOOK</string>
     <string name="app_subtitle">Smart Audiobook Player</string>
     <string name="brand_byline" translatable="false">by Castro Labs</string>
-    <string name="diag_title">Diagnóstico de narración</string>
-    <string name="diag_phase_note">Compilación de la fase 0. Esta pantalla valida el motor de voz del sistema con el segmentador de texto real. La biblioteca, el reproductor y Voice Lab llegan en las fases siguientes.</string>
+    <string name="diag_title">Laboratorio de narración</string>
+    <string name="diag_phase_note">Compilación de la fase 1: voces neuronales sin conexión, audio preparado por delante sin cortes y retoma automática donde quedaste. La biblioteca y el reproductor completo llegan en las fases siguientes.</string>
     <string name="diag_engine_section">Motor de voz</string>
     <string name="diag_engine_initializing">Inicializando el motor…</string>
     <string name="diag_engine_error">No se pudo inicializar el motor: %1$s</string>
@@ -16,13 +16,42 @@
     <string name="diag_no_spanish_voices">Este motor no informa voces en español instaladas. Activá «Mostrar todos los idiomas» o instalá una voz en español en los ajustes de Android.</string>
     <string name="diag_text_section">Texto de prueba</string>
     <string name="diag_sample_text" tools:ignore="TypographyEllipsis">Capítulo de prueba sintético. El Sr. Gómez abrió el libro en la pág. 12 y leyó en voz alta: «La tarde caía sobre la ciudad.» —¿Seguimos? —preguntó Ana. Bueno... sí. ¡Claro que sí!\n\nEste segundo párrafo comprueba que la narración continúa sin silencios largos entre segmentos.</string>
-    <string name="diag_speed">Velocidad: %1$.2f×</string>
     <string name="diag_pitch">Tono: %1$.2f</string>
-    <string name="diag_narrate">Narrar</string>
-    <string name="diag_stop">Detener</string>
-    <string name="diag_segments_section">Segmentos (%1$d)</string>
-    <string name="diag_status_idle">Listo</string>
-    <string name="diag_status_speaking">Narrando segmento %1$d de %2$d</string>
-    <string name="diag_status_finished">Narración terminada</string>
-    <string name="diag_status_error">Error del motor en el segmento %1$d (código %2$d)</string>
+    <string name="lab_source_neural">Voces neuronales</string>
+    <string name="lab_source_system">Voz del sistema</string>
+    <string name="lab_neural_section">Voces neuronales (sin conexión)</string>
+    <string name="lab_neural_intro">Se descargan una vez y funcionan sin internet. El tamaño es la descarga única del paquete.</string>
+    <string name="lab_download">Descargar</string>
+    <string name="lab_resume_download">Reanudar descarga</string>
+    <string name="lab_cancel">Pausar</string>
+    <string name="lab_delete">Eliminar</string>
+    <string name="lab_installing">Instalando…</string>
+    <string name="lab_downloading">Descargando %1$d %%</string>
+    <string name="lab_failed">Error: %1$s</string>
+    <string name="lab_size_mb">%1$d MB</string>
+    <string name="lab_license_allowed">Uso comercial permitido</string>
+    <string name="lab_license_conditional">Uso comercial con condiciones</string>
+    <string name="lab_license_restricted">Solo uso personal y pruebas</string>
+    <string name="lab_license_unverified">Licencia comercial sin verificar</string>
+    <string name="lab_shared_pack">Comparte paquete con otras voces</string>
+    <string name="lab_player_section">Reproductor</string>
+    <string name="lab_play">Reproducir</string>
+    <string name="lab_pause">Pausar</string>
+    <string name="lab_previous">Frase anterior</string>
+    <string name="lab_next">Frase siguiente</string>
+    <string name="lab_stop">Detener</string>
+    <string name="lab_restart">Desde el principio</string>
+    <string name="lab_speed">Velocidad: %1$.2f×</string>
+    <string name="lab_status_buffering">Preparando audio…</string>
+    <string name="lab_status_playing">Narrando frase %1$d de %2$d</string>
+    <string name="lab_status_paused">En pausa en la frase %1$d de %2$d</string>
+    <string name="lab_status_finished">Narración terminada</string>
+    <string name="lab_status_idle">Listo. La narración retoma donde quedó.</string>
+    <string name="lab_status_error">Error: %1$s</string>
+    <string name="lab_metrics">Audio preparado por delante: %1$d s · Velocidad de síntesis: %2$s · Cortes por falta de audio: %3$d</string>
+    <string name="lab_rtf_value">%1$.2f× tiempo real</string>
+    <string name="lab_rtf_none">—</string>
+    <string name="lab_cache">Caché de audio: %1$s</string>
+    <string name="lab_clear_cache">Borrar audio generado</string>
+    <string name="lab_select_voice_first">Descargá y elegí una voz para empezar.</string>
 </resources>

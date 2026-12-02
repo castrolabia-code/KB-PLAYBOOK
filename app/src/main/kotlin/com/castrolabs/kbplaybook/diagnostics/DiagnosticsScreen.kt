@@ -1,5 +1,18 @@
 package com.castrolabs.kbplaybook.diagnostics
 
+import android.text.format.Formatter
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.castrolabs.kbplaybook.engine.voicepack.CommercialUse
+import com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog
+import com.castrolabs.kbplaybook.engine.voicepack.VoicePack
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,14 +93,17 @@ fun DiagnosticsScreen(vm: DiagnosticsViewModel = viewModel()) {
                     modifier = Modifier.padding(horizontal = 20.dp),
                 )
             }
-            item { EngineCard(state, vm) }
-            item { VoiceCard(state, vm) }
-            item { TextCard(state, vm) }
-            item {
-                SectionTitle(stringResource(R.string.diag_segments_section, state.segments.size))
+            item { PlayerCard(state, vm) }
+            item { SourceSelector(state, vm) }
+            if (state.source == VoiceSource.NEURAL) {
+                item { NeuralVoicesCard(state, vm) }
+            } else {
+                item { EngineCard(state, vm) }
+                item { VoiceCard(state, vm) }
             }
-            itemsIndexed(state.segments) { index, text ->
-                SegmentRow(index, text, active = (state.narration as? NarrationStatus.Speaking)?.index == index)
+            item { TextCard(state, vm) }
+            itemsIndexed(state.segments) { index, seg ->
+                SegmentRow(index, seg.text, active = state.narration.currentIndex == index && (state.narration.playing || state.narration.buffering))
             }
             item { Spacer(Modifier.height(24.dp)) }
         }
@@ -165,21 +181,214 @@ private fun KbCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun EngineCard(state: DiagnosticsState, vm: DiagnosticsViewModel) {
-    KbCard(stringResource(R.string.diag_engine_section)) {
-        when (val s = state.engineStatus) {
-            EngineStatus.Initializing -> Text(stringResource(R.string.diag_engine_initializing))
-            is EngineStatus.Error -> Text(
-                stringResource(R.string.diag_engine_error, s.message),
-                color = MaterialTheme.colorScheme.error,
+private fun SourceSelector(state: LabState, vm: DiagnosticsViewModel) {
+    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = state.source == VoiceSource.NEURAL,
+            onClick = { vm.setSource(VoiceSource.NEURAL) },
+            label = { Text(stringResource(R.string.lab_source_neural)) },
+        )
+        FilterChip(
+            selected = state.source == VoiceSource.SYSTEM,
+            onClick = { vm.setSource(VoiceSource.SYSTEM) },
+            label = { Text(stringResource(R.string.lab_source_system)) },
+        )
+    }
+}
+
+@Composable
+private fun NeuralVoicesCard(state: LabState, vm: DiagnosticsViewModel) {
+    KbCard(stringResource(R.string.lab_neural_section)) {
+        Text(
+            stringResource(R.string.lab_neural_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        VoiceCatalog.voices.forEach { voice ->
+            val pack = VoiceCatalog.pack(voice.packId) ?: return@forEach
+            val status = state.packStatus[pack.id] ?: PackStatus.NotInstalled
+            val installed = status == PackStatus.Installed
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), MaterialTheme.shapes.medium)
+                    .selectable(
+                        selected = voice.id == state.selectedNeuralVoiceId,
+                        enabled = installed,
+                        onClick = { vm.selectNeuralVoice(voice) },
+                        role = Role.RadioButton,
+                    )
+                    .padding(12.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = voice.id == state.selectedNeuralVoiceId, onClick = null, enabled = installed)
+                    Column(Modifier.padding(start = 8.dp).weight(1f)) {
+                        Text("${voice.displayName} · ${voice.accentLabel}", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            licenseLabel(pack.commercialUse) + " · " + stringResource(R.string.lab_size_mb, (pack.sizeBytes / 1_000_000).toInt()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (pack.commercialUse == CommercialUse.ALLOWED) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (VoiceCatalog.voices.count { it.packId == pack.id } > 1) {
+                            Text(stringResource(R.string.lab_shared_pack), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        }
+                    }
+                }
+                PackActions(pack, status, vm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun licenseLabel(use: CommercialUse): String = stringResource(
+    when (use) {
+        CommercialUse.ALLOWED -> R.string.lab_license_allowed
+        CommercialUse.CONDITIONAL -> R.string.lab_license_conditional
+        CommercialUse.RESTRICTED -> R.string.lab_license_restricted
+        CommercialUse.UNVERIFIED -> R.string.lab_license_unverified
+    },
+)
+
+@Composable
+private fun PackActions(pack: VoicePack, status: PackStatus, vm: DiagnosticsViewModel) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        when (status) {
+            PackStatus.NotInstalled -> Button(onClick = { vm.download(pack) }) { Text(stringResource(R.string.lab_download)) }
+            is PackStatus.Paused -> Button(onClick = { vm.download(pack) }) { Text(stringResource(R.string.lab_resume_download)) }
+            is PackStatus.Failed -> {
+                Text(stringResource(R.string.lab_failed, status.message), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Button(onClick = { vm.download(pack) }) { Text(stringResource(R.string.lab_resume_download)) }
+            }
+            is PackStatus.Downloading -> {
+                val fraction = if (status.total > 0) status.bytes.toFloat() / status.total else 0f
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.lab_downloading, (fraction * 100).toInt()), style = MaterialTheme.typography.bodyMedium)
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                }
+                OutlinedButton(onClick = { vm.cancelDownload(pack) }) { Text(stringResource(R.string.lab_cancel)) }
+            }
+            PackStatus.Installing -> {
+                Text(stringResource(R.string.lab_installing), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                LinearProgressIndicator(modifier = Modifier.weight(1f))
+            }
+            PackStatus.Installed -> TextButton(onClick = { vm.deletePack(pack) }) { Text(stringResource(R.string.lab_delete)) }
+        }
+    }
+}
+
+@Composable
+private fun PlayerCard(state: LabState, vm: DiagnosticsViewModel) {
+    val n = state.narration
+    val total = state.segments.size
+    val active = n.playing || n.buffering || (n.currentIndex >= 0 && !n.finished && n.preparedUntil >= 0)
+    KbCard(stringResource(R.string.lab_player_section)) {
+        if (!state.canNarrate && !active) {
+            Text(stringResource(R.string.lab_select_voice_first), style = MaterialTheme.typography.bodyMedium)
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(onClick = vm::previous, enabled = active) { Text("‹‹", fontWeight = FontWeight.Bold) }
+            PlayPauseButton(
+                playing = n.playing,
+                enabled = state.canNarrate,
+                onClick = { if (active) vm.togglePlayPause() else vm.narrate() },
+                label = stringResource(if (n.playing) R.string.lab_pause else R.string.lab_play),
             )
-            EngineStatus.Ready -> if (state.engines.isEmpty()) {
+            OutlinedButton(onClick = vm::next, enabled = active) { Text("››", fontWeight = FontWeight.Bold) }
+        }
+        Text(
+            when {
+                n.error != null -> stringResource(R.string.lab_status_error, n.error)
+                n.finished -> stringResource(R.string.lab_status_finished)
+                n.buffering -> stringResource(R.string.lab_status_buffering)
+                n.playing -> stringResource(R.string.lab_status_playing, n.currentIndex + 1, total)
+                active -> stringResource(R.string.lab_status_paused, n.currentIndex + 1, total)
+                else -> stringResource(R.string.lab_status_idle)
+            },
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (n.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            stringResource(
+                R.string.lab_metrics,
+                (n.bufferedAheadMs / 1000).toInt(),
+                n.averageRtf?.let { stringResource(R.string.lab_rtf_value, it) } ?: stringResource(R.string.lab_rtf_none),
+                n.underruns,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(stringResource(R.string.lab_speed, state.playbackSpeed))
+        Slider(value = state.playbackSpeed, onValueChange = vm::setPlaybackSpeed, valueRange = 0.5f..3.0f, steps = 9)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = vm::stop, enabled = active) { Text(stringResource(R.string.lab_stop)) }
+            TextButton(onClick = vm::restartFromBeginning, enabled = state.canNarrate) { Text(stringResource(R.string.lab_restart)) }
+        }
+        HorizontalDivider()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.lab_cache, Formatter.formatShortFileSize(LocalContext.current, state.cacheBytes)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = vm::clearAudioCache) { Text(stringResource(R.string.lab_clear_cache)) }
+        }
+    }
+}
+
+/** Botón principal dorado con el icono dibujado (sin dependencias de iconos). */
+@Composable
+private fun PlayPauseButton(playing: Boolean, enabled: Boolean, onClick: () -> Unit, label: String) {
+    val gold = MaterialTheme.colorScheme.primary
+    val ink = MaterialTheme.colorScheme.onPrimary
+    Box(
+        Modifier
+            .size(72.dp)
+            .background(if (enabled) gold else gold.copy(alpha = 0.3f), CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(28.dp)) {
+            if (playing) {
+                val w = size.width * 0.3f
+                drawRect(ink, topLeft = Offset(size.width * 0.12f, 0f), size = Size(w, size.height))
+                drawRect(ink, topLeft = Offset(size.width * 0.58f, 0f), size = Size(w, size.height))
+            } else {
+                val path = Path().apply {
+                    moveTo(size.width * 0.18f, 0f)
+                    lineTo(size.width, size.height / 2f)
+                    lineTo(size.width * 0.18f, size.height)
+                    close()
+                }
+                drawPath(path, ink)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EngineCard(state: LabState, vm: DiagnosticsViewModel) {
+    KbCard(stringResource(R.string.diag_engine_section)) {
+        when (val s = state.systemStatus) {
+            EngineStatus.Initializing -> Text(stringResource(R.string.diag_engine_initializing))
+            is EngineStatus.Error -> Text(stringResource(R.string.diag_engine_error, s.message), color = MaterialTheme.colorScheme.error)
+            EngineStatus.Ready -> if (state.systemEngines.isEmpty()) {
                 Text(stringResource(R.string.diag_no_engines))
             } else {
-                state.engines.forEach { engine ->
+                state.systemEngines.forEach { engine ->
                     FilterChip(
-                        selected = engine.packageName == state.selectedEngine,
-                        onClick = { vm.selectEngine(engine.packageName) },
+                        selected = engine.packageName == state.selectedSystemEngine,
+                        onClick = { vm.selectSystemEngine(engine.packageName) },
                         label = { Text(engine.label) },
                     )
                 }
@@ -189,13 +398,13 @@ private fun EngineCard(state: DiagnosticsState, vm: DiagnosticsViewModel) {
 }
 
 @Composable
-private fun VoiceCard(state: DiagnosticsState, vm: DiagnosticsViewModel) {
-    if (state.engineStatus != EngineStatus.Ready) return
-    val offline = state.voices.count { !it.requiresNetwork }
-    val visible = state.voices.filter { state.showAllLanguages || it.languageTag.startsWith("es") }
+private fun VoiceCard(state: LabState, vm: DiagnosticsViewModel) {
+    if (state.systemStatus != EngineStatus.Ready) return
+    val offline = state.systemVoices.count { !it.requiresNetwork }
+    val visible = state.systemVoices.filter { state.showAllLanguages || it.languageTag.startsWith("es") }
     KbCard(stringResource(R.string.diag_voice_section)) {
         Text(
-            stringResource(R.string.diag_voices_count, offline, state.voices.size - offline),
+            stringResource(R.string.diag_voices_count, offline, state.systemVoices.size - offline),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -203,22 +412,16 @@ private fun VoiceCard(state: DiagnosticsState, vm: DiagnosticsViewModel) {
             Text(stringResource(R.string.diag_show_all_languages), modifier = Modifier.weight(1f))
             Switch(checked = state.showAllLanguages, onCheckedChange = vm::setShowAllLanguages)
         }
-        if (visible.isEmpty()) {
-            Text(stringResource(R.string.diag_no_spanish_voices), style = MaterialTheme.typography.bodyMedium)
-        }
+        if (visible.isEmpty()) Text(stringResource(R.string.diag_no_spanish_voices), style = MaterialTheme.typography.bodyMedium)
         visible.take(MAX_VISIBLE_VOICES).forEach { voice ->
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .selectable(
-                        selected = voice.id == state.selectedVoiceId,
-                        onClick = { vm.selectVoice(voice) },
-                        role = Role.RadioButton,
-                    )
+                    .selectable(selected = voice.id == state.selectedSystemVoiceId, onClick = { vm.selectSystemVoice(voice) }, role = Role.RadioButton)
                     .padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RadioButton(selected = voice.id == state.selectedVoiceId, onClick = null)
+                RadioButton(selected = voice.id == state.selectedSystemVoiceId, onClick = null)
                 Column(Modifier.padding(start = 8.dp)) {
                     Text(voice.languageTag, style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -229,11 +432,13 @@ private fun VoiceCard(state: DiagnosticsState, vm: DiagnosticsViewModel) {
                 }
             }
         }
+        Text(stringResource(R.string.diag_pitch, state.pitch))
+        Slider(value = state.pitch, onValueChange = vm::setPitch, valueRange = 0.5f..2.0f, steps = 5)
     }
 }
 
 @Composable
-private fun TextCard(state: DiagnosticsState, vm: DiagnosticsViewModel) {
+private fun TextCard(state: LabState, vm: DiagnosticsViewModel) {
     KbCard(stringResource(R.string.diag_text_section)) {
         OutlinedTextField(
             value = state.text,
@@ -241,32 +446,6 @@ private fun TextCard(state: DiagnosticsState, vm: DiagnosticsViewModel) {
             modifier = Modifier.fillMaxWidth(),
             minLines = 4,
             maxLines = 10,
-        )
-        Text(stringResource(R.string.diag_speed, state.speechRate))
-        Slider(value = state.speechRate, onValueChange = vm::setSpeechRate, valueRange = 0.5f..3.0f, steps = 9)
-        Text(stringResource(R.string.diag_pitch, state.pitch))
-        Slider(value = state.pitch, onValueChange = vm::setPitch, valueRange = 0.5f..2.0f, steps = 5)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = vm::narrate,
-                enabled = state.engineStatus == EngineStatus.Ready && state.segments.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(),
-            ) { Text(stringResource(R.string.diag_narrate), fontWeight = FontWeight.SemiBold) }
-            OutlinedButton(
-                onClick = vm::stop,
-                enabled = state.narration is NarrationStatus.Speaking,
-            ) { Text(stringResource(R.string.diag_stop)) }
-        }
-        HorizontalDivider()
-        Text(
-            when (val n = state.narration) {
-                NarrationStatus.Idle -> stringResource(R.string.diag_status_idle)
-                is NarrationStatus.Speaking -> stringResource(R.string.diag_status_speaking, n.index + 1, state.segments.size)
-                NarrationStatus.Finished -> stringResource(R.string.diag_status_finished)
-                is NarrationStatus.Error -> stringResource(R.string.diag_status_error, n.index + 1, n.code)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (state.narration is NarrationStatus.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

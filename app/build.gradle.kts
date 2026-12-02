@@ -17,6 +17,8 @@ android {
         versionCode = 1
         versionName = "0.1.0-fase0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // La evidencia (capturas, informes de RTF) se guarda con TestStorage y AGP la copia a build/outputs.
+        testInstrumentationRunnerArguments["useTestStorageService"] = "true"
     }
 
     buildTypes {
@@ -37,6 +39,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // x86 de 32 bits se omite: no hay teléfonos actuales con esa ABI (también reduce el AAB).
+    packaging { jniLibs { excludes += "lib/x86/**" } }
+    // Un APK por arquitectura para instalar a mano (el AAB ya se divide solo en Google Play).
+    splits {
+        abi {
+            // AGP no admite splits al generar el AAB (issuetracker 402800800).
+            isEnable = gradle.startParameter.taskNames.none { it.contains("bundle", ignoreCase = true) }
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
+        }
+    }
     lint {
         lintConfig = rootProject.file("lint.xml")
         abortOnError = true
@@ -54,6 +68,10 @@ dependencies {
     implementation(project(":core-design"))
     implementation(project(":engine-text"))
     implementation(project(":engine-tts"))
+    implementation(project(":engine-tts-neural"))
+    // Descargado y verificado por :engine-tts-neural (ver su build.gradle.kts).
+    implementation(files(rootProject.file("third_party/sherpa-onnx/sherpa-onnx-1.13.6.aar")))
+    implementation(libs.media3.exoplayer)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
@@ -63,6 +81,8 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.services.storage)
+    androidTestUtil(libs.androidx.test.services)
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
 }

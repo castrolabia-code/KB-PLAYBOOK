@@ -1,7 +1,5 @@
 package com.castrolabs.kbplaybook
 
-import android.graphics.Bitmap
-import android.util.Log
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -12,12 +10,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
-/**
- * Prueba de humo en emulador (CI): la app arranca, muestra la marca, el segmentador produce
- * segmentos y se informa el estado real del motor TTS del dispositivo. Guarda una captura real.
- */
+/** Prueba de humo: la app arranca, muestra la marca y se informa el estado real del TTS del sistema. */
 @RunWith(AndroidJUnit4::class)
 class SmokeTest {
 
@@ -27,19 +21,16 @@ class SmokeTest {
     private val targetContext get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun arrancaMuestraMarcaYSegmentos() {
+    fun arrancaYMuestraLaMarca() {
         compose.onNodeWithText("KB-PLAYBOOK").assertExists()
-        val initializing = targetContext.getString(R.string.diag_engine_initializing)
-        // Esperar a que termine la inicialización del motor (éxito o error), como máximo 20 s.
-        compose.waitUntil(timeoutMillis = 20_000) {
-            compose.onAllNodesWithText(initializing).fetchSemanticsNodes().isEmpty()
-        }
+        compose.onNodeWithText(targetContext.getString(R.string.lab_player_section).uppercase()).assertExists()
         compose.waitForIdle()
-        screenshot("01_diagnostico_inicio")
+        Thread.sleep(1_500)
+        Evidence.screenshot("01_laboratorio_inicio")
     }
 
     @Test
-    fun informaMotoresYVocesDelDispositivo() = runBlocking {
+    fun informaMotoresYVocesDelSistema() = runBlocking {
         val engine = AndroidSystemTtsEngine(targetContext)
         val init = engine.initialize()
         val report = buildString {
@@ -54,15 +45,6 @@ class SmokeTest {
             }
         }
         engine.shutdown()
-        Log.i("KbSmoke", report)
-        outDir().resolve("tts_report.txt").writeText(report)
-    }
-
-    private fun outDir(): File =
-        File(targetContext.filesDir, "evidence").apply { mkdirs() }
-
-    private fun screenshot(name: String) {
-        val bmp = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-        outDir().resolve("$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Evidence.text("tts_report.txt", report)
     }
 }
