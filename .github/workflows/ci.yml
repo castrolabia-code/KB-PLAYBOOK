@@ -9,8 +9,10 @@ on:
 permissions:
   contents: read
 
+# Un grupo por commit: los eventos push pueden llegar con demora y fuera de orden;
+# agrupar por rama hacía que un evento viejo cancelara la ejecución más nueva.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.sha }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -19,9 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: gradle/actions/wrapper-validation@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -70,8 +72,8 @@ jobs:
       matrix:
         api: [29, 35]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
