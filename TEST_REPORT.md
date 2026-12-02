@@ -48,7 +48,32 @@ identidad negro y dorado se ve correcta y la UI está en español.
 | 46953534065 | Publicación de evidencia y API 29 `Broken pipe` | Script de evidencia frágil y `-change-locale` reiniciaba el sistema en API 29 → TestStorage y locale solo en API 35 |
 | 46956675168 | `initializationError` en `NeuralNarrationTest` | Un método de prueba devolvía `StringBuilder` (no `void`) → retorno `Unit` explícito |
 
-## Pruebas unitarias (JVM) — 36 de 36 aprobadas
+## Fases 2 y 3 (2026-12-02) — CI verde completo
+
+**Ejecución 46975284340** (commit `12231e7`): https://github.com/castrolabia-code/kb-playbook/actions/runs/46975284340
+Compilación, pruebas unitarias y lint ✅ · Emulador API 29 ✅ (22 pruebas instrumentadas) · Emulador API 35 ✅ (22 pruebas instrumentadas).
+
+### Pruebas JVM: 64 de 64 aprobadas
+engine-text 20 · engine-cache 8 · engine-voicepack 8 · engine-documents 22 (EPUB 2/3, DRM, ZIP dañado o bomba,
+TXT Windows-1252/BOM, DOCX, HTML, FB2, formato por firma, ISBN, idioma, capítulos, limpieza de PDF, capítulos M4B) ·
+engine-metadata 6 (coincidencias del Cover Finder).
+
+### Pruebas instrumentadas (emulador API 29 y 35)
+| Suite | Qué prueba | Resultado |
+|---|---|---|
+| `PdfExtractorTest` (4) | PDF sintéticos: encabezados repetidos, números de página, guiones, capítulos, metadatos, portada; contraseña → protegido; sin texto → OCR; dañado | ✅ API 29 y 35 (ejecución 46964328633) |
+| `PdfOcrTest` (1) | PDF escaneado sintético; cancelar tras la 1.ª página y reanudar | ✅ API 29 y 35 (antes: falta de memoria **al generar el PDF de prueba** en API 29, heap de 16 MB → imagen RGB_565 sin alfa) |
+| `BookImportTest` (2) | Importación real, duplicado por SHA-256, original intacto byte a byte, DRM rechazado | ✅ API 29 y 35 |
+| `LibraryScaleTest` (3) | 10 000 libros: inserción, FTS sin acentos, filtros, orden, paginación, edición masiva, etiquetas, colecciones, cascadas | ✅ escala; la prueba de saneamiento FTS tenía una expectativa errónea (`OR` → `or*` es inofensivo) → corregida y ejecutada contra SQLite real |
+| `MigrationTest` (1) | Migración automática v1 → v2 conservando datos | ✅ API 29 y 35 |
+| `CoverFinderTest` (3) | Parseo de Open Library y Google Books; **consulta real** a Open Library | ✅ "Don Quijote de la Mancha" → 0,98 de confianza con portada |
+| `AudioBookTest` (2) | Dos M4A reales (AAC del sistema) como un audiolibro: 2 capítulos, 3 994 ms, reproducción hasta el final y posición guardada (capítulo 1, archivo 1, 2 005 ms) | ✅ API 29 y 35 |
+
+### Fallas de infraestructura (no del código)
+- `adb` 224 al arrancar el emulador API 35 → causado por `-change-locale`; se quitó y el idioma se fija desde la prueba.
+- Plugin KSP no encontrado en jobs de emulador (portal de plugins intermitente) → KSP se resuelve desde Maven Central y la compilación tiene un reintento.
+
+## Pruebas unitarias (JVM) de la fase 1 — 36 de 36 aprobadas
 
 | Módulo | Suite | Pruebas |
 |---|---|---|
@@ -77,8 +102,13 @@ garantía de que nunca se borran archivos fuera de la caché, además de un libr
 | Modo preparado (worker real) | Automatizada (emulador) | En ejecución en CI (commit `ac384de`) |
 | Narración audible y naturalidad en un teléfono | **Requiere hardware** | Pendiente (propietario) |
 | RTF en un teléfono ARM real | **Requiere hardware** | Pendiente (propietario) |
-| PDF, EPUB, DOCX, HTML, FB2, MP3, M4B, dañados, protegidos, duplicados | Automatizada | Pendiente (fase 2) |
-| Biblioteca con 5.000+ registros | Automatizada | Pendiente (fase 3) |
+| PDF con texto, escaneado, encabezados repetidos | Automatizada | ✅ Ejecutada y aprobada (PDF sintéticos) |
+| PDF con columnas | Automatizada | Parcial: heurística en OCR; pendiente con PDF reales de 2 columnas |
+| EPUB con capítulos, imágenes, notas, caracteres especiales | Automatizada | ✅ Ejecutada y aprobada |
+| DOCX, HTML, FB2 | Automatizada | ✅ Ejecutada y aprobada |
+| MP3, M4B | Automatizada | ✅ M4A/M4B reales generados (capítulos, duración, reproducción); MP3 pendiente de un archivo de prueba (no hay codificador MP3 en Android) |
+| Archivos dañados, protegidos, duplicados | Automatizada | ✅ Ejecutada y aprobada |
+| Biblioteca con 5.000+ registros | Automatizada | ✅ 10 000 registros (tiempos en el log `KbPerf` del job) |
 | Modo avión, falta de almacenamiento, pérdida de conexión | Automatizada | Pendiente (fases 3 y 5) |
 | Cierre inesperado, reinicio, orientación, pantalla bloqueada, reproducción prolongada | Automatizada o hardware | Pendiente (fase 5) |
 | Exportación MP3, restauración de respaldos | Automatizada | Pendiente (fase 7) |

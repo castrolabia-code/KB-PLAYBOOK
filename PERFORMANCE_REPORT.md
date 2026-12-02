@@ -51,13 +51,32 @@ síntesis"), así que la medición se puede leer directamente en el teléfono de
 |---|---|---|
 | Preparar un libro sintético de 1 075 195 caracteres (~500 páginas, 55 capítulos) | 13 200 segmentos en **89 ms**, sin perder ni agregar texto | JVM 21, servidor de desarrollo (`LongBookPlannerTest`) |
 
+## 2b. Biblioteca de 10 000 libros (emulador de CI, ejecución 46975284340)
+
+`LibraryScaleTest`, Room en memoria, datos sintéticos.
+
+| Operación | API 29 | API 35 |
+|---|---|---|
+| Insertar 10 000 libros (una transacción, con índice FTS) | 9 603 ms | 28 304 ms |
+| Búsqueda FTS "ciudad" (769 resultados) | 51 ms | 202 ms |
+| Búsqueda sin acentos "nunez" | 63 ms | 145 ms |
+| Filtro combinado (terminados + favoritos + español, ordenado) | 7 ms | 12 ms |
+| Consulta completa ordenada por autor (10 000 filas) | 416 ms | 973 ms |
+| **Primera página paginada (60 libros), lo que ve la UI** | **34 ms** | **41 ms** |
+| Edición masiva de 500 libros | 34 ms | 50 ms |
+
+La interfaz siempre usa la consulta paginada (34 a 41 ms). La inserción masiva solo ocurre en esta prueba;
+en uso real se importa libro por libro. La diferencia entre las dos APIs se debe a los emuladores de CI y
+no refleja teléfonos reales.
+
 ## 3. Tamaños de compilación (medidos el 2026-12-02)
 | Artefacto | Tamaño | Nota |
 |---|---|---|
 | `app-arm64-v8a-debug.apk` | 70,2 MB | Debug sin minificar, incluye sherpa-onnx y ONNX Runtime |
 | `app-armeabi-v7a-debug.apk` | 60,8 MB | |
 | `app-x86_64-debug.apk` | 74,4 MB | Emuladores |
-| `app-release.aab` | 40,4 MB | 3 ABIs; Google Play entrega a cada teléfono solo su ABI |
+| `app-release.aab` (fase 1) | 40,4 MB | 3 ABIs; Google Play entrega a cada teléfono solo su ABI |
+| `app-release.aab` (fase 2, con PdfBox y ML Kit) | 58,2 MB | Incluye 58 MB de mapa de ofuscación que no llega al usuario; en arm64 se instalan ~48 MB sin comprimir |
 | Fase 0 (sin motor neuronal): `app-release.aab` | 3,2 MB | Referencia |
 
 Las voces no van en el APK: se descargan a pedido (67 a 132 MB cada paquete).

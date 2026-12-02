@@ -1,47 +1,43 @@
 # Estado del proyecto — KB-PLAYBOOK
 
-**Última actualización:** 2026-12-02 · **Fase activa:** 1 (motor de narración), en revisión · **Rama:** `claude/serene-galileo-gxbtyp`
+**Última actualización:** 2026-12-02 · **Fase activa:** 4 (diseño premium) · **Rama:** `claude/serene-galileo-gxbtyp`
 
 ## Resumen
-- **Fase 0 completada.** El repositorio estaba vacío al empezar; arquitectura, documentación y CI listos.
-- **Fase 1 implementada y probada en CI** (ejecución 46958661839, todo en verde, API 29 y 35). Falta la
-  prueba de escucha y la medición en el teléfono del propietario.
-- Voz predeterminada: **Daniela (es-AR)**, elegida por el propietario. El catálogo tiene 18 voces (ver D-012).
-- Licencias: Daniela, Miro, Ald y Davefx **no son aptas para venta** (D-008). Supertonic 3 y Kokoro sí, con sus condiciones.
+- **Fases 0 a 3 implementadas y verificadas en CI** (última ejecución verde: 46975284340, API 29 y 35).
+- El propietario autorizó avanzar ("sigue"). **Pendiente del propietario:** probar el APK en su teléfono
+  (narración audible, RTF real, importación de sus libros).
+- Voz predeterminada: Daniela (es-AR). 18 voces en el catálogo (D-012). Licencias de venta: ver D-001 y D-008.
 
 ## Estado por función
 Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental · Bloqueada.
 
-| Área | Función | Estado | Evidencia o nota |
+| Área | Función | Estado | Evidencia |
 |---|---|---|---|
-| Base | Proyecto multi-módulo y CI (build, lint, unitarias, emulador API 29 y 35) | **Probada** | Ejecución 46958661839 |
-| Texto | Normalizador, segmentador para español, plan con `TextPosition` | **Probada** | 20 pruebas JVM, libro de 500 páginas en 89 ms |
-| Voz | Motor TTS del sistema (`AndroidSystemTtsEngine`) | **Probada** | Informe TTS en emulador |
-| Voz | Motor neuronal integrado (sherpa-onnx: Piper, Kokoro, Supertonic) | **Probada** | RTF 0,17 a 0,40 en emulador |
-| Voz | Catálogo de 18 voces con licencia visible | **Implementada** | Supertonic, Miro y Kokoro sin prueba en emulador todavía (sí en servidor) |
-| Voz | Descarga con un toque: reanudable, SHA-256, extracción segura | **Probada** | 8 pruebas JVM + instalación real en emulador |
-| Audio | Caché persistente por segmento (claves, atómica, LRU, fijado) | **Probada** | 8 pruebas JVM + emulador |
-| Audio | Narración inmediata con búfer y Media3 | **Probada** | 0 faltas de búfer a 2,0× |
-| Audio | Smart Resume (posición textual y retroceso de 3 s) | **Probada** | API 29 y 35 |
-| Audio | Modo preparado en segundo plano (WorkManager) | Implementada | Prueba instrumentada en CI (commit `ac384de`) |
-| Diseño | Paleta, temas, emblema, icono adaptativo y monocromático, splash | Implementada | Captura real revisada |
-| UI | Laboratorio de narración (voces, reproductor, métricas, preparación) | Implementada | Captura real en API 35 |
-| UI | Home, Library, Player completo, Voice Lab final, Settings, mini reproductor | Pendiente | Fases 3 a 5 |
-| Documentos | EPUB, PDF, TXT, DOCX, HTML, FB2, OCR | Pendiente | Fase 2 |
-| Audio | Segundo plano con pantalla apagada (MediaSessionService), notificación | Pendiente | Fase 5 |
-| Resto | Cover Finder, modos, Android Auto, MP3, ambientales, listas, respaldos, estadísticas, Recap, My Voice | Pendiente | Fases 3 a 8 |
+| Base | Multi-módulo, CI (build, lint, unitarias, emulador API 29 y 35) | **Probada** | Ejecución 46975284340 |
+| Texto | Normalizador, segmentador, plan con `TextPosition` | **Probada** | 20 pruebas JVM |
+| Voz | TTS del sistema, motor neuronal (Piper, Supertonic, Kokoro), catálogo de 18 voces | **Probada** | RTF 0,10 a 0,40 en emulador |
+| Voz | Descarga de voces (reanudable, SHA-256, extracción segura) | **Probada** | JVM + emulador |
+| Audio | Caché por segmento, narración inmediata, modo preparado, Smart Resume | **Probada** | Emulador |
+| Documentos | EPUB, PDF, TXT, DOCX, HTML, FB2; DRM rechazado; limpieza de PDF | **Probada** | 22 pruebas JVM + PDF en emulador |
+| Documentos | OCR de PDF escaneados (ML Kit) | **Probada** | `PdfOcrTest` API 29 y 35 |
+| Biblioteca | Base de datos (FTS, filtros, orden, paginación, colecciones, etiquetas, edición masiva) | **Probada** | 10 000 libros en emulador |
+| Biblioteca | Pantalla Biblioteca (cuadrícula/lista, búsqueda, selección múltiple, ficha) | Implementada | Captura en CI |
+| Biblioteca | Importación de archivos, carpetas y "Compartir"; modo referencia; duplicados | **Probada** (archivos), Implementada (carpetas) | `BookImportTest` |
+| Biblioteca | Cover Finder (Open Library, Google Books, propia, tipográfica, masivo) | **Probada** (parseo y consulta real) | `CoverFinderTest` |
+| Audio | Audiolibros MP3/M4B/M4A con capítulos y retoma | **Probada** (M4A reales) | `AudioBookTest` |
+| Diseño | Identidad, temas base, portada tipográfica | Implementada | — |
+| UI | Home, Player completo, mini reproductor, Voice Lab final, Settings, visualizadores | Pendiente | **Fase 4** |
+| Audio | Segundo plano con pantalla apagada, notificación, Bluetooth | Pendiente | Fase 5 |
+| Resto | Modos, Android Auto, MP3 export, ambientales, listas, respaldos, estadísticas, Recap, My Voice | Pendiente | Fases 6 a 8 |
 
 ## Decisiones pendientes del propietario
-1. **Aceptar la fase 1** después de probar el APK en su teléfono.
-2. **D-001 (antes de publicar)**: app de código abierto GPL-3.0 o cerrada con fonemizador propio (afecta a las voces Piper y Kokoro; Supertonic no usa espeak-ng).
-3. **D-008/D-012 (antes de publicar)**: qué voces van en la versión comercial.
+1. **Antes de publicar:** licencia del proyecto (D-001) y voces del catálogo comercial (D-008/D-012).
 
 ## Próxima acción
-1. Que el propietario instale `app-arm64-v8a-debug.apk` (artefacto `KB-PLAYBOOK-debug-apk`) y pruebe Daniela y Supertonic.
-2. Con la aceptación: **fase 2**, importación y extracción de libros (EPUB, PDF y TXT primero), capítulos y limpieza.
+Fase 4: diseño premium (Home, Player con mini reproductor, Voice Lab, Settings, temas completos, animaciones
+con opción de reducirlas y visualizadores con audio real).
 
 ## Para retomar en una sesión nueva
 - Clonar `castrolabia-code/kb-playbook` y trabajar en la rama indicada arriba.
-- SDK local: instalar `cmdline-tools` desde `dl.google.com` y luego `platforms;android-36` y `build-tools;36.0.0` (ver `BUILD_INSTRUCTIONS.md`).
-- sherpa-onnx se descarga solo en la primera compilación (D-010).
-- La evidencia de CI se lee en los logs del job `instrumented` (los artefactos no se pueden descargar desde el entorno de la nube).
+- SDK local: `cmdline-tools` desde `dl.google.com`, luego `platforms;android-36` y `build-tools;36.0.0`.
+- La evidencia de CI está en los logs del job `instrumented` (líneas `KbPerf` y bloques de evidencia).
