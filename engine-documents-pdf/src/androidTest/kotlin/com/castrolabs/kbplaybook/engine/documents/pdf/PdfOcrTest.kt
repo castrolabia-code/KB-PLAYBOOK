@@ -27,11 +27,12 @@ class PdfOcrTest {
         val f = File(ctx.cacheDir, "escaneado-${System.nanoTime()}.pdf")
         PDDocument().use { doc ->
             for (lines in pages) {
-                val bmp = Bitmap.createBitmap(1240, 1754, Bitmap.Config.ARGB_8888)
+                // RGB_565 sin canal alfa: PdfBox no arma una máscara extra (la app de prueba tiene 16 MB de heap en API 29).
+                val bmp = Bitmap.createBitmap(1000, 1414, Bitmap.Config.RGB_565)
                 Canvas(bmp).apply {
                     drawColor(Color.WHITE)
-                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 40f }
-                    lines.forEachIndexed { i, l -> drawText(l, 100f, 160f + i * 60f, paint) }
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; textSize = 34f }
+                    lines.forEachIndexed { i, l -> drawText(l, 80f, 140f + i * 52f, paint) }
                 }
                 val page = PDPage()
                 doc.addPage(page)

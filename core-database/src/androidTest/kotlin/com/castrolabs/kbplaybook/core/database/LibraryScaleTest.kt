@@ -103,9 +103,15 @@ class LibraryScaleTest {
     }
 
     @Test
-    fun consultaFtsEsSegura() {
-        assertEquals(null, LibraryQuery.ftsTerms("  \"'*) OR (  "))
+    fun consultaFtsEsSegura() = runBlocking {
+        // Comillas, paréntesis y asteriscos se descartan; "OR" pasa a minúsculas y deja de ser un operador FTS.
+        assertEquals("or*", LibraryQuery.ftsTerms("  \"'*) OR (  "))
+        assertEquals(null, LibraryQuery.ftsTerms("  \"'*)  ( -- "))
         assertEquals("drop* table*", LibraryQuery.ftsTerms("DROP TABLE; --"))
+        // Ejecutadas de verdad contra SQLite: no deben fallar ni devolver resultados inesperados.
+        dao.upsert(book(1))
+        assertEquals(0, dao.query(LibraryQuery(search = "\" OR 1=1 --").toSql()).size)
+        assertEquals(1, dao.count())
     }
 
     @Test
