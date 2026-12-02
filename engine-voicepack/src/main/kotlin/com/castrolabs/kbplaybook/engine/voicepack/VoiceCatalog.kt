@@ -1,7 +1,13 @@
 package com.castrolabs.kbplaybook.engine.voicepack
 
 /** Arquitectura del modelo dentro del paquete. */
-enum class ModelFamily { VITS_PIPER, KOKORO }
+enum class ModelFamily {
+    VITS_PIPER,
+    KOKORO,
+
+    /** Supertonic 3: multi-voz y multilingüe, sin espeak-ng (fonemización propia por caracteres). */
+    SUPERTONIC,
+}
 
 /** Situación de la licencia para uso comercial, verificada en la fuente primaria. */
 enum class CommercialUse {
@@ -54,8 +60,8 @@ data class NeuralVoice(
     val accentLabel: String,
     val gender: VoiceGender,
     val speakerId: Int = 0,
-    /** Idioma que el fonemizador debe usar (solo Kokoro). */
-    val kokoroLang: String? = null,
+    /** Idioma que el modelo debe usar (Kokoro y Supertonic). */
+    val modelLang: String? = null,
 )
 
 /** Catálogo integrado. Solo contiene paquetes reales, con URL, hash y licencia verificados. */
@@ -132,6 +138,41 @@ object VoiceCatalog {
             approxRamMb = 150,
         ),
         VoicePack(
+            id = "piper-es_ES-miro-high",
+            family = ModelFamily.VITS_PIPER,
+            url = BASE + "vits-piper-es_ES-miro-high.tar.bz2",
+            sha256 = "15c7593c9e6eed29b48df983708672091c6ce3556485f351c2eb917cf3e5c2db",
+            sizeBytes = 67_162_898,
+            rootDir = "vits-piper-es_ES-miro-high",
+            modelFile = "es_ES-miro-high.onnx",
+            sampleRate = 22_050,
+            license = "CC BY-NC-SA 4.0 (no comercial). Datos sintéticos Jarbas/tts-train-synthetic-miro_es-ES; base OpenVoiceOS pt-PT miro.",
+            licenseSource = "README del paquete",
+            commercialUse = CommercialUse.RESTRICTED,
+            attribution = "Voz Miro de OpenVoiceOS (CC BY-NC-SA 4.0).",
+            modelVersion = "sherpa-tts-models/15c7593c",
+            approxRamMb = 150,
+        ),
+        VoicePack(
+            id = "supertonic-3-int8",
+            family = ModelFamily.SUPERTONIC,
+            url = BASE + "sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2",
+            sha256 = "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427",
+            sizeBytes = 128_774_318,
+            rootDir = "sherpa-onnx-supertonic-3-tts-int8-2026-05-11",
+            modelFile = "text_encoder.int8.onnx",
+            tokensFile = "unicode_indexer.bin",
+            dataDir = "",
+            voicesFile = "voice.bin",
+            sampleRate = 44_100,
+            license = "Modelo: OpenRAIL-M (Supertone Inc.); código: MIT. Permite uso comercial con restricciones de uso responsable.",
+            licenseSource = "README y LICENSE del paquete; ficha de Supertone/supertonic-3",
+            commercialUse = CommercialUse.CONDITIONAL,
+            attribution = "Supertonic 3 de Supertone Inc. (OpenRAIL-M); conversión de k2-fsa/sherpa-onnx.",
+            modelVersion = "sherpa-tts-models/82fa96f9",
+            approxRamMb = 300,
+        ),
+        VoicePack(
             id = "kokoro-int8-multi-lang-v1_0",
             family = ModelFamily.KOKORO,
             url = BASE + "kokoro-int8-multi-lang-v1_0.tar.bz2",
@@ -152,13 +193,29 @@ object VoiceCatalog {
 
     val voices: List<NeuralVoice> = listOf(
         NeuralVoice("daniela", "piper-es_AR-daniela-high", "Daniela", "es-AR", "Argentina", VoiceGender.FEMALE),
+        // Supertonic 3: un paquete, 10 estilos de voz (F1–F5 femeninos, M1–M5 masculinos, según tono medido),
+        // español con lang="es". Se usan los nombres del modelo: no se atribuyen acentos que no fueron verificados.
+        NeuralVoice("supertonic-f1", "supertonic-3-int8", "Supertonic Femenina F1", "es", "Español", VoiceGender.FEMALE, 0, "es"),
+        NeuralVoice("supertonic-f2", "supertonic-3-int8", "Supertonic Femenina F2", "es", "Español", VoiceGender.FEMALE, 1, "es"),
+        NeuralVoice("supertonic-f3", "supertonic-3-int8", "Supertonic Femenina F3", "es", "Español", VoiceGender.FEMALE, 2, "es"),
+        NeuralVoice("supertonic-f4", "supertonic-3-int8", "Supertonic Femenina F4", "es", "Español", VoiceGender.FEMALE, 3, "es"),
+        NeuralVoice("supertonic-f5", "supertonic-3-int8", "Supertonic Femenina F5", "es", "Español", VoiceGender.FEMALE, 4, "es"),
+        NeuralVoice("supertonic-m1", "supertonic-3-int8", "Supertonic Masculina M1", "es", "Español", VoiceGender.MALE, 5, "es"),
+        NeuralVoice("supertonic-m2", "supertonic-3-int8", "Supertonic Masculina M2", "es", "Español", VoiceGender.MALE, 6, "es"),
+        NeuralVoice("supertonic-m3", "supertonic-3-int8", "Supertonic Masculina M3", "es", "Español", VoiceGender.MALE, 7, "es"),
+        NeuralVoice("supertonic-m4", "supertonic-3-int8", "Supertonic Masculina M4", "es", "Español", VoiceGender.MALE, 8, "es"),
+        NeuralVoice("supertonic-m5", "supertonic-3-int8", "Supertonic Masculina M5", "es", "Español", VoiceGender.MALE, 9, "es"),
         NeuralVoice("claude", "piper-es_MX-claude-high", "Claude", "es-MX", "México", VoiceGender.FEMALE),
         NeuralVoice("ald", "piper-es_MX-ald-medium", "Ald", "es-MX", "México", VoiceGender.MALE),
+        NeuralVoice("miro", "piper-es_ES-miro-high", "Miro", "es-ES", "España", VoiceGender.MALE),
         NeuralVoice("davefx", "piper-es_ES-davefx-medium", "Davefx", "es-ES", "España", VoiceGender.MALE),
-        NeuralVoice("kokoro-dora", "kokoro-int8-multi-lang-v1_0", "Dora", "es", "Español neutro", VoiceGender.FEMALE, 28, "es"),
-        NeuralVoice("kokoro-alex", "kokoro-int8-multi-lang-v1_0", "Alex", "es", "Español neutro", VoiceGender.MALE, 29, "es"),
-        NeuralVoice("kokoro-santa", "kokoro-int8-multi-lang-v1_0", "Santa", "es", "Español neutro", VoiceGender.MALE, 53, "es"),
+        NeuralVoice("kokoro-dora", "kokoro-int8-multi-lang-v1_0", "Dora", "es", "Español", VoiceGender.FEMALE, 28, "es"),
+        NeuralVoice("kokoro-alex", "kokoro-int8-multi-lang-v1_0", "Alex", "es", "Español", VoiceGender.MALE, 29, "es"),
+        NeuralVoice("kokoro-santa", "kokoro-int8-multi-lang-v1_0", "Santa", "es", "Español", VoiceGender.MALE, 53, "es"),
     )
+
+    /** Voz recomendada por defecto (elegida por el propietario por su naturalidad). */
+    const val DEFAULT_VOICE_ID = "daniela"
 
     fun pack(id: String): VoicePack? = packs.firstOrNull { it.id == id }
     fun voice(id: String): NeuralVoice? = voices.firstOrNull { it.id == id }

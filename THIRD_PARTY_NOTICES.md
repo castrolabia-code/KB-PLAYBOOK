@@ -1,7 +1,7 @@
 # Avisos de terceros — KB-PLAYBOOK
 
-Dependencias incluidas en la compilación de la fase 0. Todas son de código abierto con licencias
-compatibles con la distribución comercial.
+Dependencias incluidas en la compilación actual (fase 1). Todas son de código abierto con licencias
+compatibles con la distribución comercial, **salvo espeak-ng (GPL-3.0)**, incluido en sherpa-onnx (ver D-001).
 
 | Componente | Versión | Licencia | Uso |
 |---|---|---|---|
@@ -12,9 +12,15 @@ compatibles con la distribución comercial.
 | AndroidX Activity Compose | 1.12.4 | Apache-2.0 | Integración Compose |
 | AndroidX Lifecycle (runtime-compose, viewmodel-compose) | 2.10.0 | Apache-2.0 | Ciclo de vida y ViewModel |
 | Jetpack Compose (BOM) | 2026.06.01 (UI 1.11.4, Material3 1.4.0) | Apache-2.0 | Interfaz |
+| sherpa-onnx (AAR de GitHub Releases, SHA-256 verificado) | 1.13.6 | Apache-2.0 | Síntesis neuronal local |
+| ONNX Runtime (dentro del AAR de sherpa-onnx) | según sherpa-onnx 1.13.6 | MIT | Inferencia |
+| espeak-ng (dentro del AAR de sherpa-onnx) | según sherpa-onnx 1.13.6 | **GPL-3.0** | Fonemización (ver D-001) |
+| AndroidX Media3 ExoPlayer | 1.10.1 | Apache-2.0 | Reproducción continua |
+| Apache Commons Compress | 1.28.0 | Apache-2.0 | Descompresión de paquetes de voz (.tar.bz2) |
+| Apache Commons IO / Lang3 / Codec (transitivas) | 2.20.0 / 3.18.0 / 1.19.0 | Apache-2.0 | Dependencias de Commons Compress |
 
 Solo en pruebas (no se distribuyen): JUnit 4.13.2 (EPL-1.0), kotlin-test (Apache-2.0),
-AndroidX Test Runner 1.6.2 y Ext JUnit 1.2.1 (Apache-2.0), Compose UI Test (Apache-2.0).
+AndroidX Test Runner 1.6.2, Ext JUnit 1.2.1 y Test Services 1.5.0 (Apache-2.0), Compose UI Test (Apache-2.0).
 
 Herramientas de compilación (no se distribuyen): Gradle 8.14.3 (Apache-2.0), Android Gradle Plugin 8.13.2 (Apache-2.0).
 
@@ -22,13 +28,12 @@ Herramientas de compilación (no se distribuyen): Gradle 8.14.3 (Apache-2.0), An
 
 | Componente | Licencia | Motivo |
 |---|---|---|
-| sherpa-onnx 1.13.6 | Apache-2.0 (incluye espeak-ng GPL-3.0) | Pendiente de D-001 |
 | ONNX Runtime Android 1.32.0 | MIT | Opción C de D-001 |
 | Readium Kotlin Toolkit 3.4.0 | BSD-3-Clause | Candidata para EPUB (fase 2) |
 | PdfBox-Android 2.0.27.0 | Apache-2.0 | Candidata para PDF (fase 2) |
 | ML Kit Text Recognition 16.0.1 | Términos de Google ML Kit (gratuito, binario cerrado) | Candidata para OCR (fase 2); comparar con Tesseract (Apache-2.0) |
 | Coil 3.3.x | Apache-2.0 | Candidata para portadas (fase 3) |
-| Room 2.8.x, Media3 1.10.x, WorkManager 2.11.x, DataStore 1.2.x | Apache-2.0 | Fases 1 a 5 |
+| Room 2.8.x, WorkManager 2.11.x, DataStore 1.2.x | Apache-2.0 | Fases 1 a 5 |
 
 Las versiones de esta tabla son las estables verificadas en los repositorios Maven el 2026-12-02;
 se confirman al incorporarlas.

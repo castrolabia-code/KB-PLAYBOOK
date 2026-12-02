@@ -54,4 +54,5 @@
     <string name="lab_cache">Caché de audio: %1$s</string>
     <string name="lab_clear_cache">Borrar audio generado</string>
     <string name="lab_select_voice_first">Descargá y elegí una voz para empezar.</string>
+    <string name="lab_recommended">RECOMENDADA · LA MÁS NATURAL</string>
 </resources>

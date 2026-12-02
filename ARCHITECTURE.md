@@ -9,12 +9,13 @@
 5. **Posición textual canónica**: `TextPosition(capítulo, segmento, desplazamiento)`; el tiempo es derivado.
 6. **Determinismo**: la misma entrada y configuración producen los mismos segmentos, base de las claves de caché.
 
-## Módulos actuales (fase 0)
+## Módulos actuales (fase 1)
 
 ```
 app ──► core-design
-  ├──► engine-text ──► core-model
-  └──► engine-tts  ──► core-model
+  ├──► engine-text ──────────► core-model
+  ├──► engine-tts ───────────► core-model
+  └──► engine-tts-neural ──► engine-tts, engine-voicepack, engine-cache (+ AAR sherpa-onnx)
 ```
 
 | Módulo | Tipo | Responsabilidad |
@@ -23,13 +24,16 @@ app ──► core-design
 | `engine-text` | Kotlin/JVM puro | Normalización (Unicode NFC, guiones de corte, saltos de línea) y segmentación en oraciones para español; `NarrationPlanner` produce segmentos direccionables. Probado con JUnit en la JVM. |
 | `engine-tts` | Biblioteca Android | Interfaz `TtsEngine` (voces, capacidades, `speak`, `synthesizeToFile`, eventos) y el adaptador `AndroidSystemTtsEngine`. |
 | `core-design` | Biblioteca Android (Compose) | Paleta, `KbTheme` (premium, oscuro, claro, sepia, según sistema), formas, tipografía y preferencia de reducir movimiento. |
-| `app` | Aplicación | Arranque, pantalla de inicio, icono y la pantalla de diagnóstico de narración. |
+| `engine-cache` | Kotlin/JVM puro | `AudioCacheKey` (libro, hash del texto, voz, versión del modelo, parámetros, posición), `AudioSegmentCache` (escritura atómica, LRU, libros fijados, aislamiento de rutas) y `WavWriter`. |
+| `engine-voicepack` | Kotlin/JVM puro | `VoiceCatalog` declarativo (paquetes, voces, licencias, SHA-256) y `VoicePackInstaller` (descarga reanudable, verificación, extracción segura de .tar.bz2). |
+| `engine-tts-neural` | Biblioteca Android | `SherpaOnnxEngine`: VITS/Piper y Kokoro con sherpa-onnx; síntesis a PCM y WAV con métricas de RTF. |
+| `app` | Aplicación | `AppGraph` (dependencias), `NarrationController` (búfer, caché, Media3, Smart Resume), `PositionStore` y el laboratorio de narración. |
 
 ## Módulos previstos (se crean cuando su fase tenga código real)
 
 | Fase | Módulos |
 |---|---|
-| 1 | `engine-cache` (caché de audio por segmento), `engine-tts-neural` (sherpa-onnx integrado) |
+| 1 | ✅ `engine-cache`, `engine-voicepack`, `engine-tts-neural` |
 | 2 | `engine-documents` (EPUB, PDF, TXT, DOCX, HTML, FB2), `feature-ocr` |
 | 3 | `core-database` (Room), `core-storage` (SAF, URIs persistentes), `feature-library`, `feature-import`, `feature-cover-finder`, `core-network` |
 | 4 | `core-ui` (componentes), `feature-home`, `feature-player` (UI), `feature-voices` (Voice Lab), `feature-settings` |
@@ -41,7 +45,7 @@ app ──► core-design
 Reglas de dependencia: `feature-*` dependen de `core-*` y de `engine-*`, nunca entre sí; los
 `engine-*` no dependen de Android UI; `core-model` no depende de nada. Así se evitan ciclos.
 
-## Flujo de narración (objetivo de la fase 1)
+## Flujo de narración (implementado en la fase 1)
 
 ```
 Documento ─► engine-documents ─► RawChapter[] ─► NarrationPlanner ─► PreparedSegment[]
@@ -51,7 +55,7 @@ Documento ─► engine-documents ─► RawChapter[] ─► NarrationPlanner �
          └─► guarda TextPosition en cada cambio de segmento (Smart Resume)
 ```
 
-- **Modo inmediato**: la cola sintetiza N segmentos por delante de la reproducción; N se adapta al RTF medido.
+- **Modo inmediato** (implementado): el productor sintetiza hasta tener `targetAheadMs` (45 s) de audio por delante de la reproducción y se pausa al llegar, para ahorrar batería y almacenamiento. Si el reproductor alcanza al productor, se cuenta una "falta de búfer" y se reanuda solo.
 - **Modo preparado**: un `Worker` de WorkManager llena la caché por capítulo o libro, con las restricciones Wi-Fi o carga si el usuario las pide.
 
 ## Motores de voz

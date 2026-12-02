@@ -224,6 +224,9 @@ private fun NeuralVoicesCard(state: LabState, vm: DiagnosticsViewModel) {
                     RadioButton(selected = voice.id == state.selectedNeuralVoiceId, onClick = null, enabled = installed)
                     Column(Modifier.padding(start = 8.dp).weight(1f)) {
                         Text("${voice.displayName} · ${voice.accentLabel}", style = MaterialTheme.typography.titleMedium)
+                        if (voice.id == VoiceCatalog.DEFAULT_VOICE_ID) {
+                            Text(stringResource(R.string.lab_recommended), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        }
                         Text(
                             licenseLabel(pack.commercialUse) + " · " + stringResource(R.string.lab_size_mb, (pack.sizeBytes / 1_000_000).toInt()),
                             style = MaterialTheme.typography.bodyMedium,

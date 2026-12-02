@@ -13,8 +13,8 @@ mejor calidad, y que no tenga que andar haciendo cosas raras que no entienda".
 **Resolución técnica.** Se descarta la opción B (dos apps), porque obliga al usuario a instalar y
 configurar un segundo motor. El motor neuronal se integra **dentro de KB-PLAYBOOK**: una sola app, voces
 descargables desde Voice Lab con un toque y la mejor calidad disponible (sherpa-onnx + voces VITS/Piper,
-más Kokoro si supera la escucha ciega). El fonemizador queda detrás de una interfaz propia
-(`Phonemizer`), para poder reemplazar espeak-ng sin tocar el resto.
+más Kokoro si supera la escucha ciega). Hoy sherpa-onnx usa espeak-ng internamente. Si se elige la opción C, el fonemizador propio se
+integra detrás de la interfaz `TtsEngine` sin cambiar la UI ni el reproductor.
 
 **Queda pendiente del propietario, antes de la primera publicación (fase 10):** publicar como
 **código abierto GPL-3.0** (opción A: sin trabajo extra; la app se puede vender igual) o mantenerla
@@ -85,3 +85,44 @@ Para no mostrar "botones falsos", la única pantalla de la fase 0 es un **diagn�
 lista los motores TTS instalados, sus voces, segmenta texto con `engine-text` y lo narra con resaltado
 del segmento actual. Las cinco secciones (Home, Library, Player, Voice Lab, Settings) aparecerán cuando
 tengan función real.
+
+## D-008 · Catálogo de voces y licencias de los modelos (2026-12-02)
+
+Las voces Piper en español disponibles (daniela, ald, davefx y sharvard) se ajustaron a partir de la voz
+inglesa `lessac`, entrenada con un corpus de licencia **no comercial** (Blizzard 2013). La voz claude no
+documenta su modelo base. Kokoro-82M (Apache-2.0) es la única opción en español verificada para uso
+comercial, pero en CPU es unas 15 veces más lenta que Piper.
+
+**Decisión.** El catálogo de desarrollo incluye las 7 voces (4 Piper y 3 Kokoro) para evaluarlas por
+calidad, y cada una muestra su estado de licencia en la app. Antes de publicar, el catálogo comercial se
+limita a voces con uso comercial permitido o a voces reentrenadas desde una base libre (posible tarea
+de la fase 8). El catálogo es declarativo (`VoiceCatalog`), así que cambiarlo no toca el motor.
+
+## D-009 · Velocidad de lectura en el reproductor
+
+La velocidad elegida por el usuario se aplica en el reproductor (Media3, con conservación de tono) y no
+en la síntesis. Cambiarla es instantáneo y **no invalida la caché**. El tono (solo en el motor del
+sistema) y las pausas sí forman parte de la clave de caché.
+
+## D-010 · sherpa-onnx desde GitHub Releases
+
+sherpa-onnx no está publicado en Maven Central. El AAR oficial v1.13.6 se descarga en la configuración
+de Gradle, se verifica con SHA-256 fijo (`0012d9a2…1698`) y se guarda en `third_party/` (excluido de git).
+La app lo empaqueta como dependencia de archivo. Se excluye la ABI x86 de 32 bits.
+
+## D-011 · APK por arquitectura
+
+Los APK de prueba se generan separados por ABI (arm64-v8a, armeabi-v7a y x86_64) para que pesen menos.
+El AAB se genera en una invocación de Gradle separada, porque AGP no admite splits junto con el bundle.
+
+## D-012 · Voces preferidas por el propietario (2026-12-02)
+
+Tras escuchar muestras reales, el propietario eligió a **Daniela (es-AR)** como la más natural y pidió
+"varias voces así de naturales". Luego, al escuchar Supertonic 3 y Miro, respondió "me gustan todas".
+
+- Daniela queda como **voz predeterminada** (`VoiceCatalog.DEFAULT_VOICE_ID`), marcada como recomendada en Voice Lab.
+- Se agregan **Supertonic 3** (10 estilos en un paquete de 129 MB, OpenRAIL-M, sin espeak-ng y RTF ≈ 0,12 en servidor) y **Miro** (es-ES, CC BY-NC-SA).
+- Los nombres visibles son los del modelo (F1–F5, M1–M5): no se inventan identidades ni acentos.
+- Nota para la publicación: Daniela y Miro no son aptas para uso comercial (D-008). Para la versión
+  comercial, Supertonic 3 es la mejor alternativa natural verificada. Queda pendiente evaluar un
+  reentrenamiento de una voz argentina sobre una base con licencia libre (fase 8).

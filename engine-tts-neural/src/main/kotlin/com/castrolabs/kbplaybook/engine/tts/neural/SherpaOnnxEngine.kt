@@ -17,6 +17,8 @@ import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
+import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -95,7 +97,15 @@ class SherpaOnnxEngine(
             mutex.withLock {
                 val engine = ensureLoaded(v)
                 val t0 = System.nanoTime()
-                val audio = engine.generate(request.text, v.speakerId, params.speechRate.coerceIn(0.5f, 3.0f))
+                val speed = params.speechRate.coerceIn(0.5f, 3.0f)
+                val audio = if (VoiceCatalog.pack(v.packId)?.family == ModelFamily.SUPERTONIC) {
+                    engine.generateWithConfig(
+                        request.text,
+                        GenerationConfig(sid = v.speakerId, speed = speed, numSteps = SUPERTONIC_STEPS, extra = mapOf("lang" to (v.modelLang ?: "es"))),
+                    )
+                } else {
+                    engine.generate(request.text, v.speakerId, speed)
+                }
                 val synthMs = (System.nanoTime() - t0) / 1_000_000
                 val samples = audio.samples
                 check(samples.isNotEmpty()) { "El motor no generó audio" }
@@ -130,7 +140,19 @@ class SherpaOnnxEngine(
             ModelFamily.KOKORO -> OfflineTtsModelConfig(
                 kokoro = OfflineTtsKokoroModelConfig(
                     model = p(pack.modelFile), voices = p(pack.voicesFile ?: "voices.bin"),
-                    tokens = p(pack.tokensFile), dataDir = p(pack.dataDir), lang = v.kokoroLang ?: "",
+                    tokens = p(pack.tokensFile), dataDir = p(pack.dataDir), lang = v.modelLang ?: "",
+                ),
+                numThreads = numThreads, debug = false, provider = "cpu",
+            )
+            ModelFamily.SUPERTONIC -> OfflineTtsModelConfig(
+                supertonic = OfflineTtsSupertonicModelConfig(
+                    durationPredictor = p("duration_predictor.int8.onnx"),
+                    textEncoder = p("text_encoder.int8.onnx"),
+                    vectorEstimator = p("vector_estimator.int8.onnx"),
+                    vocoder = p("vocoder.int8.onnx"),
+                    ttsJson = p("tts.json"),
+                    unicodeIndexer = p("unicode_indexer.bin"),
+                    voiceStyle = p(pack.voicesFile ?: "voice.bin"),
                 ),
                 numThreads = numThreads, debug = false, provider = "cpu",
             )
@@ -148,6 +170,9 @@ class SherpaOnnxEngine(
     }
 
     companion object {
+        /** Pasos de difusión de Supertonic: 5 da buena calidad con RTF ≈ 0,12 en CPU de servidor. */
+        const val SUPERTONIC_STEPS = 5
+
         fun defaultThreads(): Int = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
 
         fun NeuralVoice.toDescriptor() = VoiceDescriptor(

@@ -99,6 +99,29 @@ class NeuralNarrationTest {
     }
 
     @Test
+    fun c_midoRtfDeSupertonic() = runBlocking {
+        val stPack = VoiceCatalog.pack("supertonic-3-int8")!!
+        installer.install(stPack)
+        val lines = mutableListOf<String>()
+        for (id in listOf("supertonic-f1", "supertonic-m1")) {
+            val v = VoiceCatalog.voice(id)!!
+            val engine = SherpaOnnxEngine(installer)
+            assertTrue(engine.selectVoice(with(SherpaOnnxEngine) { v.toDescriptor() }))
+            var synth = 0L; var audio = 0L
+            plan().take(4).forEachIndexed { i, seg ->
+                val f = engine.synthesizeToFile(SpeakRequest("st-$id-$i", seg.text), SynthesisParams(), File(root, "st-$id-$i.wav")).getOrThrow()
+                assertTrue(WavWriter.durationMs(f) > 300)
+                val st = engine.lastStats!!
+                if (i > 0) { synth += st.synthesisMs; audio += st.audioMs }
+            }
+            engine.shutdown()
+            lines += "voice=$id rtf_sin_primer_segmento=%.3f".format(synth.toDouble() / audio)
+        }
+        Evidence.text("rtf_supertonic.txt", "api=${Build.VERSION.SDK_INT} threads=${SherpaOnnxEngine.defaultThreads()}\n" + lines.joinToString("\n"))
+        installer.uninstall(stPack)
+    }
+
+    @Test
     fun b_narraTextoCompletoYRetomaDondeQuedo() = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         val cache = AudioSegmentCache(File(root, "cache"), 200L * 1024 * 1024)

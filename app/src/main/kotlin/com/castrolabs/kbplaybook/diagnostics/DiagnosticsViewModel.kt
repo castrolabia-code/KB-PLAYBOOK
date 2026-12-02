@@ -101,7 +101,8 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
             )
         }
         refreshPacks()
-        prefs.getString("neural_voice", null)?.let { id -> VoiceCatalog.voice(id)?.let { selectNeuralVoice(it) } }
+        (prefs.getString("neural_voice", null) ?: VoiceCatalog.DEFAULT_VOICE_ID)
+            .let { id -> VoiceCatalog.voice(id)?.let { selectNeuralVoice(it) } }
         connectSystem(null)
         viewModelScope.launch { controller.state.collect { n -> _state.update { it.copy(narration = n) } } }
     }
@@ -162,6 +163,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
                 if (_state.value.selectedNeuralVoiceId == null) {
                     VoiceCatalog.voices.firstOrNull { it.packId == pack.id }?.let(::selectNeuralVoice)
                 }
+                refreshPacks()
             }
         }
     }
