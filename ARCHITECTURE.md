@@ -1,0 +1,80 @@
+# Arquitectura — KB-PLAYBOOK
+
+## Principios
+
+1. **Funcionalidad real**: ninguna pantalla muestra controles sin efecto.
+2. **Offline primero**: nada esencial requiere red; lo online es opcional y viene desactivado.
+3. **Motor reemplazable**: la UI y el reproductor solo conocen `TtsEngine`, nunca un motor concreto.
+4. **Original intacto**: los documentos importados no se modifican; se trabaja sobre una representación interna derivada.
+5. **Posición textual canónica**: `TextPosition(capítulo, segmento, desplazamiento)`; el tiempo es derivado.
+6. **Determinismo**: la misma entrada y configuración producen los mismos segmentos, base de las claves de caché.
+
+## Módulos actuales (fase 0)
+
+```
+app ──► core-design
+  ├──► engine-text ──► core-model
+  └──► engine-tts  ──► core-model
+```
+
+| Módulo | Tipo | Responsabilidad |
+|---|---|---|
+| `core-model` | Kotlin/JVM puro | Tipos de dominio: `TextPosition`, `VoiceDescriptor`, `EngineCapabilities`, `EngineKind`. Sin Android. |
+| `engine-text` | Kotlin/JVM puro | Normalización (Unicode NFC, guiones de corte, saltos de línea) y segmentación en oraciones para español; `NarrationPlanner` produce segmentos direccionables. Probado con JUnit en la JVM. |
+| `engine-tts` | Biblioteca Android | Interfaz `TtsEngine` (voces, capacidades, `speak`, `synthesizeToFile`, eventos) y el adaptador `AndroidSystemTtsEngine`. |
+| `core-design` | Biblioteca Android (Compose) | Paleta, `KbTheme` (premium, oscuro, claro, sepia, según sistema), formas, tipografía y preferencia de reducir movimiento. |
+| `app` | Aplicación | Arranque, pantalla de inicio, icono y la pantalla de diagnóstico de narración. |
+
+## Módulos previstos (se crean cuando su fase tenga código real)
+
+| Fase | Módulos |
+|---|---|
+| 1 | `engine-cache` (caché de audio por segmento), `engine-tts-neural` (experimental, aislado por D-001) |
+| 2 | `engine-documents` (EPUB, PDF, TXT, DOCX, HTML, FB2), `feature-ocr` |
+| 3 | `core-database` (Room), `core-storage` (SAF, URIs persistentes), `feature-library`, `feature-import`, `feature-cover-finder`, `core-network` |
+| 4 | `core-ui` (componentes), `feature-home`, `feature-player` (UI), `feature-voices` (Voice Lab), `feature-settings` |
+| 5 | `core-audio` (Media3: `MediaLibraryService`, sesión, foco de audio) |
+| 6 | `feature-car` (modo auto y Android Auto) |
+| 7 | `feature-audio-export`, `feature-playlists`, `feature-backup`, `feature-stats` |
+| 8 | `feature-recap`, `engine-summarization`, `engine-voice-cloning` (experimental) |
+
+Reglas de dependencia: `feature-*` dependen de `core-*` y de `engine-*`, nunca entre sí; los
+`engine-*` no dependen de Android UI; `core-model` no depende de nada. Así se evitan ciclos.
+
+## Flujo de narración (objetivo de la fase 1)
+
+```
+Documento ─► engine-documents ─► RawChapter[] ─► NarrationPlanner ─► PreparedSegment[]
+                                                                       │
+     Reproductor (Media3) ◄── engine-cache ◄── cola de síntesis ◄──────┘
+         │                     (clave: libro, versión del texto, voz, versión del modelo, parámetros)
+         └─► guarda TextPosition en cada cambio de segmento (Smart Resume)
+```
+
+- **Modo inmediato**: la cola sintetiza N segmentos por delante de la reproducción; N se adapta al RTF medido.
+- **Modo preparado**: un `Worker` de WorkManager llena la caché por capítulo o libro, con las restricciones Wi-Fi o carga si el usuario las pide.
+
+## Motores de voz
+
+- `AndroidSystemTtsEngine`: integrado. Capacidades: velocidad, tono y síntesis a archivo. No entrega PCM en vivo durante `speak`.
+- Motor neuronal: según D-001 (app separada "KB Voice Engine" consumida como TTS del sistema, o integración en proceso). La interfaz no cambia en ningún caso.
+- La UI de Voice Lab habilita controles a partir de `EngineCapabilities`, nunca de supuestos.
+
+## Visualizadores (fase 4)
+
+Solo con audio real: el PCM de los segmentos en caché (WAV) se analiza con FFT al reproducir con
+Media3 (`AudioProcessor` o `TeeAudioProcessor`). Sin PCM disponible, el visualizador se desactiva; nunca
+se simula con animación aleatoria.
+
+## Seguridad
+
+Ver `SECURITY.md`. Resumen: sin permisos en la fase 0; EPUB/ZIP con límites de tamaño, de entradas y
+de profundidad y normalización de rutas; HTML sanitizado; modelos verificados por SHA-256; sin backup
+automático.
+
+## Política de dependencias
+
+- Solo versiones estables, publicadas hace más de dos semanas, verificadas en el repositorio Maven de origen.
+- Licencia verificada y registrada en `THIRD_PARTY_NOTICES.md` antes de agregar una dependencia.
+- Versiones centralizadas en `gradle/libs.versions.toml`.
+- Las actualizaciones mayores (por ejemplo AGP 9) se hacen en un commit dedicado y con CI verde.
