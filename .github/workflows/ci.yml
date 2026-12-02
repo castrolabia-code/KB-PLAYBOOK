@@ -95,7 +95,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -change-locale es-419
           disable-animations: true
           script: |
-            ./gradlew connectedDebugAndroidTest
+            for i in $(seq 1 60); do adb shell pm path android >/dev/null 2>&1 && adb shell cmd package list packages >/dev/null 2>&1 && break; sleep 2; done; sleep 10
+            ./gradlew connectedDebugAndroidTest || (sleep 15 && ./gradlew connectedDebugAndroidTest)
             mkdir -p evidence && adb exec-out run-as com.castrolabs.kbplaybook.dev tar c files/evidence > evidence/evidence.tar || true
             adb logcat -d -s KbSmoke:I > evidence/logcat-kbsmoke.txt || true
       - name: Publicar evidencia
@@ -108,6 +109,9 @@ jobs:
             cat files/evidence/tts_report.txt 2>/dev/null || echo "sin informe TTS"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # Copia legible desde la API de logs (los artefactos no siempre son descargables).
+          echo "::group::evidencia-tts"; cat files/evidence/tts_report.txt 2>/dev/null; echo "::endgroup::"
+          for f in files/evidence/*.png; do [ -f "$f" ] && { echo "BEGIN-PNG $(basename "$f")"; base64 -w 0 "$f"; echo; echo "END-PNG"; }; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
