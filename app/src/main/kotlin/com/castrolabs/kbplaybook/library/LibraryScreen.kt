@@ -85,6 +85,7 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
     val importing by vm.importing.collectAsStateWithLifecycle()
     val books = vm.books.collectAsLazyPagingItems()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.import(it) }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::importFolder) }
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
@@ -92,6 +93,7 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
             SelectionBar(ui, vm, onDialog = { dialog = it })
         } else {
             LibraryHeader(stats?.total ?: 0, stats?.listening ?: 0, onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
+            ImportOptions(ui, vm, onFolder = { folderPicker.launch(null) })
         }
         importing?.let { ImportBanner(it, vm) }
         if (ui.coverConsentPending && (stats?.total ?: 0) > 0) CoverConsentCard(vm)
@@ -182,6 +184,32 @@ private fun LibraryHeader(total: Int, listening: Int, onImport: () -> Unit) {
             )
         }
         Button(onClick = onImport) { Text(stringResource(R.string.books_import)) }
+    }
+}
+
+@Composable
+private fun ImportOptions(ui: LibraryUi, vm: LibraryViewModel, onFolder: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = onFolder) { Text(stringResource(R.string.lib_import_folder)) }
+        Spacer(Modifier.weight(1f))
+        FilterChip(
+            selected = !ui.copyFiles,
+            onClick = { vm.setCopyFiles(!ui.copyFiles) },
+            label = { Text(stringResource(if (ui.copyFiles) R.string.lib_mode_copy else R.string.lib_mode_reference)) },
+        )
+    }
+    if (ui.missingCount > 0) {
+        Text(
+            pluralStringResource(R.plurals.lib_missing, ui.missingCount, ui.missingCount),
+            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 20.dp),
+        )
+    }
+    ui.relinkResult?.let { ok ->
+        Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(if (ok) R.string.lib_relink_ok else R.string.lib_relink_fail), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = vm::clearRelinkResult) { Text(stringResource(R.string.books_ok)) }
+        }
     }
 }
 
@@ -357,6 +385,13 @@ fun BookCover(book: BookEntity, modifier: Modifier, selected: Boolean = false) {
         } else {
             TypographicCover(book.title, authorsOf(book))
         }
+        if (book.missing) {
+            Text(
+                stringResource(R.string.lib_unavailable), color = KbPalette.Ivory, style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(MaterialTheme.colorScheme.error.copy(alpha = 0.85f)).padding(4.dp),
+                textAlign = TextAlign.Center,
+            )
+        }
         if (book.favorite) {
             Text("★", color = KbPalette.Gold, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp), fontSize = 18.sp)
         }
@@ -513,6 +548,7 @@ private fun BookDetailSheet(vm: LibraryViewModel, onListen: (String) -> Unit) {
                     }
                 }
             }
+            if (b.missing) item { RelinkAction(b, vm) }
             item { CoverActions(b, vm) }
             b.synopsis?.let { s ->
                 item {
@@ -685,5 +721,15 @@ private fun RemoteThumb(url: String?) {
     }
     Box(Modifier.width(48.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(6.dp)).background(KbPalette.Graphite), contentAlignment = Alignment.Center) {
         image?.let { Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) } ?: Text("?", color = KbPalette.Gold)
+    }
+}
+
+
+@Composable
+private fun RelinkAction(b: BookEntity, vm: LibraryViewModel) {
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.relink(b.id, it) } }
+    Column {
+        Text(stringResource(R.string.lib_missing_detail), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        OutlinedButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.lib_relink)) }
     }
 }

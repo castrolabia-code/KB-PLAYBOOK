@@ -1,0 +1,119 @@
+package com.castrolabs.kbplaybook.narration
+
+import android.content.Context
+import android.net.Uri
+import androidx.core.net.toUri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import com.castrolabs.kbplaybook.library.AudioChapterRef
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.io.File
+
+/**
+ * Reproduce audiolibros existentes (MP3/M4B) directamente, sin síntesis. Navega por capítulos
+ * (internos del M4B o un archivo por capítulo) y guarda la posición (archivo + milisegundos).
+ * Expone el mismo [NarrationState] que la narración sintetizada; `currentIndex` es el capítulo.
+ */
+class AudioBookController(context: Context, private val scope: CoroutineScope) {
+    private val player = ExoPlayer.Builder(context).build()
+    private val _state = MutableStateFlow(NarrationState())
+    val state: StateFlow<NarrationState> = _state.asStateFlow()
+    private var chapters: List<AudioChapterRef> = emptyList()
+    private var bookId = ""
+    private var ticker: Job? = null
+
+    /** (libro, capítulo, índice de archivo, ms en el archivo, progreso 0..1) */
+    var onPositionSaved: ((String, Int, Int, Long, Float) -> Unit)? = null
+
+    init {
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                _state.update { it.copy(playing = isPlaying) }
+                if (!isPlaying) save()
+            }
+
+            override fun onPlaybackStateChanged(state: Int) {
+                when (state) {
+                    Player.STATE_BUFFERING -> _state.update { it.copy(buffering = true) }
+                    Player.STATE_READY -> _state.update { it.copy(buffering = false) }
+                    Player.STATE_ENDED -> { _state.update { it.copy(finished = true, playing = false) }; save() }
+                    else -> Unit
+                }
+            }
+
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                _state.update { it.copy(error = error.errorCodeName, playing = false, buffering = false) }
+            }
+        })
+    }
+
+    fun start(bookId: String, sources: List<String>, chapters: List<AudioChapterRef>, startFile: Int, startMs: Long, rewindMs: Long, startChapter: Int? = null) {
+        stop()
+        this.bookId = bookId
+        this.chapters = chapters
+        player.setMediaItems(sources.map { s -> MediaItem.fromUri(if (s.startsWith("/")) Uri.fromFile(File(s)) else s.toUri()) })
+        val (file, ms) = startChapter?.let { c -> chapters.getOrNull(c)?.let { it.fileIndex to it.startMs } } ?: (startFile to (startMs - rewindMs).coerceAtLeast(0))
+        player.seekTo(file.coerceIn(0, (sources.size - 1).coerceAtLeast(0)), ms)
+        player.prepare()
+        player.play()
+        _state.value = NarrationState(buffering = true, currentIndex = chapterAt(file, ms), preparedUntil = chapters.lastIndex)
+        ticker = scope.launch {
+            var n = 0
+            while (isActive) {
+                delay(1_000)
+                _state.update { it.copy(currentIndex = chapterAt(player.currentMediaItemIndex, player.currentPosition)) }
+                if (++n % 5 == 0 && player.isPlaying) save()
+            }
+        }
+    }
+
+    private fun chapterAt(file: Int, ms: Long): Int =
+        chapters.indexOfLast { it.fileIndex < file || (it.fileIndex == file && it.startMs <= ms) }.coerceAtLeast(0)
+
+    fun togglePlayPause() { if (player.isPlaying) player.pause() else player.play() }
+
+    fun nextChapter() {
+        val next = chapters.getOrNull(chapterAt(player.currentMediaItemIndex, player.currentPosition) + 1) ?: return
+        player.seekTo(next.fileIndex, next.startMs)
+    }
+
+    fun previousChapter() {
+        val i = chapterAt(player.currentMediaItemIndex, player.currentPosition)
+        val cur = chapters.getOrNull(i) ?: return
+        // Si se escucharon más de 3 s del capítulo, volver a su inicio; si no, al anterior.
+        val target = if (player.currentMediaItemIndex == cur.fileIndex && player.currentPosition - cur.startMs > 3_000) cur else chapters.getOrNull(i - 1) ?: cur
+        player.seekTo(target.fileIndex, target.startMs)
+    }
+
+    fun seekBy(deltaMs: Long) = player.seekTo((player.currentPosition + deltaMs).coerceAtLeast(0))
+
+    fun setPlaybackSpeed(speed: Float) { player.playbackParameters = PlaybackParameters(speed.coerceIn(0.5f, 3.0f)) }
+
+    private fun save() {
+        if (bookId.isEmpty() || player.mediaItemCount == 0) return
+        val file = player.currentMediaItemIndex
+        val pos = player.currentPosition.coerceAtLeast(0)
+        val dur = player.duration.takeIf { it > 0 } ?: 1
+        val progress = ((file + pos.toFloat() / dur) / player.mediaItemCount).coerceIn(0f, 1f)
+        onPositionSaved?.invoke(bookId, chapterAt(file, pos), file, pos, if (_state.value.finished) 1f else progress)
+    }
+
+    fun stop() {
+        save()
+        ticker?.cancel(); ticker = null
+        player.stop(); player.clearMediaItems()
+        _state.update { it.copy(playing = false, buffering = false) }
+    }
+
+    fun release() { stop(); player.release() }
+}

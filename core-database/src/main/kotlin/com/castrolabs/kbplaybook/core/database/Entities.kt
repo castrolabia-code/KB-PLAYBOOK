@@ -58,6 +58,8 @@ data class BookEntity(
     val progress: Float = 0f,
     @androidx.room.ColumnInfo(name = "pos_chapter") val posChapter: Int = 0,
     @androidx.room.ColumnInfo(name = "pos_segment") val posSegment: Int = 0,
+    /** Audiolibros: milisegundos dentro del archivo actual (pos_segment = índice de archivo). */
+    @androidx.room.ColumnInfo(name = "pos_offset_ms", defaultValue = "0") val posOffsetMs: Long = 0,
     @androidx.room.ColumnInfo(name = "reading_state") val readingState: ReadingState = ReadingState.PENDING,
     val favorite: Boolean = false,
     /** Valoración 0 (sin valorar) a 5. */

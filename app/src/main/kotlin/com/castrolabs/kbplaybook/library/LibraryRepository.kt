@@ -11,6 +11,7 @@ import com.castrolabs.kbplaybook.core.database.KbDatabase
 import com.castrolabs.kbplaybook.core.database.LibraryQuery
 import com.castrolabs.kbplaybook.core.database.ReadingState
 import com.castrolabs.kbplaybook.core.database.SortKeys
+import com.castrolabs.kbplaybook.core.database.StorageMode
 import com.castrolabs.kbplaybook.engine.text.RawChapter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -42,10 +43,32 @@ class LibraryRepository(private val db: KbDatabase, private val store: BookStore
     suspend fun chapters(id: String): List<RawChapter> = withContext(Dispatchers.IO) { store.chapters(id) }
 
     /** Importa y registra en la base. Devuelve el libro (existente si era un duplicado). */
-    suspend fun import(uri: Uri, allowOcr: Boolean, onProgress: (ImportProgress) -> Unit): BookEntity = withContext(Dispatchers.IO) {
-        val stored = store.import(uri, onProgress = onProgress, allowOcr = allowOcr)
+    suspend fun import(uri: Uri, allowOcr: Boolean, mode: StorageMode?, onProgress: (ImportProgress) -> Unit): BookEntity = withContext(Dispatchers.IO) {
+        val stored = store.import(uri, onProgress = onProgress, allowOcr = allowOcr, mode = mode)
         dao.book(stored.id) ?: toEntity(stored).also { dao.upsert(it) }
     }
+
+    suspend fun importAudioGroup(uris: List<Uri>, title: String, mode: StorageMode?): BookEntity = withContext(Dispatchers.IO) {
+        val stored = store.importAudio(uris, title, mode)
+        dao.book(stored.id) ?: toEntity(stored).also { dao.upsert(it) }
+    }
+
+    fun stored(id: String): StoredBook? = store.list().firstOrNull { it.id == id }
+
+    /** Verifica los libros en modo referencia y marca los que ya no están disponibles. */
+    suspend fun checkReferences(): Int = withContext(Dispatchers.IO) {
+        var missing = 0
+        for (b in dao.referencedBooks()) {
+            val sources = store.list().firstOrNull { it.id == b.id }?.sources.orEmpty()
+            val ok = sources.isNotEmpty() && sources.all(store::isAvailable)
+            if (!ok) missing++
+            if (ok == b.missing) dao.setMissing(b.id, !ok)
+        }
+        missing
+    }
+
+    suspend fun saveAudioProgress(id: String, chapter: Int, fileIndex: Int, offsetMs: Long, progress: Float) =
+        dao.updateAudioProgress(id, chapter, fileIndex, offsetMs, progress.coerceIn(0f, 1f), System.currentTimeMillis())
 
     /** Sincroniza libros importados antes de la base de datos (fase 2) o tras restaurar archivos. */
     suspend fun syncFromStore() = withContext(Dispatchers.IO) {
@@ -98,7 +121,10 @@ class LibraryRepository(private val db: KbDatabase, private val store: BookStore
             coverSource = s.coverFile?.let { "embedded" },
             chapterCount = s.chapterCount,
             totalChars = s.totalChars,
-            estimatedDurationMs = (s.totalChars / CHARS_PER_SECOND * 1000).toLong(),
+            estimatedDurationMs = s.durationMs ?: (s.totalChars / CHARS_PER_SECOND * 1000).toLong(),
+            realDurationMs = s.durationMs,
+            storageMode = s.storageMode,
+            sourceUri = s.sources.firstOrNull(),
             originalName = s.originalName,
             textVersion = s.textVersion,
             addedAt = System.currentTimeMillis(),

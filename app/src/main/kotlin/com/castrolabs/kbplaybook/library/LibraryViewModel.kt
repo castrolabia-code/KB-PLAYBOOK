@@ -61,6 +61,10 @@ data class LibraryUi(
     val coverSearch: CoverSearchUi? = null,
     val coverConsentPending: Boolean = false,
     val coverBatch: CoverBatchUi? = null,
+    /** Guardar copia en la app (true) o mantener el archivo en su ubicación (false). */
+    val copyFiles: Boolean = true,
+    val missingCount: Int = 0,
+    val relinkResult: Boolean? = null,
 ) {
     val selecting get() = selection.isNotEmpty()
 
@@ -113,7 +117,10 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch { repo.syncFromStore() }
-        _ui.update { it.copy(coverConsentPending = !graph.coverSettings.consentAsked) }
+        val copy = prefs.getBoolean("copy_files", true)
+        graph.importer.mode = if (copy) null else com.castrolabs.kbplaybook.core.database.StorageMode.REFERENCE
+        _ui.update { it.copy(coverConsentPending = !graph.coverSettings.consentAsked, copyFiles = copy) }
+        viewModelScope.launch { val n = repo.checkReferences(); _ui.update { it.copy(missingCount = n) } }
         viewModelScope.launch {
             androidx.work.WorkManager.getInstance(app).getWorkInfosForUniqueWorkFlow(com.castrolabs.kbplaybook.covers.CoverBatchWorker.NAME).collect { infos ->
                 val info = infos.firstOrNull() ?: return@collect
@@ -235,6 +242,35 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun addTag(id: String, tag: String) { viewModelScope.launch { repo.tag(listOf(id), tag) } }
 
     fun import(uris: List<Uri>) = graph.importer.import(uris)
+
+    fun importFolder(tree: Uri) = graph.importer.importFolder(FolderScanner(getApplication()), tree)
+
+    /** Copia administrada (por defecto) o referencia al archivo original (no ocupa espacio extra). */
+    fun setCopyFiles(copy: Boolean) {
+        prefs.edit { putBoolean("copy_files", copy) }
+        graph.importer.mode = if (copy) null else com.castrolabs.kbplaybook.core.database.StorageMode.REFERENCE
+        _ui.update { it.copy(copyFiles = copy) }
+    }
+
+    /** Vuelve a vincular un libro cuyo archivo se movió: se acepta solo si el contenido es idéntico (mismo SHA-256). */
+    fun relink(bookId: String, uri: Uri) {
+        viewModelScope.launch {
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    getApplication<Application>().contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val md = java.security.MessageDigest.getInstance("SHA-256")
+                    getApplication<Application>().contentResolver.openInputStream(uri)!!.use { inp ->
+                        val buf = ByteArray(256 * 1024); while (true) { val n = inp.read(buf); if (n < 0) break; md.update(buf, 0, n) }
+                    }
+                    md.digest().joinToString("") { "%02x".format(it) } == bookId
+                }.getOrDefault(false)
+            }
+            if (ok) { graph.database.library().relink(bookId, uri.toString()); _ui.update { it.copy(missingCount = (it.missingCount - 1).coerceAtLeast(0)) } }
+            _ui.update { it.copy(relinkResult = ok) }
+        }
+    }
+
+    fun clearRelinkResult() = _ui.update { it.copy(relinkResult = null) }
     fun retryOcr() = graph.importer.retryWithOcr()
     fun dismissImport() = graph.importer.dismiss()
 }

@@ -46,17 +46,38 @@ class ImportManager(
     private var failedUri: Uri? = null
     @Volatile private var cancelled = false
 
-    fun import(uris: List<Uri>, allowOcr: Boolean = false) {
+    /** Modo de almacenamiento elegido por el usuario (null = automático). */
+    @Volatile var mode: com.castrolabs.kbplaybook.core.database.StorageMode? = null
+
+    fun import(uris: List<Uri>, allowOcr: Boolean = false) = importJobs(uris.map { ImportJob.Document(it) }, allowOcr)
+
+    fun importFolder(scanner: FolderScanner, tree: Uri) {
+        if (_state.value?.running == true) return
+        _state.value = ImportUi(running = true)
+        scope.launch {
+            val jobs = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { scanner.scan(tree) } }.getOrElse {
+                _state.value = ImportUi(running = false, error = it.message ?: "error"); return@launch
+            }
+            _state.value = null
+            if (jobs.isEmpty()) { _state.value = ImportUi(running = false, count = 0, imported = 0, error = "La carpeta no contiene libros compatibles."); return@launch }
+            importJobs(jobs, false)
+        }
+    }
+
+    fun importJobs(jobs: List<ImportJob>, allowOcr: Boolean = false) {
+        val uris = jobs
         if (uris.isEmpty() || _state.value?.running == true) return
         cancelled = false
         scope.launch {
             var ok = 0
             var lastError: ImportUi? = null
-            uris.forEachIndexed { i, uri ->
+            uris.forEachIndexed { i, job ->
                 if (cancelled) return@forEachIndexed
                 _state.value = ImportUi(running = true, current = i + 1, count = uris.size, imported = ok)
+                val uri = (job as? ImportJob.Document)?.uri
                 runCatching {
-                    library.import(uri, allowOcr) { p ->
+                    if (job is ImportJob.AudioGroup) library.importAudioGroup(job.uris, job.title, mode)
+                    else library.import(uri!!, allowOcr, mode) { p ->
                         val base = _state.value ?: return@import
                         _state.value = when (p) {
                             is ImportProgress.ReadingPages -> base.copy(page = p.page, totalPages = p.total, ocr = false)
@@ -70,7 +91,7 @@ class ImportManager(
                     onImported(it.id)
                 }.onFailure { e ->
                     val kind = (e as? DocumentException)?.error
-                    failedUri = uri
+                    failedUri = uri ?: failedUri
                     lastError = ImportUi(
                         running = false, error = e.message ?: "error", errorKind = kind,
                         canRetryWithOcr = kind == DocumentError.NO_TEXT && !allowOcr && uris.size == 1, imported = ok,

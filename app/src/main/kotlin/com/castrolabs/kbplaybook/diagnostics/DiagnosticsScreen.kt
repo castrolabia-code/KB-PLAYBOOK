@@ -471,7 +471,7 @@ private fun PlayerCard(state: LabState, vm: DiagnosticsViewModel) {
             OutlinedButton(onClick = vm::stop, enabled = active) { Text(stringResource(R.string.lab_stop)) }
             TextButton(onClick = vm::restartFromBeginning, enabled = state.canNarrate) { Text(stringResource(R.string.lab_restart)) }
         }
-        if (state.source == VoiceSource.NEURAL && state.selectedNeuralVoiceId != null) {
+        if (!state.activeIsAudio && state.source == VoiceSource.NEURAL && state.selectedNeuralVoiceId != null) {
             HorizontalDivider()
             PrepareSection(state, vm)
         }

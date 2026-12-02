@@ -171,4 +171,17 @@
     <string name="cover_conf_high">coincidencia alta</string>
     <string name="cover_conf_medium">coincidencia probable</string>
     <string name="cover_conf_low">coincidencia dudosa</string>
+    <string name="lib_import_folder">Importar carpeta</string>
+    <string name="lib_mode_copy">Guardar copia en la app</string>
+    <string name="lib_mode_reference">Mantener archivos en su lugar</string>
+    <string name="lib_unavailable">No disponible</string>
+    <string name="lib_missing_detail">El archivo original se movió o se borró. Los capítulos ya procesados siguen disponibles; para audiolibros hace falta volver a ubicarlo.</string>
+    <string name="lib_relink">Ubicar el archivo</string>
+    <string name="lib_relink_ok">Archivo vinculado de nuevo.</string>
+    <string name="lib_relink_fail">Ese archivo no coincide con el libro (contenido distinto).</string>
+    <plurals name="lib_missing">
+        <item quantity="one">%1$d libro no está disponible en su ubicación original.</item>
+        <item quantity="many">%1$d libros no están disponibles en su ubicación original.</item>
+        <item quantity="other">%1$d libros no están disponibles en su ubicación original.</item>
+    </plurals>
 </resources>

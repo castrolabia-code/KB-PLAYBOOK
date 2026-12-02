@@ -91,6 +91,8 @@ data class LabState(
     /** Libro que se está narrando; null = texto de prueba. */
     val activeBookId: String? = null,
     val activeTextVersion: String? = null,
+    /** El libro activo es un audiolibro (se reproduce sin voz sintetizada). */
+    val activeIsAudio: Boolean = false,
 ) {
     /** Hay una voz lista para narrar un libro. */
     val canNarrateBook: Boolean
@@ -100,10 +102,10 @@ data class LabState(
         }
 
     val canNarrate: Boolean
-        get() = segments.isNotEmpty() && when (source) {
+        get() = segments.isNotEmpty() && (activeIsAudio || when (source) {
             VoiceSource.NEURAL -> selectedNeuralVoiceId != null
             VoiceSource.SYSTEM -> systemStatus == EngineStatus.Ready
-        }
+        })
 }
 
 class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
@@ -117,6 +119,9 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
     private val cancelled = mutableSetOf<String>()
 
     val controller = NarrationController(app, viewModelScope, graph.audioCache, graph.positions)
+    /** Audiolibros MP3/M4B: reproducción directa, sin síntesis. */
+    val audioController = com.castrolabs.kbplaybook.narration.AudioBookController(app, viewModelScope)
+    private var audioMode = false
 
     private val _state = MutableStateFlow(LabState())
     val state: StateFlow<LabState> = _state.asStateFlow()
@@ -153,7 +158,11 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
         (prefs.getString("neural_voice", null) ?: VoiceCatalog.DEFAULT_VOICE_ID)
             .let { id -> VoiceCatalog.voice(id)?.let { selectNeuralVoice(it) } }
         connectSystem(null)
-        viewModelScope.launch { controller.state.collect { n -> _state.update { it.copy(narration = n) } } }
+        viewModelScope.launch { controller.state.collect { n -> if (!audioMode) _state.update { it.copy(narration = n) } } }
+        viewModelScope.launch { audioController.state.collect { n -> if (audioMode) _state.update { it.copy(narration = n) } } }
+        audioController.onPositionSaved = { bookId, chapter, file, ms, progress ->
+            viewModelScope.launch { graph.library.saveAudioProgress(bookId, chapter, file, ms, progress) }
+        }
         observePrepare(SAMPLE_BOOK_ID)
     }
 
@@ -354,17 +363,33 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
     fun narrateBook(id: String, chapterIndex: Int? = null) {
         viewModelScope.launch {
             val book = graph.library.book(id) ?: return@launch
+            if (book.format == "MP3" || book.format == "M4B") {
+                val stored = withContext(Dispatchers.IO) { graph.library.stored(id) } ?: return@launch
+                val titles = withContext(Dispatchers.IO) { graph.books.chapters(id).map { it.title } }
+                val chapters = stored.audioChapters.mapIndexed { i, c -> c.copy(title = titles.getOrElse(i) { "Capítulo ${i + 1}" }) }
+                controller.stop(); audioMode = true
+                _state.update {
+                    it.copy(
+                        activeBookId = id, activeTextVersion = book.textVersion, activeIsAudio = true,
+                        segments = chapters.mapIndexed { i, c -> com.castrolabs.kbplaybook.engine.text.PreparedSegment(com.castrolabs.kbplaybook.core.model.TextPosition(i, 0), 0, c.title) },
+                    )
+                }
+                audioController.setPlaybackSpeed(_state.value.playbackSpeed)
+                audioController.start(id, stored.sources, chapters, book.posSegment, book.posOffsetMs, RESUME_REWIND_MS, chapterIndex)
+                return@launch
+            }
+            audioController.stop(); audioMode = false
             val plan = withContext(Dispatchers.Default) { planner.prepare(graph.books.chapters(id)).flatMap { it.segments } }
             controller.stop()
-            _state.update { it.copy(activeBookId = id, activeTextVersion = book.textVersion, segments = plan) }
+            _state.update { it.copy(activeBookId = id, activeTextVersion = book.textVersion, activeIsAudio = false, segments = plan) }
             narrate(startAt = chapterIndex?.let { c -> plan.firstOrNull { it.position.chapterIndex == c }?.position })
         }
     }
 
     fun useSampleText() {
-        controller.stop()
+        controller.stop(); audioController.stop(); audioMode = false
         val s = _state.value
-        _state.update { it.copy(activeBookId = null, activeTextVersion = null, segments = planner.prepare(listOf(RawChapter("Prueba", s.text))).flatMap { it.segments }) }
+        _state.update { it.copy(activeBookId = null, activeTextVersion = null, activeIsAudio = false, segments = planner.prepare(listOf(RawChapter("Prueba", s.text))).flatMap { it.segments }) }
     }
 
     // ---------- Texto y narración ----------
@@ -378,13 +403,18 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setPlaybackSpeed(speed: Float) {
         controller.setPlaybackSpeed(speed)
+        audioController.setPlaybackSpeed(speed)
         prefs.edit { putFloat("speed", speed) }
         _state.update { it.copy(playbackSpeed = speed) }
     }
 
     fun setPitch(pitch: Float) = _state.update { it.copy(pitch = pitch) }
 
-    fun narrate() = narrate(startAt = null)
+    fun narrate() {
+        val s = _state.value
+        if (audioMode && s.activeBookId != null) { narrateBook(s.activeBookId); return }
+        narrate(startAt = null)
+    }
 
     private fun narrate(startAt: com.castrolabs.kbplaybook.core.model.TextPosition?) {
         val s = _state.value
@@ -423,12 +453,13 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancelPrepare() = PrepareBookWorker.cancel(getApplication(), _state.value.activeBookId ?: SAMPLE_BOOK_ID)
 
-    fun togglePlayPause() = controller.togglePlayPause()
-    fun next() = controller.nextSegment()
-    fun previous() = controller.previousSegment()
+    fun togglePlayPause() = if (audioMode) audioController.togglePlayPause() else controller.togglePlayPause()
+    fun next() = if (audioMode) audioController.nextChapter() else controller.nextSegment()
+    fun previous() = if (audioMode) audioController.previousChapter() else controller.previousSegment()
 
     fun stop() {
         controller.stop()
+        audioController.stop()
         refreshPacks()
     }
 
@@ -448,6 +479,7 @@ class DiagnosticsViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         controller.release()
+        audioController.release()
         system?.shutdown()
     }
 

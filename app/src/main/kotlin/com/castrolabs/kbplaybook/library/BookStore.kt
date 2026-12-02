@@ -3,12 +3,15 @@ package com.castrolabs.kbplaybook.library
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.core.net.toUri
 import com.castrolabs.kbplaybook.engine.documents.BookMetadata
 import com.castrolabs.kbplaybook.engine.documents.DocumentError
 import com.castrolabs.kbplaybook.engine.documents.DocumentException
 import com.castrolabs.kbplaybook.engine.documents.DocumentFormat
 import com.castrolabs.kbplaybook.engine.documents.DocumentImporter
 import com.castrolabs.kbplaybook.engine.documents.FormatDetector
+import com.castrolabs.kbplaybook.engine.documents.Mp4Chapters
+import com.castrolabs.kbplaybook.core.database.StorageMode
 import com.castrolabs.kbplaybook.engine.documents.ParsedBook
 import com.castrolabs.kbplaybook.engine.documents.pdf.PdfExtractor
 import com.castrolabs.kbplaybook.engine.documents.pdf.PdfOcr
@@ -36,7 +39,15 @@ data class StoredBook(
     val publisher: String? = null,
     val year: Int? = null,
     val description: String? = null,
+    val storageMode: StorageMode = StorageMode.MANAGED_COPY,
+    /** Modo referencia: URI del original. Audiolibros: URIs o rutas de los archivos de audio, en orden. */
+    val sources: List<String> = emptyList(),
+    val durationMs: Long? = null,
+    val audioChapters: List<AudioChapterRef> = emptyList(),
 )
+
+/** Capítulo de audiolibro: archivo (índice en [StoredBook.sources]) y comienzo dentro de ese archivo. */
+data class AudioChapterRef(val title: String, val fileIndex: Int, val startMs: Long)
 
 sealed interface ImportProgress {
     data object Copying : ImportProgress
@@ -81,9 +92,12 @@ class BookStore(private val context: Context) {
         isCancelled: () -> Boolean = { false },
         /** Si el PDF no tiene texto, reconocerlo con OCR local (lento: el usuario lo pide explícitamente). */
         allowOcr: Boolean = false,
+        /** null = automático: copia para documentos; referencia para audio si el permiso es persistente. */
+        mode: StorageMode? = null,
     ): StoredBook {
         onProgress(ImportProgress.Copying)
         val name = displayName(uri) ?: "documento"
+        if (looksLikeAudio(uri, name)) return importAudio(listOf(uri), name.substringBeforeLast('.'), mode)
         val tmp = File(context.cacheDir, "import-${System.nanoTime()}").apply { parentFile?.mkdirs() }
         try {
             val md = MessageDigest.getInstance("SHA-256")
@@ -122,8 +136,9 @@ class BookStore(private val context: Context) {
             }
             val staging = File(root, ".$id.tmp").apply { deleteRecursively(); mkdirs() }
             val ext = format.extensions.first()
-            tmp.copyTo(File(staging, "original.$ext"))
-            save(staging, id, name, parsed)
+            val reference = mode == StorageMode.REFERENCE && persist(uri)
+            if (!reference) tmp.copyTo(File(staging, "original.$ext"))
+            save(staging, id, name, parsed, if (reference) StorageMode.REFERENCE else StorageMode.MANAGED_COPY, if (reference) listOf(uri.toString()) else emptyList())
             if (!staging.renameTo(dir)) throw DocumentException(DocumentError.CORRUPT, "No se pudo guardar el libro")
             return load(dir)
         } finally {
@@ -131,7 +146,7 @@ class BookStore(private val context: Context) {
         }
     }
 
-    private fun save(dir: File, id: String, originalName: String, book: ParsedBook) {
+    private fun save(dir: File, id: String, originalName: String, book: ParsedBook, mode: StorageMode = StorageMode.MANAGED_COPY, sources: List<String> = emptyList()) {
         book.cover?.let { File(dir, COVER).writeBytes(it.bytes) }
         DataOutputStream(File(dir, CHAPTERS).outputStream().buffered()).use { out ->
             out.writeInt(book.chapters.size)
@@ -153,9 +168,122 @@ class BookStore(private val context: Context) {
             setProperty("warnings", book.warnings.joinToString("\u001F"))
             setProperty("textVersion", "${book.extractorVersion};${NARRATION_TEXT_VERSION}")
             setProperty("originalName", originalName)
+            setProperty("storageMode", mode.name)
+            setProperty("sources", sources.joinToString("\u001F"))
             File(dir, MANIFEST).outputStream().use { store(it, "KB-PLAYBOOK") }
         }
     }
+
+    // ---------------- Audiolibros (MP3, M4B/M4A) ----------------
+
+    private fun looksLikeAudio(uri: Uri, name: String): Boolean {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        if (ext in AUDIO_EXTENSIONS) return true
+        val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull().orEmpty()
+        return mime.startsWith("audio/")
+    }
+
+    /**
+     * Importa un audiolibro formado por uno o varios archivos (p. ej. una carpeta de MP3). El audio no se
+     * vuelve a sintetizar: se reproduce tal cual. En modo referencia no se copia (los audiolibros pesan mucho).
+     */
+    fun importAudio(uris: List<Uri>, title: String, mode: StorageMode? = null): StoredBook {
+        require(uris.isNotEmpty())
+        val md = MessageDigest.getInstance("SHA-256")
+        uris.forEach { u ->
+            (context.contentResolver.openInputStream(u) ?: throw DocumentException(DocumentError.CORRUPT, "No se pudo abrir el audio")).use { input ->
+                val buf = ByteArray(256 * 1024)
+                while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) }
+            }
+        }
+        val id = md.digest().joinToString("") { "%02x".format(it) }
+        val dir = File(root, id)
+        if (File(dir, MANIFEST).isFile) return load(dir)
+
+        val staging = File(root, ".$id.tmp").apply { deleteRecursively(); mkdirs() }
+        val wantReference = mode != StorageMode.MANAGED_COPY
+        val reference = wantReference && uris.all { persist(it) }
+        val sources = uris.mapIndexed { i, u ->
+            if (reference) u.toString() else {
+                val ext = (displayName(u) ?: "a.mp3").substringAfterLast('.', "mp3").lowercase().takeIf { it in AUDIO_EXTENSIONS } ?: "mp3"
+                val f = File(staging, "audio-%03d.%s".format(i, ext))
+                context.contentResolver.openInputStream(u)!!.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                f.absolutePath.replace(staging.absolutePath, dir.absolutePath)
+            }
+        }
+        // Metadatos y portada del primer archivo; duración y capítulos de todos.
+        var bookTitle = title; var author: String? = null; var cover: ByteArray? = null; var year: Int? = null; var genre: String? = null
+        val chapters = mutableListOf<AudioChapterRef>()
+        var total = 0L
+        uris.forEachIndexed { i, u ->
+            val mmr = android.media.MediaMetadataRetriever()
+            try {
+                mmr.setDataSource(context, u)
+                val dur = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                val fileTitle = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE)
+                if (i == 0) {
+                    val album = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM)
+                    bookTitle = (if (uris.size > 1) album else album ?: fileTitle)?.takeIf { it.isNotBlank() } ?: title
+                    author = (mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_AUTHOR)
+                        ?: mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST)
+                        ?: mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST))?.takeIf { it.isNotBlank() }
+                    cover = mmr.embeddedPicture
+                    year = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_YEAR)?.take(4)?.toIntOrNull()
+                    genre = mmr.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_GENRE)?.takeIf { it.isNotBlank() }
+                }
+                val inner = runCatching {
+                    context.contentResolver.openFileDescriptor(u, "r")?.use { pfd ->
+                        java.io.FileInputStream(pfd.fileDescriptor).channel.use { Mp4Chapters.read(it) }
+                    }
+                }.getOrNull().orEmpty()
+                if (inner.size > 1) {
+                    inner.forEach { c -> chapters += AudioChapterRef(c.title, i, c.startMs) }
+                } else {
+                    val fallback = if (uris.size > 1) (fileTitle?.takeIf { it.isNotBlank() } ?: displayName(u)?.substringBeforeLast('.') ?: "Parte ${i + 1}") else bookTitle
+                    chapters += AudioChapterRef(fallback, i, 0)
+                }
+                total += dur
+            } catch (e: Exception) {
+                staging.deleteRecursively()
+                throw DocumentException(DocumentError.CORRUPT, "Audio dañado o no compatible: ${e.message}", e)
+            } finally {
+                mmr.release()
+            }
+        }
+        cover?.let { File(staging, COVER).writeBytes(it) }
+        DataOutputStream(File(staging, CHAPTERS).outputStream().buffered()).use { out ->
+            out.writeInt(chapters.size)
+            chapters.forEach { writeString(out, it.title); writeString(out, "") }
+        }
+        File(staging, AUDIO_CHAPTERS).writeText(chapters.joinToString("\n") { "${it.fileIndex}\t${it.startMs}" })
+        val format = if (uris.all { (displayName(it) ?: "").lowercase().endsWith(".mp3") }) DocumentFormat.MP3 else DocumentFormat.M4B
+        Properties().apply {
+            setProperty("id", id); setProperty("title", bookTitle)
+            setProperty("authors", author.orEmpty()); setProperty("format", format.name)
+            setProperty("chapters", chapters.size.toString()); setProperty("chars", "0")
+            setProperty("warnings", ""); setProperty("textVersion", "audio-1")
+            setProperty("originalName", displayName(uris.first()).orEmpty())
+            setProperty("storageMode", (if (reference) StorageMode.REFERENCE else StorageMode.MANAGED_COPY).name)
+            setProperty("sources", sources.joinToString("\u001F"))
+            setProperty("durationMs", total.toString())
+            year?.let { setProperty("year", it.toString()) }
+            genre?.let { setProperty("genre", it) }
+            File(staging, MANIFEST).outputStream().use { store(it, "KB-PLAYBOOK") }
+        }
+        if (!staging.renameTo(dir)) throw DocumentException(DocumentError.CORRUPT, "No se pudo guardar el audiolibro")
+        return load(dir)
+    }
+
+    /** Pide permiso persistente de lectura (selector de documentos o carpetas). Falla para URIs temporales de "Compartir". */
+    private fun persist(uri: Uri): Boolean = runCatching {
+        context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION); true
+    }.getOrDefault(false) || context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
+
+    /** ¿El original referenciado sigue disponible? */
+    fun isAvailable(source: String): Boolean = runCatching {
+        if (source.startsWith("/")) File(source).isFile
+        else context.contentResolver.openFileDescriptor(source.toUri(), "r")?.use { true } ?: false
+    }.getOrDefault(false)
 
     private fun load(dir: File): StoredBook {
         val p = Properties().apply { File(dir, MANIFEST).inputStream().use { load(it) } }
@@ -172,6 +300,12 @@ class BookStore(private val context: Context) {
             warnings = list("warnings"),
             textVersion = p.getProperty("textVersion"),
             originalName = p.getProperty("originalName").orEmpty(),
+            storageMode = runCatching { StorageMode.valueOf(p.getProperty("storageMode")) }.getOrDefault(StorageMode.MANAGED_COPY),
+            sources = list("sources"),
+            durationMs = p.getProperty("durationMs")?.toLongOrNull(),
+            audioChapters = File(dir, AUDIO_CHAPTERS).takeIf { it.isFile }?.readLines()?.mapIndexedNotNull { i, l ->
+                val parts = l.split('\t'); if (parts.size != 2) null else AudioChapterRef("", parts[0].toInt(), parts[1].toLong())
+            }.orEmpty(),
             isbn = p.getProperty("isbn"),
             publisher = p.getProperty("publisher"),
             year = p.getProperty("year")?.toIntOrNull(),
@@ -205,11 +339,14 @@ class BookStore(private val context: Context) {
         private const val MANIFEST = "book.properties"
         private const val CHAPTERS = "chapters.bin"
         private const val COVER = "cover.img"
+        private const val AUDIO_CHAPTERS = "audio_chapters.tsv"
+        val AUDIO_EXTENSIONS = setOf("mp3", "m4b", "m4a", "aac", "ogg", "opus", "flac")
 
         val IMPORT_MIME_TYPES = arrayOf(
             "application/epub+zip", "application/pdf", "text/plain", "text/html", "application/xhtml+xml",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "application/x-fictionbook+xml", "application/x-fictionbook", "application/octet-stream", "application/zip",
+            "audio/mpeg", "audio/mp4", "audio/x-m4b", "audio/x-m4a", "audio/aac",
         )
     }
 }

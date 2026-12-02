@@ -165,4 +165,16 @@
     <string name="cover_conf_high">high match</string>
     <string name="cover_conf_medium">likely match</string>
     <string name="cover_conf_low">doubtful match</string>
+    <string name="lib_import_folder">Import folder</string>
+    <string name="lib_mode_copy">Save a copy in the app</string>
+    <string name="lib_mode_reference">Keep files where they are</string>
+    <string name="lib_unavailable">Unavailable</string>
+    <string name="lib_missing_detail">The original file was moved or deleted. Processed chapters remain available; audiobooks need the file to be located again.</string>
+    <string name="lib_relink">Locate the file</string>
+    <string name="lib_relink_ok">File linked again.</string>
+    <string name="lib_relink_fail">That file does not match the book (different content).</string>
+    <plurals name="lib_missing">
+        <item quantity="one">%1$d book is not available at its original location.</item>
+        <item quantity="other">%1$d books are not available at their original location.</item>
+    </plurals>
 </resources>

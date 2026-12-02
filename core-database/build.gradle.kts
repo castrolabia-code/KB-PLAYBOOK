@@ -19,6 +19,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     lint { lintConfig = rootProject.file("lint.xml") }
+    // Los esquemas exportados se empaquetan en las pruebas para validar migraciones.
+    sourceSets { getByName("androidTest").assets.srcDir("$projectDir/schemas") }
 }
 
 kotlin {
@@ -38,4 +40,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.kotlin.test)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.room.testing)
 }

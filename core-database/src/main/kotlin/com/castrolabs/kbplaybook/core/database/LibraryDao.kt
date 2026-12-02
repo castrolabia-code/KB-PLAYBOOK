@@ -84,6 +84,21 @@ interface LibraryDao {
     )
     suspend fun updateProgress(id: String, chapter: Int, segment: Int, progress: Float, now: Long)
 
+    @Query(
+        """UPDATE books SET pos_chapter = :chapter, pos_segment = :fileIndex, pos_offset_ms = :offsetMs, progress = :progress,
+        last_played_at = :now, reading_state = CASE WHEN :progress >= 0.995 THEN 'FINISHED' ELSE 'LISTENING' END WHERE id = :id""",
+    )
+    suspend fun updateAudioProgress(id: String, chapter: Int, fileIndex: Int, offsetMs: Long, progress: Float, now: Long)
+
+    @Query("SELECT * FROM books WHERE storage_mode = 'REFERENCE'")
+    suspend fun referencedBooks(): List<BookEntity>
+
+    @Query("UPDATE books SET missing = :missing WHERE id = :id")
+    suspend fun setMissing(id: String, missing: Boolean)
+
+    @Query("UPDATE books SET source_uri = :uri, missing = 0 WHERE id = :id")
+    suspend fun relink(id: String, uri: String)
+
     // --- Secciones de Home ---
     @Query("SELECT * FROM books WHERE reading_state = 'LISTENING' ORDER BY last_played_at DESC LIMIT :limit")
     fun observeContinue(limit: Int): Flow<List<BookEntity>>

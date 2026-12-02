@@ -120,3 +120,23 @@ class LibraryScaleTest {
 }
 
 private suspend fun <T> KbDatabase.runInTransactionSuspend(block: suspend () -> T): T = withTransaction { block() }
+
+/** La migración automática 1 → 2 conserva los datos y agrega pos_offset_ms. */
+@RunWith(AndroidJUnit4::class)
+class MigrationTest {
+    @get:org.junit.Rule
+    val helper = androidx.room.testing.MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), KbDatabase::class.java)
+
+    @Test
+    fun migra1a2() {
+        helper.createDatabase("migr.db", 1).apply {
+            execSQL("INSERT INTO books (id, title, title_sort, authors, author_sort, chapter_count, total_chars, estimated_duration_ms, format, storage_mode, original_name, text_version, added_at, progress, pos_chapter, pos_segment, reading_state, favorite, rating, locked_fields, missing) VALUES ('a', 'Libro', 'libro', '', '', 1, 10, 1000, 'EPUB', 'MANAGED_COPY', 'x.epub', 'v', 1, 0.5, 0, 3, 'LISTENING', 1, 4, '', 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migr.db", 2, true)
+        db.query("SELECT title, pos_segment, pos_offset_ms, favorite FROM books WHERE id = 'a'").use { c ->
+            assertTrue(c.moveToFirst())
+            assertEquals("Libro", c.getString(0)); assertEquals(3, c.getInt(1)); assertEquals(0L, c.getLong(2)); assertEquals(1, c.getInt(3))
+        }
+    }
+}
