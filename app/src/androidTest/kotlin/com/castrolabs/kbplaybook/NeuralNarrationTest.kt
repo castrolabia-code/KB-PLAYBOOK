@@ -74,7 +74,7 @@ class NeuralNarrationTest {
     private fun plan() = NarrationPlanner().prepare(listOf(RawChapter("Prueba", TEXT))).flatMap { it.segments }
 
     @Test
-    fun a_midoRtfDeLaVozNeuronal() = runBlocking {
+    fun a_midoRtfDeLaVozNeuronal(): Unit = runBlocking {
         val engine = SherpaOnnxEngine(installer)
         assertTrue(engine.selectVoice(with(SherpaOnnxEngine) { voice.toDescriptor() }))
         val out = File(root, "rtf").apply { mkdirs() }
@@ -99,7 +99,7 @@ class NeuralNarrationTest {
     }
 
     @Test
-    fun c_midoRtfDeSupertonic() = runBlocking {
+    fun c_midoRtfDeSupertonic(): Unit = runBlocking {
         val stPack = VoiceCatalog.pack("supertonic-3-int8")!!
         installer.install(stPack)
         val lines = mutableListOf<String>()
@@ -122,7 +122,7 @@ class NeuralNarrationTest {
     }
 
     @Test
-    fun b_narraTextoCompletoYRetomaDondeQuedo() = runBlocking {
+    fun b_narraTextoCompletoYRetomaDondeQuedo(): Unit = runBlocking {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         val cache = AudioSegmentCache(File(root, "cache"), 200L * 1024 * 1024)
         val positions = PositionStore(ctx)

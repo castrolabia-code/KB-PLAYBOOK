@@ -30,7 +30,7 @@ class SmokeTest {
     }
 
     @Test
-    fun informaMotoresYVocesDelSistema() = runBlocking {
+    fun informaMotoresYVocesDelSistema(): Unit = runBlocking {
         val engine = AndroidSystemTtsEngine(targetContext)
         val init = engine.initialize()
         val report = buildString {
