@@ -38,6 +38,8 @@ REFS = {
     "alba": ("kyutai/tts-voices", "alba-mackenna/casual.wav", None),
 }
 SR = 24000
+# El codificador ONNX se exporta para esta longitud exacta (ver el flujo): la referencia siempre mide 10 s.
+REF_SECONDS = 10
 
 TEXT = (
     "Había una vez una biblioteca que podía leer en voz alta cada uno de sus libros. "
@@ -78,7 +80,10 @@ def load_ref(path: Path) -> np.ndarray:
 
         g = gcd(sr, SR)
         audio = resample_poly(audio, SR // g, sr // g).astype(np.float32)
-    return audio[: 10 * SR]  # sherpa-onnx usa como máximo 10 s de referencia
+    n = REF_SECONDS * SR
+    if len(audio) < n:  # solo para las voces de prueba más cortas: se repite el audio hasta 10 s
+        audio = np.tile(audio, -(-n // len(audio)))
+    return audio[:n].astype(np.float32)
 
 
 def prepare(work: Path):
@@ -241,6 +246,9 @@ def parity(work: Path):
             ref = F.linear(model.mimi.encode_to_latent(x).to(torch.float32), model.flow_lm.speaker_proj_weight)
             ref = torch.cat([model.flow_lm.bos_before_voice, ref], dim=1).numpy()
         got = sess.run(None, {"audio": x.numpy()})[0]
+        if ref.shape != got.shape:
+            report[f"codificador_{name}"] = {"forma_ref": list(ref.shape), "forma_onnx": list(got.shape), "dif_rel_max": None}
+            continue
         rel = float(np.abs(ref - got).max() / (np.abs(ref).max() + 1e-9))
         report[f"codificador_{name}"] = {"forma_ref": list(ref.shape), "forma_onnx": list(got.shape), "dif_rel_max": rel}
 
@@ -256,7 +264,7 @@ def parity(work: Path):
     print(json.dumps(report, ensure_ascii=False, indent=1))
     ok = report["condicionador_dif_max"] < 1e-4 and all(
         report[f"codificador_{n}"]["forma_ref"] == report[f"codificador_{n}"]["forma_onnx"]
-        and report[f"codificador_{n}"]["dif_rel_max"] < 1e-2 for n in REFS)
+        and report[f"codificador_{n}"]["dif_rel_max"] is not None and report[f"codificador_{n}"]["dif_rel_max"] < 1e-2 for n in REFS)
     if not ok:
         sys.exit("El ONNX no coincide con el modelo oficial")
     print("OK: el ONNX coincide con el modelo oficial")

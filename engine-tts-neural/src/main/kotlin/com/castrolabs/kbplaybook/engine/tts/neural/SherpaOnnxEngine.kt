@@ -160,7 +160,8 @@ class SherpaOnnxEngine(
     }
 
     /** Clave de versión del modelo para la caché de audio. */
-    fun modelVersionFor(v: NeuralVoice): String = VoiceCatalog.pack(v.packId)?.modelVersion ?: "desconocido"
+    fun modelVersionFor(v: NeuralVoice): String =
+        (VoiceCatalog.pack(v.packId)?.modelVersion ?: "desconocido") + (v.referenceFingerprint?.let { "+ref:$it" } ?: "")
 
     private fun ensureLoaded(v: NeuralVoice): OfflineTts {
         if (loadedPackId == v.packId && tts != null) return tts!!

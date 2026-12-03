@@ -60,6 +60,10 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$W/onnx"
+          # El codificador de voz se traza con una longitud fija (la traza congela la longitud: con 1 s, el
+          # modelo oficial devuelve siempre 13 cuadros). Se fija en 10 s y la app guarda exactamente 10 s.
+          sed -i 's/dummy_audio = torch.randn(1, 1, 24000)/dummy_audio = torch.randn(1, 1, 240000)/' scripts/export_mimi_and_conditioner.py
+          grep -q "torch.randn(1, 1, 240000)" scripts/export_mimi_and_conditioner.py || { echo "::error::No se pudo fijar la longitud del codificador"; exit 1; }
           X="$GITHUB_WORKSPACE/scripts/myvoice_export.py"
           PYTHONPATH=. python "$X" run_old scripts/export_mimi_and_conditioner.py --output_dir "$W/onnx" --weights_path "$W/es_nobos.safetensors" 2>&1 | tee "$W/export1.log"
           PYTHONPATH=. python "$X" run_old scripts/export_flow_lm.py --output_dir "$W/onnx" --weights_path "$W/es_nobos.safetensors" 2>&1 | tee "$W/export2.log"

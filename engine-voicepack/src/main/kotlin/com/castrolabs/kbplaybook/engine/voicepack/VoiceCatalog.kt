@@ -52,7 +52,7 @@ data class VoicePack(
     val approxRamMb: Int,
 )
 
-enum class VoiceGender { FEMALE, MALE }
+enum class VoiceGender { FEMALE, MALE, UNSPECIFIED }
 
 /** Voz seleccionable por el usuario: paquete + hablante. */
 data class NeuralVoice(
@@ -67,6 +67,8 @@ data class NeuralVoice(
     val modelLang: String? = null,
     /** Solo Pocket: WAV de referencia (la grabación del usuario, guardada en el teléfono). */
     val referenceAudio: String? = null,
+    /** Huella de la grabación: entra en la clave de caché para no reutilizar audio de una grabación anterior. */
+    val referenceFingerprint: String? = null,
 )
 
 /** Catálogo integrado. Solo contiene paquetes reales, con URL, hash y licencia verificados. */
@@ -222,6 +224,12 @@ object VoiceCatalog {
     /** Voz recomendada por defecto (elegida por el propietario por su naturalidad). */
     const val DEFAULT_VOICE_ID = "daniela"
 
+    /**
+     * Voces creadas en el teléfono (KB My Voice). La app registra el proveedor al iniciar; no forman parte
+     * de [voices] porque dependen de una grabación local.
+     */
+    @Volatile var localVoices: () -> List<NeuralVoice> = { emptyList() }
+
     fun pack(id: String): VoicePack? = packs.firstOrNull { it.id == id }
-    fun voice(id: String): NeuralVoice? = voices.firstOrNull { it.id == id }
+    fun voice(id: String): NeuralVoice? = voices.firstOrNull { it.id == id } ?: localVoices().firstOrNull { it.id == id }
 }
