@@ -1,5 +1,14 @@
 # Changelog — KB-PLAYBOOK
 
+## [0.6.0-fase5] — 2026-12-03
+
+### Agregado
+- **Narración con la pantalla apagada** mediante un servicio multimedia (Media3), con **notificación** y **controles en la pantalla bloqueada** (título, capítulo, autor y portada).
+- **Auriculares, Bluetooth y controles del auto**: Play/Pausa, siguiente/anterior capítulo y saltos configurables; Play sin nada cargado retoma el último libro.
+- **Interrupciones**: pausa en llamadas y avisos del GPS con reanudación automática; pausa al desconectar auriculares o Bluetooth.
+- Prueba instrumentada con un controlador externo (como el de un auricular o el de la notificación).
+
+
 ## [0.5.0-fase4] — 2026-12-03
 
 ### Agregado

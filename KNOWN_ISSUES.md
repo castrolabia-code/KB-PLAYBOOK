@@ -23,5 +23,7 @@
 | KI-019 | El recorte de portadas es automático (centro, 2:3); no hay recorte manual | Algunas imágenes propias pueden recortarse de más | Editor de recorte (fase 4) |
 | KI-020 | Sin vista de "estanterías virtuales" en la Biblioteca (sí cuadrícula, lista y 3 tamaños) | Falta una vista de la especificación | Fase 9 (pulido) |
 | KI-021 | Los iconos de navegación y controles son glifos tipográficos (⌂ ▦ ◉ ⚙ ⏮ ⏭), no un set de iconos vectoriales propio | Estética menos refinada que el resto | Set de iconos vectoriales originales (fase 9) |
-| KI-022 | La reproducción todavía depende de la app en primer plano: sin notificación ni controles de pantalla bloqueada | Se corta si Android cierra la app | Fase 5 (MediaSessionService) |
+| KI-022 | Android Auto todavía no muestra una biblioteca navegable; los controles básicos sí funcionan a través de la sesión | Sin navegar libros desde la pantalla del auto | Fase 6 (MediaLibraryService) |
 | KI-023 | En la voz sintetizada, tiempos y duración son estimados (~15 caracteres por segundo) y se marcan con "≈" | El tiempo restante puede no ser exacto | Medir la duración real del audio en caché (fase 9) |
+| KI-024 | Las pruebas de llamadas, auriculares desconectados, Bluetooth real y GPS no se pueden automatizar en el emulador de CI | Comportamiento verificado solo por configuración de ExoPlayer | Prueba física del propietario (ver TEST_REPORT) |
+| KI-025 | Al quitar la app de recientes sin estar reproduciendo, el servicio se detiene; reproduciendo, continúa con su notificación | Comportamiento estándar de Android | — |

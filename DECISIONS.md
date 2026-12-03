@@ -203,3 +203,17 @@ pesos, unos 2,4 MB.
 
 El laboratorio de la fase 1 se reemplaza por **Voice Lab** (gestión y vista previa de voces) y por el
 reproductor definitivo. Las métricas de RTF siguen medidas en las pruebas instrumentadas de CI.
+
+## D-022 · Reproducción en segundo plano (2026-12-03)
+
+- **Un único ExoPlayer** compartido por la voz sintetizada y los audiolibros, envuelto en una sesión de
+  Media3 dentro de `PlaybackService` (`MediaSessionService`, tipo `mediaPlayback`).
+- **Controles del sistema traducidos a acciones de audiolibro** (`AudiobookPlayer`, un `ForwardingPlayer`):
+  siguiente/anterior → capítulo; avanzar/retroceder → saltos de Ajustes; Play sin sesión → retoma el
+  último libro en "Escuchando" (p. ej. tras reiniciar el teléfono, desde un auricular).
+- **Interrupciones:** foco de audio con contenido de tipo voz. ExoPlayer pausa (en lugar de bajar el
+  volumen) en llamadas y avisos del GPS, y reanuda al recuperar el foco. Pausa al desconectar auriculares.
+- El servicio se exporta, como cualquier reproductor multimedia (notificación, Bluetooth, auto); la
+  sesión decide qué controladores acepta.
+- Pendiente (fase 6): `MediaLibraryService` con biblioteca navegable para Android Auto y retoma de
+  reproducción del sistema (`onPlaybackResumption`).

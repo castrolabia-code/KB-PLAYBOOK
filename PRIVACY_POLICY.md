@@ -3,7 +3,7 @@
 > Borrador que describe el comportamiento **real** de la versión actual. Se actualiza con cada función
 > nueva y se revisa antes de publicar en Google Play.
 
-**Responsable:** Castro Labs. **Versión de la app:** 0.4.0-fase3.
+**Responsable:** Castro Labs. **Versión de la app:** 0.6.0-fase5.
 
 ## Qué datos trata la app hoy
 - **Audio generado**: se guarda en una caché local de la app (borrable desde el laboratorio) y no sale del dispositivo.
@@ -26,6 +26,11 @@
 
 ## Modo "Mantener archivos en su lugar"
 La app guarda un permiso de lectura para acceder al archivo donde está. No lo modifica, no lo mueve y no lo borra.
+
+## Reproducción en segundo plano
+Mientras escuchás, la app muestra una notificación con el título, el capítulo y la portada del libro, y
+los publica para la pantalla bloqueada y los dispositivos Bluetooth o del auto que conectes. No se
+envían a ningún servidor.
 
 ## Copias de seguridad
 La copia automática de Android está desactivada. Los respaldos futuros serán manuales y guardados donde vos elijas.

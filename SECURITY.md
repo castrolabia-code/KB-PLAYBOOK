@@ -7,7 +7,7 @@ Abrir un *security advisory* privado en GitHub (Security → Report a vulnerabil
 
 | Control | Estado | Detalle |
 |---|---|---|
-| Permisos mínimos | **Implementado** | Único permiso: `INTERNET`, para descargar paquetes de voz cuando el usuario lo pide; la narración funciona sin conexión. Cada permiso futuro (notificaciones, servicio en primer plano de tipo `mediaPlayback`, micrófono para KB My Voice) se justifica aquí antes de agregarlo. |
+| Permisos mínimos | **Implementado** | `INTERNET` (descargar voces y, con consentimiento, portadas); `FOREGROUND_SERVICE` y `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (seguir narrando con la pantalla apagada, con notificación visible); `WAKE_LOCK` (que la CPU no se duerma mientras se reproduce). Sin micrófono, contactos, ubicación ni almacenamiento amplio. Cada permiso futuro (notificaciones, servicio en primer plano de tipo `mediaPlayback`, micrófono para KB My Voice) se justifica aquí antes de agregarlo. |
 | Visibilidad de paquetes | **Implementado** | Solo se consulta la acción `TTS_SERVICE` (`<queries>`), sin `QUERY_ALL_PACKAGES`. |
 | Backup automático | **Desactivado** | `allowBackup=false`, `fullBackupContent` y `dataExtractionRules` excluyen todo (D-005). |
 | Claves y secretos | **Implementado** | `.gitignore` excluye `*.jks`, `*.keystore` y `keystore.properties`; la firma usará secretos de GitHub Actions. |
@@ -28,3 +28,4 @@ Abrir un *security advisory* privado en GitHub (Security → Report a vulnerabil
 | Originales del usuario | **Implementado y probado** | Se importa una copia; quitar un libro nunca toca el original (`BookImportTest`). |
 | Archivos referenciados | **Implementado** | Permisos persistentes solo de lectura; revinculación solo con SHA-256 idéntico. |
 | Base de datos | **Implementado y probado** | Consultas con parámetros enlazados; búsqueda FTS con términos saneados (`consultaFtsEsSegura`); borrado en cascada. |
+| Servicio multimedia exportado | **Implementado** | Necesario para la notificación, Bluetooth y el auto; la sesión de Media3 valida a cada controlador. No expone archivos ni datos: solo controles de reproducción y metadatos del libro actual. |
