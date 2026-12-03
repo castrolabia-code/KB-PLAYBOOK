@@ -36,6 +36,10 @@
   está leyendo resaltado y centrado; sigue la lectura solo, tocar un párrafo salta ahí y «Volver a la lectura» retoma el
   seguimiento si se desplazó a mano.
 
+- Biblioteca: **mantener apretada una portada** abre un menú con «Agregar a una colección» (o crear una nueva),
+  «Corregir título», «Borrar» y «Seleccionar varios». Botón **«📚 Todos mis libros (N)»** que quita búsqueda, filtros y
+  colección y deja el cursor en el buscador; el buscador tiene ✕ para limpiar.
+
 ### Corregido
 - Los controles externos (notificación, Android Auto, auriculares) no veían que la app estaba reproduciendo:
   el envoltorio de oyentes perdía métodos por la delegación de Kotlin (KI-040).

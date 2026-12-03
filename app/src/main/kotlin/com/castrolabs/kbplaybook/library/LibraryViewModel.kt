@@ -291,6 +291,21 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun bulkTag(tag: String) = bulk { repo.tag(it, tag) }
     fun bulkGenre(genre: String) = bulk { repo.setGenre(it, genre.trim().ifEmpty { null }) }
     fun bulkAddToCollection(collectionId: Long) = bulk { repo.addToCollection(collectionId, it) }
+
+    // --- Acciones sobre un solo libro (menú al mantener apretada la portada) ---
+    fun addBookToCollection(collectionId: Long, id: String) { viewModelScope.launch { repo.addToCollection(collectionId, listOf(id)) } }
+    fun createCollectionWithBook(name: String, id: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch { val c = repo.createCollection(name); if (c > 0) repo.addToCollection(c, listOf(id)) }
+    }
+    fun renameBook(id: String, title: String) {
+        val t = title.trim()
+        if (t.isEmpty()) return
+        viewModelScope.launch { repo.book(id)?.let { repo.updateMetadata(it.copy(title = t), "title") } }
+    }
+
+    /** «Todos mis libros»: quita búsqueda, filtros y colección para ver absolutamente todo lo cargado. */
+    fun showAll() = change { it.copy(search = "", quick = QuickFilter.ALL, language = null, collectionId = null) }
     val playlists = graph.playlists.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun bulkAddToPlaylist(id: Long) = bulk { graph.playlists.append(id, it) }
     fun createPlaylistWithSelection(name: String) = bulk { graph.playlists.createManual(name, it) }

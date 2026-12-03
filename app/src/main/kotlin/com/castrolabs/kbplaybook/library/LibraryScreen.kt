@@ -31,6 +31,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -89,6 +94,9 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.import(it) }
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(vm::importFolder) }
     var dialog by remember { mutableStateOf<LibraryDialog?>(null) }
+    val searchFocus = remember { FocusRequester() }
+    var focusSearch by remember { mutableStateOf(false) }
+    LaunchedEffect(focusSearch) { if (focusSearch) { runCatching { searchFocus.requestFocus() }; focusSearch = false } }
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
         if (ui.selecting) {
@@ -100,12 +108,22 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
         importing?.let { ImportBanner(it, vm) }
         if (ui.coverConsentPending && (stats?.total ?: 0) > 0) CoverConsentCard(vm)
         ui.coverBatch?.let { CoverBatchBanner(it, vm) }
+        if (!ui.selecting) {
+            val filtered = ui.search.isNotBlank() || ui.quick != QuickFilter.ALL || ui.language != null || ui.collectionId != null
+            FilledTonalButton(
+                onClick = { vm.showAll(); focusSearch = true },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("all_books"),
+            ) {
+                Text(stringResource(R.string.lib_all_books, stats?.total ?: 0) + if (filtered) " · " + stringResource(R.string.lib_all_books_clear) else "")
+            }
+        }
         OutlinedTextField(
             value = ui.search,
             onValueChange = vm::setSearch,
             placeholder = { Text(stringResource(R.string.lib_search_hint)) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            trailingIcon = { if (ui.search.isNotEmpty()) TextButton(onClick = { vm.setSearch("") }) { Text("✕") } },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(searchFocus).testTag("library_search"),
             shape = RoundedCornerShape(24.dp),
         )
         ChipsRow {
@@ -137,9 +155,9 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
         if (books.itemCount == 0 && (stats?.total ?: 0) == 0) {
             EmptyLibrary(onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
         } else if (ui.view == LibraryView.LIST) {
-            BookList(books, ui, vm)
+            BookList(books, ui, vm) { dialog = it }
         } else {
-            BookGrid(books, ui, vm, coversOnly = ui.view == LibraryView.COVERS)
+            BookGrid(books, ui, vm, coversOnly = ui.view == LibraryView.COVERS) { dialog = it }
         }
     }
 
@@ -158,6 +176,9 @@ sealed interface LibraryDialog {
     data object Tag : LibraryDialog
     data object Genre : LibraryDialog
     data object ConfirmRemove : LibraryDialog
+    data class BookToCollection(val id: String) : LibraryDialog
+    data class RenameBook(val id: String, val title: String) : LibraryDialog
+    data class RemoveBook(val id: String, val title: String) : LibraryDialog
 }
 
 @Composable
@@ -330,7 +351,7 @@ private fun EmptyLibrary(onImport: () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel, coversOnly: Boolean) {
+private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel, coversOnly: Boolean, onDialog: (LibraryDialog) -> Unit) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(ui.coverSize.dp.dp),
         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp).testTag("library_books"),
@@ -340,12 +361,14 @@ private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: Libr
         items(books.itemCount, key = { i -> books.peek(i)?.id ?: i }) { i ->
             val book = books[i] ?: return@items
             val selected = book.id in ui.selection
+            var menu by remember { mutableStateOf(false) }
             Column(
                 Modifier.combinedClickable(
                     onClick = { if (ui.selecting) vm.toggleSelect(book.id) else vm.openDetail(book.id) },
-                    onLongClick = { vm.toggleSelect(book.id) },
+                    onLongClick = { if (ui.selecting) vm.toggleSelect(book.id) else menu = true },
                 ),
             ) {
+                BookMenu(book, menu, { menu = false }, vm, onDialog)
                 BookCover(book, Modifier.fillMaxWidth().aspectRatio(2f / 3f).semantics { contentDescription = book.title }, selected)
                 if (!coversOnly) {
                     Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
@@ -359,17 +382,19 @@ private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: Libr
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookList(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel) {
+private fun BookList(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel, onDialog: (LibraryDialog) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().testTag("library_books"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items(books.itemCount, key = { i -> books.peek(i)?.id ?: i }) { i ->
             val book = books[i] ?: return@items
             val selected = book.id in ui.selection
+            var menu by remember { mutableStateOf(false) }
+            BookMenu(book, menu, { menu = false }, vm, onDialog)
             Row(
                 Modifier
                     .fillMaxWidth()
                     .combinedClickable(
                         onClick = { if (ui.selecting) vm.toggleSelect(book.id) else vm.openDetail(book.id) },
-                        onLongClick = { vm.toggleSelect(book.id) },
+                        onLongClick = { if (ui.selecting) vm.toggleSelect(book.id) else menu = true },
                     )
                     .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -387,6 +412,18 @@ private fun BookList(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: Libr
                 }
             }
         }
+    }
+}
+
+/** Menú al mantener apretada una portada: colección, corregir título, borrar o seleccionar varios. */
+@Composable
+private fun BookMenu(book: BookEntity, expanded: Boolean, dismiss: () -> Unit, vm: LibraryViewModel, onDialog: (LibraryDialog) -> Unit) {
+    DropdownMenu(expanded = expanded, onDismissRequest = dismiss, modifier = Modifier.testTag("book_menu")) {
+        Text(book.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).widthIn(max = 260.dp))
+        DropdownMenuItem(text = { Text(stringResource(R.string.lib_add_to_collection)) }, onClick = { dismiss(); onDialog(LibraryDialog.BookToCollection(book.id)) }, modifier = Modifier.testTag("menu_collection"))
+        DropdownMenuItem(text = { Text(stringResource(R.string.lib_book_rename)) }, onClick = { dismiss(); onDialog(LibraryDialog.RenameBook(book.id, book.title)) }, modifier = Modifier.testTag("menu_rename"))
+        DropdownMenuItem(text = { Text(stringResource(R.string.books_delete), color = MaterialTheme.colorScheme.error) }, onClick = { dismiss(); onDialog(LibraryDialog.RemoveBook(book.id, book.title)) }, modifier = Modifier.testTag("menu_delete"))
+        DropdownMenuItem(text = { Text(stringResource(R.string.lib_select_more)) }, onClick = { dismiss(); vm.toggleSelect(book.id) })
     }
 }
 
@@ -529,6 +566,30 @@ private fun LibraryDialogs(d: LibraryDialog, vm: LibraryViewModel, collections: 
                     }
                 },
                 confirmButton = { TextButton(onClick = { naming = true }) { Text(stringResource(R.string.list_new)) } },
+            )
+        }
+        is LibraryDialog.RenameBook -> TextInputDialog(stringResource(R.string.lib_book_rename), d.title, dismiss) { vm.renameBook(d.id, it) }
+        is LibraryDialog.RemoveBook -> AlertDialog(
+            onDismissRequest = dismiss,
+            title = { Text(stringResource(R.string.books_delete)) },
+            text = { Text(d.title + "\n\n" + stringResource(R.string.books_delete_note)) },
+            confirmButton = { TextButton(onClick = { vm.removeOne(d.id); dismiss() }, modifier = Modifier.testTag("confirm_delete")) { Text(stringResource(R.string.books_delete)) } },
+            dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.lib_cancel)) } },
+        )
+        is LibraryDialog.BookToCollection -> {
+            var naming by remember { mutableStateOf(false) }
+            if (naming) TextInputDialog(stringResource(R.string.lib_new_collection), "", dismiss) { vm.createCollectionWithBook(it, d.id) }
+            else AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text(stringResource(R.string.lib_add_to_collection)) },
+                text = {
+                    Column {
+                        if (collections.isEmpty()) Text(stringResource(R.string.lib_no_collections), style = MaterialTheme.typography.bodyMedium)
+                        collections.forEach { (id, name) -> TextButton(onClick = { vm.addBookToCollection(id, d.id); dismiss() }) { Text(name) } }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { naming = true }) { Text(stringResource(R.string.lib_new_collection)) } },
+                dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.lib_cancel)) } },
             )
         }
         LibraryDialog.SaveSmartList -> TextInputDialog(stringResource(R.string.list_save_smart), "", dismiss) { vm.saveSmartList(it) }

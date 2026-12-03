@@ -12,6 +12,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -91,10 +94,26 @@ class LibraryManageTest {
         compose.waitUntil(10_000) { runBlocking { graph.library.book(ids[0]) == null && graph.library.book(ids[2]) == null } }
         assertEquals("Alfa sigue en la biblioteca", "Alfa sintético de prueba", runBlocking { graph.library.book(ids[1]) }?.title)
 
+        // Mantener apretada la portada: menú con colección, corregir título y borrar.
+        compose.onNodeWithTag("library_books").performScrollToNode(hasText("Alfa sintético de prueba"))
+        compose.onAllNodesWithText("Alfa sintético de prueba").onFirst().performTouchInput { longClick() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("menu_rename").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("menu_collection").assertExists()
+        compose.onNodeWithTag("menu_delete").assertExists()
+        Evidence.screenshot("lib_menu_portada")
+        compose.onNodeWithTag("menu_rename").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Alfa sintético de prueba")).performTextReplacement("Alfa sintético corregido")
+        compose.onAllNodesWithText(text("Entendido", "OK")).onFirst().performClick()
+        compose.waitUntil(10_000) { runBlocking { graph.library.book(ids[1]) }?.title == "Alfa sintético corregido" }
+
+        // «Todos mis libros» quita filtros y deja buscar.
+        compose.onNodeWithTag("all_books").performClick()
+        compose.onNodeWithTag("library_search").performTextInput("corregido")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Alfa sintético corregido").fetchSemanticsNodes().isNotEmpty() }
+
         // Borrar uno solo desde su ficha.
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("delete_selected").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithTag("library_books").performScrollToNode(hasText("Alfa sintético de prueba"))
-        compose.onAllNodesWithText("Alfa sintético de prueba").onFirst().performClick()
+        compose.onAllNodesWithText("Alfa sintético corregido").onFirst().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("book_detail").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("book_detail").performScrollToNode(hasTestTag("delete_book"))
         compose.onNodeWithTag("delete_book").performClick()

@@ -446,4 +446,9 @@
     <string name="player_show_cover">Cover</string>
     <string name="player_show_text">Text</string>
     <string name="player_back_to_reading">Back to reading</string>
+    <string name="lib_book_rename">Fix title</string>
+    <string name="lib_select_more">Select several</string>
+    <string name="lib_no_collections">You have no collections yet: create a new one.</string>
+    <string name="lib_all_books">📚 All my books (%1$d)</string>
+    <string name="lib_all_books_clear">clear filters</string>
 </resources>

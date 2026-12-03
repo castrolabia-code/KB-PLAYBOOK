@@ -457,4 +457,9 @@
     <string name="player_show_cover">Portada</string>
     <string name="player_show_text">Texto</string>
     <string name="player_back_to_reading">Volver a la lectura</string>
+    <string name="lib_book_rename">Corregir título</string>
+    <string name="lib_select_more">Seleccionar varios</string>
+    <string name="lib_no_collections">Todavía no tenés colecciones: creá una nueva.</string>
+    <string name="lib_all_books">📚 Todos mis libros (%1$d)</string>
+    <string name="lib_all_books_clear">quitar filtros</string>
 </resources>

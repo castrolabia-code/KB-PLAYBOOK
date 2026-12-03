@@ -357,3 +357,21 @@ Decisión:
   `TextPosition`, Smart Resume ni la caché; la voz de diálogos entra en la clave de caché.
 - Desactivada por defecto ("Misma voz").
 
+
+## D-032 · Voz argentina masculina (2026-12-03) — **PENDIENTE DEL PROPIETARIO**
+
+Pedido: una voz de hombre con acento argentino, de la calidad de Daniela.
+
+Verificado: no existe una voz masculina es-AR publicada para Piper ni en los modelos exportados por sherpa-onnx
+(`.github/workflows/export-piper.yaml` de k2-fsa/sherpa-onnx solo lista `es_AR-daniela-high`). Supertonic y Kokoro
+tienen voces masculinas en español, pero con acento neutro, no rioplatense. No se agrega ninguna voz sin licencia
+verificada (MODEL_LICENSES).
+
+Opciones (decide el propietario):
+1. **Mi voz con una grabación autorizada:** el propietario (u otro hombre argentino que lo autorice) graba 10–20 s en
+   Voice Lab → Mi voz. Ya funciona con el modelo instalado desde archivo (D-030). Inmediato, sin entrenamiento.
+2. **Entrenar una voz Piper como Daniela** con los hablantes masculinos del corpus argentino OpenSLR 61
+   (CC BY-SA 4.0, el mismo de Daniela; uso comercial restringido igual que Daniela). Requiere varias horas de GPU
+   (los runners gratuitos de GitHub no tienen GPU) y no debe hacerse sin autorización del propietario.
+3. **Mi voz con una muestra de un hablante masculino de OpenSLR 61:** técnicamente posible, pero es clonar a un
+   tercero; los voluntarios grabaron para síntesis de voz bajo CC BY-SA 4.0, aun así requiere decisión explícita.

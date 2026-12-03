@@ -16,6 +16,9 @@ se indican como tales y **no** se dan por aprobadas.
   de pantalla en la lista perezosa) y API 29 `capituloVisibleTextoEnVivoYBarraDelLibro` leyó `currentChapter` antes
   del refresco de 1 s (en el reintento: capítulo 1, segmento 5/6). Corregido: la prueba filtra por búsqueda y se
   desplaza hasta cada libro; el capítulo se deduce del fragmento actual. El resto de las 28 pruebas, en verde.
+- Menú al mantener apretada la portada y «Todos mis libros»: local `testDebugUnitTest lintDebug
+  compileDebugAndroidTestKotlin` → código 0; `LibraryManageTest` ampliada (menú, corregir título, todos los libros +
+  búsqueda); resultado de emulador en CI pendiente.
 
 ## Fase 8 — KB My Voice (2026-12-03)
 

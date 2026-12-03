@@ -48,7 +48,8 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 ## Decisiones pendientes del propietario
 1. **Antes de publicar:** licencia del proyecto (D-001) y voces del catálogo comercial (D-008/D-012).
 2. **Exportación:** quedarse con M4A o agregar MP3 con LAME (LGPL) — D-024.
-3. **My Voice:** dónde publicar el paquete del modelo (el repositorio es público) y si los términos de acceso de
+3. **Voz argentina masculina** (D-032): Mi voz con grabación autorizada, entrenar una voz Piper con OpenSLR 61, u otra opción.
+4. **My Voice:** dónde publicar el paquete del modelo (el repositorio es público) y si los términos de acceso de
    Kyutai permiten redistribuirlo — D-030. Opcional: modelo grande (24 capas) en lugar del estándar.
 
 ## Próxima acción
