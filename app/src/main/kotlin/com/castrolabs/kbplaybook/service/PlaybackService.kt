@@ -172,10 +172,7 @@ class AudiobookPlayer(private val playback: PlaybackManager) : ForwardingPlayer(
     private val wrappers = java.util.IdentityHashMap<Player.Listener, Player.Listener>()
 
     override fun addListener(listener: Player.Listener) {
-        val w = object : Player.Listener by listener {
-            override fun onAvailableCommandsChanged(availableCommands: Player.Commands) =
-                listener.onAvailableCommandsChanged(this@AudiobookPlayer.availableCommands)
-        }
+        val w = CommandsListener(listener) { availableCommands }
         synchronized(wrappers) { wrappers[listener] = w }
         super.addListener(w)
     }
