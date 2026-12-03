@@ -31,6 +31,14 @@ el propio paquete, descargado el 2026-12-02.
 | Miro · España (`miro`) | `vits-piper-es_ES-miro-high` | 67,2 MB | `15c7593c…2db` | **CC BY-NC-SA 4.0** (README del paquete) | OpenVoiceOS pt-PT miro, datos sintéticos | **Restringido** (no comercial) |
 | Dora, Alex, Santa · Español (`kokoro-*`) | `kokoro-int8-multi-lang-v1_0` | 132,4 MB | `72c34723…0653` | Apache-2.0 (LICENSE del paquete; ficha de hexgrad/Kokoro-82M) | Kokoro-82M (pesos Apache-2.0) | **Permitido** |
 
+### KB My Voice (clonación; publicación pendiente, D-030)
+
+| Paquete | Origen | Licencia | Uso comercial |
+|---|---|---|---|
+| `kb-myvoice-es` (Pocket TTS español, int8) | Pesos `kyutai/pocket-tts` `languages/spanish/model.safetensors` (rev. `3e82814a`) y tokenizador `kyutai/pocket-tts-without-voice-cloning` (rev. `4e1e0a3e`), convertidos en CI | **CC-BY-4.0** (ficha del modelo; corrección en el CHANGELOG de sherpa-onnx #4250). Atribución a Kyutai en el README del paquete y en la app | **Permitido con atribución**; Kyutai pide no clonar voces sin consentimiento (la app exige consentimiento explícito). Los términos de acceso de Hugging Face los revisa el propietario antes de publicar |
+
+El paquete no contiene voces: la referencia la graba cada usuario en su teléfono.
+
 Evaluado y no incluido: `vits-piper-es_ES-sharvard-medium` (CC BY 3.0, derivada de lessac) y
 `vits-piper-es_ES-carlfm-x_low` (calidad baja).
 

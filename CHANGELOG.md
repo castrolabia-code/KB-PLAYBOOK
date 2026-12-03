@@ -5,8 +5,22 @@
 ### Agregado
 - **KB Smart Recap**: resumen local de lo escuchado (o del capítulo), con frases textuales del libro, sin spoilers por defecto; se puede escuchar y luego seguir. Aviso al retomar un libro tras varios días.
 
+- **KB My Voice** (en Voice Lab, modo neuronal): consentimiento explícito, grabación de 10–20 s a 24 kHz, revisión
+  de calidad (voz útil, volumen, saturación, ruido de fondo) con consejos, perfil guardado solo en el teléfono, prueba
+  de escucha, "Usar mi voz" y borrado total (grabación, perfil y audio generado). Escuchar y usar quedan disponibles
+  cuando se publique el modelo (D-030).
+- Motor: familia Pocket TTS en `SherpaOnnxEngine` (referencia de voz, 5 pasos, temperatura 0,7) y preparación del texto
+  equivalente a la de Kyutai para español (`PocketText`).
+- CI `myvoice-export`: conversión reproducible del modelo español de Kyutai a ONNX int8, comparación con el código
+  oficial, prueba con sherpa-onnx y paquete `.tar.bz2` determinista.
+
+### Corregido
+- Los controles externos (notificación, Android Auto, auriculares) no veían que la app estaba reproduciendo:
+  el envoltorio de oyentes perdía métodos por la delegación de Kotlin (KI-040).
+- El diálogo de borrado de Mi voz mostraba "Pausar" en lugar de "Cancelar".
+
 ### Decisiones
-- D-029 (resumen extractivo) y D-030 (My Voice: viabilidad, pendiente del propietario).
+- D-029 (resumen extractivo) y D-030 (My Voice: modelo estándar elegido y convertido; publicación pendiente del propietario).
 
 
 ## [0.8.0-fase7] — 2026-12-03 (en verificación)

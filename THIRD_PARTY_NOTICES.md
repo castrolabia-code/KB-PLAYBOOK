@@ -38,6 +38,18 @@ Herramientas de compilación (no se distribuyen): Gradle 8.14.3, Android Gradle 
 Servicios en línea opcionales (no se distribuyen con la app): Open Library (datos CC0) y Google Books
 (solo en búsqueda manual, con atribución). Ver D-016.
 
+## Herramientas de desarrollo (no van en el APK)
+
+Usadas solo en CI (`myvoice-export.yml`) para convertir el modelo de KB My Voice, con versiones fijas:
+
+| Herramienta | Versión | Licencia |
+|---|---|---|
+| csukuangfj/pocket-tts-onnx-export | commit `f075c00` | MIT |
+| kyutai-labs/pocket-tts (código de referencia) | commit `d64f7e0` | MIT (código); pesos CC-BY-4.0 (ver MODEL_LICENSES) |
+| PyTorch (CPU) | 2.8.0 | BSD-3-Clause |
+| onnx / onnxruntime / onnxscript | 1.19.1 / 1.24.4 / 0.7.2 | Apache-2.0 / MIT / MIT |
+| sherpa-onnx (Python) | 1.13.6 | Apache-2.0 |
+
 ## Candidatas evaluadas, no incluidas
 
 | Componente | Licencia | Motivo |

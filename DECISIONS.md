@@ -291,7 +291,7 @@ Cada frase lleva al punto del libro. Al retomar un libro después de 3 días o m
 resumen. "Escuchar resumen y seguir" lo narra con la voz del libro y vuelve a la posición guardada.
 Resúmenes generativos (locales u online) quedan para evaluar: ninguno se activa sin decisión del propietario.
 
-## D-030 · KB My Voice: viabilidad (2026-12-03) — **PENDIENTE DEL PROPIETARIO**
+## D-030 · KB My Voice: viabilidad, modelo y publicación (2026-12-03) — publicación **PENDIENTE DEL PROPIETARIO**
 
 Hallazgos verificados:
 - El motor ya integrado (sherpa-onnx 1.13.6) incluye **Pocket TTS** (Kyutai): clonación con unos segundos de
@@ -314,3 +314,27 @@ Modelo `spanish_24l` (336,1 M, vista previa de Kyutai): RTF 0,95. Muestras envia
 Para el motor de la app falta: convertir el tokenizador `tokenizer.json` al formato de sherpa-onnx y exportar el
 codificador incluyendo el marcador `bos_before_voice` (el motor no lo agrega). En teléfonos se espera más lento que en
 CI: el estándar es el candidato.
+
+**Elección y conversión (03/12).** Tras escuchar las muestras, el propietario pidió seguir ("excelente, sigue"), pero
+no eligió entre los dos tamaños: se tomó el **estándar** (109,5 M), porque el de 24 capas ya iba casi en tiempo real
+en CI y en un teléfono sería más lento. Si el propietario prefiere el grande, se cambia sin tocar la app.
+Conversión en CI (`myvoice-export.yml`, ejecución 47076865031):
+- Carga estricta de los 213 tensores del modelo español en la copia del exportador (Mimi v2: se adaptan la salida
+  del downsample a 32 canales y la proyección de voz 1024×32).
+- El ONNX coincide con el código oficial de Kyutai: condicionador de texto y codificador+BOS con diferencia
+  relativa máxima de 5×10⁻⁷ (forma 1×126×1024 en ambos).
+- Los tokens de sherpa-onnx son idénticos al tokenizador oficial en 5 frases de prueba (acentos, ñ, ü, números, ¿?¡!).
+- sherpa-onnx 1.13.6 int8 en CPU de CI (4 hilos): RTF 1,15–1,17 (PyTorch fp32 en la misma máquina: 0,37). **En
+  teléfonos falta medir**; puede no alcanzar tiempo real y entonces la narración depende de lo pregenerado.
+- Hallazgo (KI-041): la traza ONNX congela la longitud del codificador de voz. Se exporta para **10 s exactos** y la
+  app guarda exactamente 10 s de la grabación.
+
+**Publicación (pendiente del propietario).** El paquete `kb-myvoice-es.tar.bz2` (determinista, con README de
+atribución y SHA-256) se genera en CI como artefacto, pero la app solo descarga de URL HTTPS fijadas en el catálogo
+con su SHA-256. Publicarlo exige decidir:
+1. Dónde: una release de este repositorio (es público, así que el archivo queda público) u otro alojamiento.
+2. Si los términos de acceso de Kyutai en Hugging Face (aceptados con la cuenta del propietario) permiten
+   redistribuir los pesos convertidos además de la atribución CC-BY-4.0. Debe revisarlo el propietario.
+Hasta entonces la app muestra "el modelo todavía no está disponible": se puede grabar, revisar, guardar y borrar la
+muestra, pero no hay botones de escuchar ni usar.
+

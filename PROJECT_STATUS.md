@@ -1,6 +1,6 @@
 # Estado del proyecto — KB-PLAYBOOK
 
-**Última actualización:** 2026-12-03 · **Fase activa:** 6 (en verificación) y 7 (avanzadas, implementada) · **Rama:** `claude/serene-galileo-gxbtyp`
+**Última actualización:** 2026-12-03 · **Fase activa:** 8 (Recap y My Voice, en desarrollo); 6 y 7 en verificación · **Rama:** `claude/serene-galileo-gxbtyp`
 
 ## Resumen
 - **Fases 0 a 3 verificadas en CI** (ejecución verde 46975284340). **Fases 4 y 5**: compilación, lint y 13 de 14 pruebas instrumentadas en verde; la 14.ª (`PlayerUiTest`) fallaba por un error de la propia prueba (hilo), corregido en la fase 6.
@@ -37,14 +37,20 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Avanzadas | Sonidos ambientales procedurales | **Probada** (JVM) | `AmbientGeneratorTest`; muestras enviadas al propietario |
 | Avanzadas | Exportar audio M4A/AAC con metadatos | Implementada · emulador en CI | `ExportAudioTest`; MP3 pendiente (D-024) |
 | Avanzadas | Órdenes de voz | Implementada | `VoiceCommandParserTest`; micrófono real: prueba del propietario |
-| Resto | Recap, resúmenes, My Voice, voces avanzadas | Pendiente | Fase 8 |
+| Fase 8 | KB Smart Recap (resumen extractivo local) | Implementada | `ExtractiveSummarizerTest` (JVM) |
+| Fase 8 | KB My Voice: consentimiento, grabación, revisión de calidad, perfil local, borrado | Implementada · emulador en CI | `VoiceSampleCheckTest`, `MyVoiceStoreTest`, `MyVoiceTest` |
+| Fase 8 | KB My Voice: modelo español (Pocket TTS) convertido a ONNX y verificado | **Probada** (CI) · **no publicado** | `myvoice-export` 47076865031: paridad 5×10⁻⁷, tokens idénticos; D-030 |
+| Fase 8 | KB My Voice: escuchar y narrar con tu voz | Bloqueada | Falta publicar el paquete (decisión del propietario, D-030) |
 
 ## Decisiones pendientes del propietario
 1. **Antes de publicar:** licencia del proyecto (D-001) y voces del catálogo comercial (D-008/D-012).
 2. **Exportación:** quedarse con M4A o agregar MP3 con LAME (LGPL) — D-024.
+3. **My Voice:** dónde publicar el paquete del modelo (el repositorio es público) y si los términos de acceso de
+   Kyutai permiten redistribuirlo — D-030. Opcional: modelo grande (24 capas) en lugar del estándar.
 
 ## Próxima acción
-Resolver por qué la narración no arranca en `MediaSessionTest`/`PlayerUiTest` (desde la fase 5) con el diagnóstico agregado; confirmar fases 6 y 7 en CI; aceptación del propietario; decisión D-024.
+Confirmar en CI la prueba `MyVoiceTest` y el arreglo de los controles externos (KI-040); decisión del propietario
+sobre la publicación del modelo de My Voice (D-030); medir Pocket TTS en un teléfono real (KI-042).
 
 ## Para retomar en una sesión nueva
 - Clonar `castrolabia-code/kb-playbook` y trabajar en la rama indicada arriba.

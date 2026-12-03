@@ -54,9 +54,15 @@ procesa lo que digas en ese momento según su propia política. KB-PLAYBOOK no g
 ## Exportar audio
 Los archivos exportados se guardan en la carpeta que elijas. Exportá solo libros que tengas derecho a convertir.
 
+## KB My Voice
+Para crear tu voz, la app graba con el micrófono solo mientras tocás "Grabar", y solo después de que confirmes que
+la voz es tuya o que tenés permiso de esa persona. La grabación (10 segundos) y su ficha (fecha del consentimiento,
+fecha de creación y datos de calidad) se guardan en el almacenamiento privado de la app: no se envían a ningún
+servidor, no entran en la copia automática de Android ni en los respaldos de la app. "Borrar mi voz" elimina la
+grabación, la ficha y todo el audio ya generado.
+
 ## Funciones futuras (se detallarán al implementarse)
 - Búsqueda de portadas: enviará solo título, autor o ISBN a catálogos abiertos (Open Library, Google Books), nunca el contenido del libro.
-- KB My Voice: las grabaciones quedan en tu dispositivo salvo autorización explícita.
 
 ## Contacto
 Se publicará un canal de contacto antes del lanzamiento.

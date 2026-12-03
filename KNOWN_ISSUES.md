@@ -40,4 +40,7 @@
 | KI-036 | Restaurar en otro teléfono sin "incluir archivos" no recupera los libros (no tiene sus archivos): se informa cuántos faltan | Hay que volver a importarlos | — |
 | KI-037 | Los sonidos ambientales son sintéticos; su realismo depende del gusto (bosque y noche son los más simples) | Estético | Ajustar con la opinión del propietario |
 | KI-038 | El resumen es extractivo: con diálogos muy fragmentados o libros técnicos puede elegir frases poco representativas | Calidad variable | Evaluar modelos generativos locales (D-029) |
-| KI-039 | KB My Voice no disponible: falta el modelo de clonación en español para el motor | Función ausente | D-030, decisión del propietario |
+| KI-039 | KB My Voice: el modelo español ya está convertido y verificado, pero no publicado; sin él no se puede escuchar ni usar Mi voz | Función parcial (grabar, revisar, guardar y borrar sí funcionan) | D-030, publicación pendiente del propietario |
+| KI-040 | La delegación `by` de Kotlin no reenvía los métodos `default` de interfaces Java: un `Player.Listener` envuelto perdía `onIsPlayingChanged` y los controles externos no veían "reproduciendo" | Corregido con `CommandsListener` (reenvío explícito y prueba por reflexión) | — |
+| KI-041 | La traza ONNX congela la longitud del codificador de voz de Pocket TTS (también en el modelo inglés oficial de sherpa-onnx, que siempre devuelve 13 cuadros) | Las referencias deben durar exactamente lo exportado: 10 s | Exportar con eje dinámico si el exportador lo permite |
+| KI-042 | Pocket TTS int8 va a RTF ≈1,15 en CPU de CI; en teléfonos no está medido | Mi voz puede no generar en tiempo real | Medir en dispositivo; precalcular más adelante o probar menos pasos |

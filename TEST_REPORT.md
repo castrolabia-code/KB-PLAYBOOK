@@ -3,6 +3,28 @@
 Toda cifra de este informe sale de una ejecución registrada. Las pruebas que requieren hardware físico
 se indican como tales y **no** se dan por aprobadas.
 
+## Fase 8 — KB My Voice (2026-12-03)
+
+**Conversión del modelo** — workflow `myvoice-export`, ejecución 47076865031, commit `263ecbb`: ✅ success.
+https://github.com/castrolabia-code/KB-PLAYBOOK/actions/runs/47076865031
+
+| Verificación | Resultado |
+|---|---|
+| Carga estricta del modelo español en el exportador | 213 tensores, sin faltantes ni sobrantes |
+| Condicionador de texto ONNX vs. código oficial de Kyutai | diferencia < 1×10⁻⁴ ✅ |
+| Codificador de voz + BOS ONNX vs. oficial (referencias "lola" y "alba", 10 s) | forma 1×126×1024 en ambos; diferencia relativa máx. 5,0×10⁻⁷ y 4,3×10⁻⁷ ✅ |
+| Tokens de sherpa-onnx 1.13.6 vs. tokenizador oficial (5 frases: acentos, ñ, ü, números, ¿?¡!) | idénticos ✅ |
+| Generación con sherpa-onnx int8 (4 hilos, CPU de CI) | lola: 14,1 s de audio, RTF 1,15, RMS 0,076 · alba: 13,0 s, RTF 1,17, RMS 0,073 |
+| Generación con PyTorch oficial fp32 (misma CPU) | RTF 0,37 |
+
+Muestras (MP3) enviadas al propietario para juzgar la calidad. El RTF en teléfono **no está medido** (KI-042).
+
+**Pruebas JVM nuevas:** `VoiceSampleCheckTest` (5), `MyVoiceStoreTest` (5), `PocketTextTest`, `CommandsListenerTest`,
+`WavWriterTest.lecturaIdaYVuelta` — en verde localmente (`./gradlew testDebugUnitTest lintDebug`, código 0).
+
+**Prueba en emulador:** `MyVoiceTest` (consentimiento, grabación con el micrófono virtual, veredicto de la revisión;
+borrado de un perfil sintético desde la interfaz) — resultado en CI pendiente al cierre de este texto.
+
 ## Ejecución de referencia: CI verde completo
 
 **GitHub Actions, workflow `ci`, ejecución 46958661839** — commit `838be8f` (2026-12-02):
