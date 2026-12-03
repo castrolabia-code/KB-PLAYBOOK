@@ -13,6 +13,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -51,7 +52,12 @@ class AndroidSystemTtsEngine(
         requiresNetwork = false,
     )
 
-    override suspend fun initialize(): Result<Unit> {
+    /** Evita crear dos instancias si se inicializa desde dos lugares a la vez. */
+    private val initLock = kotlinx.coroutines.sync.Mutex()
+
+    override suspend fun initialize(): Result<Unit> = initLock.withLock { initializeLocked() }
+
+    private suspend fun initializeLocked(): Result<Unit> {
         if (tts != null) return Result.success(Unit)
         val ready = CompletableDeferred<Int>()
         val instance = TextToSpeech(appContext, { status -> ready.complete(status) }, enginePackage)

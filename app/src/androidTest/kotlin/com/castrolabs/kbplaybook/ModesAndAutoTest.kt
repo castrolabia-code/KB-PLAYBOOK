@@ -56,7 +56,7 @@ class ModesAndAutoTest {
     }
 
     @After
-    fun cleanup() = runBlocking {
+    fun cleanup(): Unit = runBlocking {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             graph.playback.stop()
             graph.settings.update { it.copy(listeningMode = ListeningMode.NORMAL) }
@@ -114,7 +114,7 @@ class ModesAndAutoTest {
         compose.runOnUiThread { graph.playback.play(book.id) }
         compose.waitUntil(15_000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText(title).onFirst().performClick() // mini reproductor → reproductor completo
-        compose.waitUntil(30_000) { graph.playback.now.value.narration.playing || graph.playback.now.value.narration.error != null }
+        compose.waitUntil(30_000) { graph.playback.now.value.narration.let { it.playing || it.error != null || it.finished } }
         val report = StringBuilder()
         for ((mode, name) in listOf(ListeningMode.DRIVE to "06_modo_auto", ListeningMode.STUDY to "07_modo_estudio", ListeningMode.IMMERSIVE to "08_modo_inmersivo")) {
             compose.runOnUiThread { graph.settings.update { it.copy(listeningMode = mode) } }

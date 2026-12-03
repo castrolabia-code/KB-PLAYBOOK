@@ -41,7 +41,7 @@ class PlayerUiTest {
     }
 
     @After
-    fun cleanup() = runBlocking {
+    fun cleanup(): Unit = runBlocking {
         // El reproductor solo se usa desde el hilo principal.
         InstrumentationRegistry.getInstrumentation().runOnMainSync { graph.playback.stop() }
         bookId?.let { graph.library.remove(listOf(it)) }
@@ -59,7 +59,8 @@ class PlayerUiTest {
         compose.onAllNodesWithText("La biblioteca que leía en voz alta").onFirst().performClick()
         compose.waitForIdle()
         try {
-            compose.waitUntil(30_000) { graph.playback.now.value.narration.playing || graph.playback.now.value.narration.error != null }
+            // El libro de prueba es corto: puede terminar entero antes de que se observe "reproduciendo".
+            compose.waitUntil(30_000) { graph.playback.now.value.narration.let { it.playing || it.error != null || it.finished } }
         } catch (e: Throwable) {
             var diag = ""
             InstrumentationRegistry.getInstrumentation().runOnMainSync { diag = graph.playback.diagnostics() }
@@ -70,7 +71,7 @@ class PlayerUiTest {
         Evidence.screenshot("05_reproductor")
         val n = graph.playback.now.value
         Evidence.text("player_report.txt", "playing=${n.narration.playing} error=${n.narration.error} capitulo=${n.currentChapter} titulos=${n.chapterTitles} pcm_reciente=${System.nanoTime() - graph.playback.pcm.lastWriteNanos < 2_000_000_000L}\n")
-        assertTrue("reproduce o informa un error claro", n.narration.playing || n.narration.error != null)
+        assertTrue("reproduce, terminó o informa un error claro", n.narration.playing || n.narration.finished || n.narration.error != null)
         assertTrue(n.chapterTitles.size == 2)
     }
 }

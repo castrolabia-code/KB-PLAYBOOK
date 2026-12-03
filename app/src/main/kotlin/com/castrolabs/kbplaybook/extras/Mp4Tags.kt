@@ -31,10 +31,10 @@ object Mp4Tags {
                 if (type == "moov") { moovPos = pos; moovSize = size }
                 pos += size
             }
-            if (moovPos < 0 || moovPos + moovSize != len || moovSize > Int.MAX_VALUE) return false
-            // Si ya hay udta dentro de moov, no se toca (evita duplicar).
+            if (moovPos < 0 || moovSize > Int.MAX_VALUE) return false
             f.seek(moovPos + 8)
             val inner = ByteArray((moovSize - 8).toInt()).also { f.readFully(it) }
+            // Si ya hay udta dentro de moov, no se toca (evita duplicar).
             var p = 0
             while (p + 8 <= inner.size) {
                 val s = ByteBuffer.wrap(inner, p, 4).int
@@ -43,8 +43,18 @@ object Mp4Tags {
                 p += s
             }
             val udta = udta(tags)
-            f.seek(len); f.write(udta)
-            f.seek(moovPos); f.writeInt((moovSize + udta.size).toInt())
+            if (moovPos + moovSize == len) {
+                // moov al final: se agranda en el lugar.
+                f.seek(len); f.write(udta)
+                f.seek(moovPos); f.writeInt((moovSize + udta.size).toInt())
+            } else {
+                // moov antes del audio (MediaMuxer lo pone al principio cuando entra): la caja vieja pasa a ser "free"
+                // y se escribe una copia completa al final. Los datos de audio no se mueven, así que sus índices siguen valiendo.
+                val newSize = (moovSize + udta.size).toInt()
+                f.seek(len)
+                f.writeInt(newSize); f.write("moov".toByteArray(Charsets.ISO_8859_1)); f.write(inner); f.write(udta)
+                f.seek(moovPos + 4); f.write("free".toByteArray(Charsets.ISO_8859_1))
+            }
             return true
         }
     }

@@ -41,10 +41,13 @@ class SystemSynthesizer(
     override val voiceKey = "system:${engine.engineId}:$voiceId"
     override val modelVersion = "system"
 
-    override suspend fun synthesize(text: String, target: File, trailingSilenceMs: Int): Result<Long> =
-        engine.synthesizeToFile(
+    override suspend fun synthesize(text: String, target: File, trailingSilenceMs: Int): Result<Long> {
+        // El motor del sistema se conecta de forma asíncrona: se espera a que esté listo antes del primer fragmento.
+        engine.initialize().onFailure { return Result.failure(it) }
+        return engine.synthesizeToFile(
             SpeakRequest("s-${utteranceCounter.incrementAndGet()}", text),
             SynthesisParams(speechRate = 1.0f, pitch = pitch),
             target,
         ).map { it.length() }
+    }
 }

@@ -37,7 +37,7 @@ class ExportAudioTest {
         assertEquals(4500.0, ms.toDouble(), 30.0)
         val png = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 0x0D, 0x0A, 0x1A, 0x0A)
         val tagged = Mp4Tags.write(out, AudioTags("Capítulo de prueba", "Autora Sintética", "Libro sintético", "Pruebas", "Narrado por voz de prueba", 2, 9, png))
-        assertTrue("moov al final del archivo", tagged)
+        assertTrue("etiquetado", tagged)
         val r = MediaMetadataRetriever()
         try {
             r.setDataSource(out.absolutePath)

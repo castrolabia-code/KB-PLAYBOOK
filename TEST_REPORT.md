@@ -69,6 +69,18 @@ identidad negro y dorado se ve correcta y la UI está en español.
 - Causa de que la narración no arranque: **en investigación**. Las pruebas ahora informan el estado completo del
   reproductor (estado, playWhenReady, motivo de supresión, error) y la CI imprime el registro de foco de audio.
 
+### Ejecución 47008952415 (bbbb07f, con diagnóstico): **falló, causas encontradas**
+- `ModesAndAutoTest.androidAutoNavegaYReproduce`: **aprobó** en API 29 y 35 (navegación, búsqueda y libro elegido desde el "auto").
+- `MediaSessionTest`: `error=Motor no inicializado`. **Error real de la app**: con la voz del sistema, la síntesis
+  arrancaba antes de que el motor TTS terminara de conectarse. Corregido: el sintetizador espera la inicialización
+  (protegida con un candado para no crear dos instancias).
+- `PlayerUiTest`: `finished=true, estado=ENDED`: el libro de prueba es tan corto que terminó antes de que la prueba
+  lo observara. La condición acepta ahora "terminó".
+- `BackupTest`: `initializationError`: el método `@After` devolvía un valor (error de la prueba). Corregido.
+- `ExportAudioTest`: MediaMuxer en el emulador escribe `moov` al principio. `Mp4Tags` ahora también lo soporta
+  (la caja vieja pasa a `free` y la nueva va al final, sin mover el audio). Prueba JVM `Mp4TagsTest` con ambos casos.
+- El registro de foco de audio muestra pedidos y liberaciones normales: el foco no era el problema.
+
 ### Fase 6 — local (contenedor de desarrollo)
 | Comando | Resultado |
 |---|---|

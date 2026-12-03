@@ -42,7 +42,7 @@ class BackupTest {
     }
 
     @After
-    fun cleanup() = runBlocking {
+    fun cleanup(): Unit = runBlocking {
         extras.playlistId(listName)?.let { extras.deletePlaylist(it) }
         bookId?.let { graph.library.remove(listOf(it)) }
     }

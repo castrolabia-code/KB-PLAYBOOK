@@ -50,7 +50,7 @@ class MediaSessionTest {
     }
 
     @After
-    fun cleanup() = runBlocking {
+    fun cleanup(): Unit = runBlocking {
         withContext(Dispatchers.Main) { graph.playback.stop() }
         bookId?.let { graph.library.remove(listOf(it)) }
         graph.voiceSettings.source = VoiceSource.NEURAL
