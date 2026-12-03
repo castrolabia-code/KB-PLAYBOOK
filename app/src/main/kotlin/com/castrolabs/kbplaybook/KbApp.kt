@@ -46,6 +46,12 @@ class AppGraph(app: Application) {
         if (coverSettings.autoOnImport) appScope.launch { coverFinder.auto(bookId, coverSettings.autoAssignHigh) }
     }
 
+    /** Diccionario de pronunciación del usuario (Voice Lab); se aplica a toda síntesis. */
+    val pronunciation = com.castrolabs.kbplaybook.narration.PronunciationStore(File(app.filesDir, "pronunciation.tsv"))
+
+    fun pronounce(s: com.castrolabs.kbplaybook.narration.SegmentSynthesizer) =
+        com.castrolabs.kbplaybook.narration.PronouncingSynthesizer.wrap(s, pronunciation.dictionary.value)
+
     /** Motor neuronal compartido: un único modelo cargado en memoria para toda la app. */
     val neural = SherpaOnnxEngine(voiceInstaller)
 

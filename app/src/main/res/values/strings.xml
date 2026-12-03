@@ -423,4 +423,14 @@
     <string name="myvoice_installing">Verificando e instalando el modelo…</string>
     <string name="myvoice_install_wrong">Ese archivo no es el modelo esperado (la huella no coincide). No se instaló nada.</string>
     <string name="myvoice_install_unreadable">No se pudo abrir el archivo.</string>
+    <string name="pron_title">Pronunciación</string>
+    <string name="pron_intro">Enseñale a la narración cómo leer abreviaturas, nombres o palabras difíciles. Se aplica a todas las voces y libros; el texto del libro no cambia.</string>
+    <string name="pron_word">Palabra o abreviatura (ej.: Cap.)</string>
+    <string name="pron_say_as">Se lee como (ej.: capítulo)</string>
+    <string name="pron_add">Guardar regla</string>
+    <string name="pron_try">Probar</string>
+    <string name="pron_invalid">No se pudo guardar: la palabra está vacía, es muy larga (más de 100 caracteres) o ya hay 500 reglas.</string>
+    <string name="pron_empty">Todavía no hay reglas.</string>
+    <string name="pron_silent">(no se lee)</string>
+    <string name="pron_remove">Quitar</string>
 </resources>

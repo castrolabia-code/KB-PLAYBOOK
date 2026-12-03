@@ -14,6 +14,12 @@
 - CI `myvoice-export`: conversión reproducible del modelo español de Kyutai a ONNX int8, comparación con el código
   oficial, prueba con sherpa-onnx y paquete `.tar.bz2` determinista.
 
+- **Diccionario de pronunciación** (Voice Lab → Pronunciación): reglas "palabra → cómo se lee" para abreviaturas, nombres
+  o palabras difíciles; palabra completa, sin distinguir mayúsculas, en una sola pasada. Se aplica a todas las voces, a la
+  narración, al modo preparado y a la exportación, sin cambiar el texto mostrado; al editar una regla el audio en caché se
+  vuelve a generar.
+- **Instalar el modelo de Mi voz desde un archivo** (`.tar.bz2` o el `.zip` del artefacto de CI), verificado por SHA-256.
+
 ### Corregido
 - Los controles externos (notificación, Android Auto, auriculares) no veían que la app estaba reproduciendo:
   el envoltorio de oyentes perdía métodos por la delegación de Kotlin (KI-040).

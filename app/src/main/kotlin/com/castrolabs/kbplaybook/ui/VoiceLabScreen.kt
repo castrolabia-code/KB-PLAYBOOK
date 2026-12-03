@@ -86,6 +86,8 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, settingsVm: SettingsViewModel, modifie
                 Text(stringResource(R.string.voicelab_speed_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        item { SectionTitle(stringResource(R.string.pron_title)) }
+        item(key = "pronunciation") { PronunciationSection() }
     }
 }
 

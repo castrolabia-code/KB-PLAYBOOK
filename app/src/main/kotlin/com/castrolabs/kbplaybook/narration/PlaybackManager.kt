@@ -252,10 +252,10 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
             val v = neuralId?.let(VoiceCatalog::voice) ?: return null
             val pack = VoiceCatalog.pack(v.packId) ?: return null
             if (!graph.voiceInstaller.isInstalled(pack)) return null
-            return NeuralSynthesizer(graph.neural, v)
+            return graph.pronounce(NeuralSynthesizer(graph.neural, v))
         }
         val engine = systemEngine ?: AndroidSystemTtsEngine(context, vs.systemEngine).also { systemEngine = it }
-        return SystemSynthesizer(engine, vs.systemVoiceId ?: "default", vs.pitch).also { scope.launch { engine.initialize() } }
+        return graph.pronounce(SystemSynthesizer(engine, vs.systemVoiceId ?: "default", vs.pitch).also { scope.launch { engine.initialize() } })
     }
 
     private fun voiceLabel(book: BookEntity): String {

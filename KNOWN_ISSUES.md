@@ -16,7 +16,7 @@
 | KI-012 | Detección de columnas en PDF: se respeta el orden del flujo del PDF; en el OCR se usa una heurística de 2 columnas | Libros con maquetación compleja pueden leerse en desorden | Desactivable; mejorar con libros reales (fase 9) |
 | KI-013 | Las notas al pie de EPUB se omiten de la narración (no se leen al final del capítulo) | No se escuchan las notas | Opción "leer notas al final del capítulo" (fase 4) |
 | KI-014 | OCR solo para alfabeto latino (es, en, pt, fr, it, de) y unos 11 MB extra por ABI | Sin OCR para otros alfabetos | Módulo bajo demanda (fase 9) |
-| KI-015 | Los números romanos y las abreviaturas se leen como los interpreta el motor de voz | Pronunciación a veces literal ("cap.") | Diccionario de pronunciación (Voice Lab, fase 4) |
+| KI-015 | Los números romanos y las abreviaturas se leen como los interpreta el motor de voz | Pronunciación a veces literal ("cap.") | Mitigado: diccionario de pronunciación del usuario (fase 8); no hay reglas predefinidas |
 | KI-016 | MP3 y M4B se detectan pero todavía no se importan | Los audiolibros existentes no se pueden escuchar aún | Fase 3 (biblioteca con Media3) |
 | KI-017 | Capítulos de MP3 (ID3 CHAP) no se leen; los MP3 de una carpeta sí se tratan como capítulos | Un MP3 único con capítulos internos se reproduce como un solo capítulo | Lector ID3 CHAP (fase 7) |
 | KI-018 | La importación masiva corre en el ámbito de la app, sin servicio en primer plano | Si Android cierra la app en segundo plano, una importación muy grande se corta | Servicio en primer plano o WorkManager (fase 5) |
@@ -43,4 +43,5 @@
 | KI-039 | KB My Voice: el modelo español ya está convertido y verificado, pero no publicado; sin él no se puede escuchar ni usar Mi voz | Función parcial (grabar, revisar, guardar y borrar sí funcionan) | D-030, publicación pendiente del propietario |
 | KI-040 | La delegación `by` de Kotlin no reenvía los métodos `default` de interfaces Java: un `Player.Listener` envuelto perdía `onIsPlayingChanged` y los controles externos no veían "reproduciendo" | Corregido con `CommandsListener` (reenvío explícito y prueba por reflexión) | — |
 | KI-041 | La traza ONNX congela la longitud del codificador de voz de Pocket TTS (también en el modelo inglés oficial de sherpa-onnx, que siempre devuelve 13 cuadros) | Las referencias deben durar exactamente lo exportado: 10 s | Exportar con eje dinámico si el exportador lo permite |
+| KI-043 | El diccionario de pronunciación no entra en los respaldos ni admite reglas por libro | Hay que recrearlo en otro teléfono | Agregarlo al respaldo; reglas por libro si se piden |
 | KI-042 | Pocket TTS int8 va a RTF ≈1,15 en CPU de CI (4 hilos) y 0,84–1,14 en el emulador con 1 hilo; en teléfonos reales no está medido | Mi voz puede no generar en tiempo real | Medir en dispositivo; precalcular más adelante o probar menos pasos |

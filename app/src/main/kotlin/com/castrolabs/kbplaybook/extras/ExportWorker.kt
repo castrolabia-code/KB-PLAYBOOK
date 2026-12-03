@@ -41,7 +41,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val to = inputData.getInt(KEY_TO, chapters.lastIndex).coerceIn(from, chapters.lastIndex)
         val plan = NarrationPlanner().prepare(chapters).flatMap { it.segments }
         val pause = graph.settings.value.paragraphPauseMs
-        val renderer = SegmentRenderer(graph.audioCache, NeuralSynthesizer(graph.neural, voice), SynthesisParams(), pause, bookId)
+        val renderer = SegmentRenderer(graph.audioCache, graph.pronounce(NeuralSynthesizer(graph.neural, voice)), SynthesisParams(), pause, bookId)
         val units: List<Pair<String, List<Int>>> = if (single) {
             listOf(book.title to plan.indices.filter { plan[it].position.chapterIndex in from..to })
         } else (from..to).map { c -> chapters[c].title.ifBlank { "Capítulo ${c + 1}" } to plan.indices.filter { plan[it].position.chapterIndex == c } }

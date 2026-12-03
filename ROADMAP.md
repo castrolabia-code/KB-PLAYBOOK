@@ -11,9 +11,9 @@ Las fases siguen la §28 de `docs/MASTER_PROMPT.md`. Se cierra una fase solo con
 | 3 | Biblioteca: Room, importación SAF, Cover Finder, búsqueda, filtros, 5.000+ registros | **Implementada y probada en CI** (10 000 registros) |
 | 4 | Diseño premium completo: 5 secciones, mini reproductor, temas, visualizadores reales | **Implementada**; en verificación en CI |
 | 5 | Media3: segundo plano, MediaSession, notificación, Bluetooth, interrupciones, Smart Resume | **Implementada**; en verificación en CI |
-| 6 | Modos auto, caminata, descanso, estudio, inmersivo; Android Auto; tablets | Pendiente |
-| 7 | Exportación MP3, sonidos ambientales, listas, respaldos, estadísticas, comandos | Pendiente |
-| 8 | Smart Recap, catálogo avanzado de voces, KB My Voice (experimental) | Pendiente |
+| 6 | Modos auto, caminata, descanso, estudio, inmersivo; Android Auto; tablets | **Implementada**; CI verde |
+| 7 | Exportación MP3, sonidos ambientales, listas, respaldos, estadísticas, comandos | **Implementada** (M4A; MP3 pendiente D-024); CI verde |
+| 8 | Smart Recap, catálogo avanzado de voces, KB My Voice (experimental) | **En desarrollo**: Recap, My Voice y pronunciación hechos; falta narrador/diálogos |
 | 9 | Calidad: rendimiento, seguridad, accesibilidad, batería, estabilidad | Pendiente |
 | 10 | Distribución: APK/AAB firmados, manual, privacidad, Play Store | Pendiente |
 

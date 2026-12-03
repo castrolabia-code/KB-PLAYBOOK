@@ -413,4 +413,14 @@
     <string name="myvoice_installing">Verifying and installing the model…</string>
     <string name="myvoice_install_wrong">That file is not the expected model (fingerprint mismatch). Nothing was installed.</string>
     <string name="myvoice_install_unreadable">The file could not be opened.</string>
+    <string name="pron_title">Pronunciation</string>
+    <string name="pron_intro">Teach the narrator how to read abbreviations, names or tricky words. Applies to every voice and book; the book text is not changed.</string>
+    <string name="pron_word">Word or abbreviation (e.g. Ch.)</string>
+    <string name="pron_say_as">Read as (e.g. chapter)</string>
+    <string name="pron_add">Save rule</string>
+    <string name="pron_try">Try</string>
+    <string name="pron_invalid">Could not save: the word is empty, too long (over 100 characters) or there are already 500 rules.</string>
+    <string name="pron_empty">No rules yet.</string>
+    <string name="pron_silent">(silent)</string>
+    <string name="pron_remove">Remove</string>
 </resources>
