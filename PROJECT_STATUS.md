@@ -42,7 +42,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Fase 8 | KB My Voice: modelo español (Pocket TTS) convertido a ONNX y verificado | **Probada** (CI) · **no publicado** | `myvoice-export` 47076865031: paridad 5×10⁻⁷, tokens idénticos; D-030 |
 | Fase 8 | KB My Voice: escuchar y narrar con tu voz | **Probada** (emulador, paquete real) · descarga automática bloqueada | `myvoice-device` 47081356221 (RTF 0,84, 1 hilo); se instala desde archivo; publicación: D-030 |
 | Fase 8 | Diccionario de pronunciación | Implementada · emulador en CI | `PronunciationDictionaryTest` (5), `PronunciationStoreTest` (2), `PronunciationUiTest` |
-| Fase 8 | Voces distintas para narrador y diálogos | Pendiente | §10 de la especificación |
+| Fase 8 | Voz distinta para los diálogos (mismo paquete) | Implementada | `DialogueSplitterTest` (6), `DialogueSynthesizerTest` (3); escucha real: prueba del propietario |
 
 ## Decisiones pendientes del propietario
 1. **Antes de publicar:** licencia del proyecto (D-001) y voces del catálogo comercial (D-008/D-012).

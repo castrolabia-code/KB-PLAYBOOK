@@ -86,6 +86,10 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, settingsVm: SettingsViewModel, modifie
                 Text(stringResource(R.string.voicelab_speed_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (ui.source == VoiceSource.NEURAL) {
+            item { SectionTitle(stringResource(R.string.dlg_title)) }
+            item(key = "dialogue-${ui.selectedNeural}") { DialogueVoiceSection(ui.selectedNeural) }
+        }
         item { SectionTitle(stringResource(R.string.pron_title)) }
         item(key = "pronunciation") { PronunciationSection() }
     }

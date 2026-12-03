@@ -433,4 +433,9 @@
     <string name="pron_empty">Todavía no hay reglas.</string>
     <string name="pron_silent">(no se lee)</string>
     <string name="pron_remove">Quitar</string>
+    <string name="dlg_title">Voz para los diálogos</string>
+    <string name="dlg_intro">Los personajes pueden hablar con otra voz. Se detectan los diálogos con raya (—) y entre comillas « » o “ ”; si el texto no los marca así, todo lo dice el narrador.</string>
+    <string name="dlg_unavailable">La voz elegida no tiene otras voces en su paquete. Para usar voces distintas, elegí una voz de Supertonic o de Kokoro como narrador.</string>
+    <string name="dlg_same">Misma voz</string>
+    <string name="dlg_try">Escuchar ejemplo</string>
 </resources>

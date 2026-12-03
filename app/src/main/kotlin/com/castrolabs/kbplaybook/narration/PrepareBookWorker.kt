@@ -35,7 +35,7 @@ class PrepareBookWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         val plan = NarrationPlanner().prepare(chapters).flatMap { it.segments }
         graph.pinBook(bookId, true)
-        val renderer = SegmentRenderer(graph.audioCache, graph.pronounce(NeuralSynthesizer(graph.neural, voice)), SynthesisParams(), pause, bookId)
+        val renderer = SegmentRenderer(graph.audioCache, graph.neuralSynth(voice), SynthesisParams(), pause, bookId)
         for (i in plan.indices) {
             if (isStopped) return Result.retry()
             renderer.render(plan, i).getOrElse { e ->

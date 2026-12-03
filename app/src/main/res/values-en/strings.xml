@@ -423,4 +423,9 @@
     <string name="pron_empty">No rules yet.</string>
     <string name="pron_silent">(silent)</string>
     <string name="pron_remove">Remove</string>
+    <string name="dlg_title">Dialogue voice</string>
+    <string name="dlg_intro">Characters can speak with a different voice. Dialogue is detected by em dashes (—) and « » or “ ” quotes; text not marked that way is read by the narrator.</string>
+    <string name="dlg_unavailable">The selected voice has no other voices in its pack. To use different voices, pick a Supertonic or Kokoro voice as narrator.</string>
+    <string name="dlg_same">Same voice</string>
+    <string name="dlg_try">Play example</string>
 </resources>

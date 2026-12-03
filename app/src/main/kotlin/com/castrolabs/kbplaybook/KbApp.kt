@@ -52,6 +52,20 @@ class AppGraph(app: Application) {
     fun pronounce(s: com.castrolabs.kbplaybook.narration.SegmentSynthesizer) =
         com.castrolabs.kbplaybook.narration.PronouncingSynthesizer.wrap(s, pronunciation.dictionary.value)
 
+    /**
+     * Sintetizador neuronal completo para [voice]: diccionario de pronunciación y, si hay una voz de diálogos del mismo
+     * paquete, narrador y diálogos con voces distintas. Lo usan la narración, el modo preparado y la exportación.
+     */
+    fun neuralSynth(voice: com.castrolabs.kbplaybook.engine.voicepack.NeuralVoice): com.castrolabs.kbplaybook.narration.SegmentSynthesizer {
+        val base = pronounce(com.castrolabs.kbplaybook.narration.NeuralSynthesizer(neural, voice))
+        val d = dialogueVoiceFor(voice) ?: return base
+        return com.castrolabs.kbplaybook.narration.DialogueSynthesizer(base, pronounce(com.castrolabs.kbplaybook.narration.NeuralSynthesizer(neural, d)))
+    }
+
+    fun dialogueVoiceFor(voice: com.castrolabs.kbplaybook.engine.voicepack.NeuralVoice) =
+        voiceSettings.dialogueVoiceId?.let(com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog::voice)
+            ?.takeIf { it.packId == voice.packId && it.id != voice.id }
+
     /** Motor neuronal compartido: un único modelo cargado en memoria para toda la app. */
     val neural = SherpaOnnxEngine(voiceInstaller)
 

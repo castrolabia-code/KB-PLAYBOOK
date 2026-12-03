@@ -18,6 +18,10 @@
   o palabras difíciles; palabra completa, sin distinguir mayúsculas, en una sola pasada. Se aplica a todas las voces, a la
   narración, al modo preparado y a la exportación, sin cambiar el texto mostrado; al editar una regla el audio en caché se
   vuelve a generar.
+- **Voz para los diálogos** (Voice Lab): los personajes hablan con otra voz del mismo paquete que el narrador
+  (Supertonic: 10 estilos; Kokoro: 3 voces). Diálogos detectados solo por reglas fiables: raya al inicio del párrafo
+  (con incisos del narrador) y comillas « » “ ” balanceadas. Cada segmento se une en un único archivo, así que las
+  posiciones, la caché, el modo preparado y la exportación siguen funcionando igual. Desactivado por defecto.
 - **Instalar el modelo de Mi voz desde un archivo** (`.tar.bz2` o el `.zip` del artefacto de CI), verificado por SHA-256.
 
 ### Corregido

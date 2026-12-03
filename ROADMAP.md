@@ -13,7 +13,7 @@ Las fases siguen la §28 de `docs/MASTER_PROMPT.md`. Se cierra una fase solo con
 | 5 | Media3: segundo plano, MediaSession, notificación, Bluetooth, interrupciones, Smart Resume | **Implementada**; en verificación en CI |
 | 6 | Modos auto, caminata, descanso, estudio, inmersivo; Android Auto; tablets | **Implementada**; CI verde |
 | 7 | Exportación MP3, sonidos ambientales, listas, respaldos, estadísticas, comandos | **Implementada** (M4A; MP3 pendiente D-024); CI verde |
-| 8 | Smart Recap, catálogo avanzado de voces, KB My Voice (experimental) | **En desarrollo**: Recap, My Voice y pronunciación hechos; falta narrador/diálogos |
+| 8 | Smart Recap, catálogo avanzado de voces, KB My Voice (experimental) | **En desarrollo**: Recap, My Voice y pronunciación hechos; voz de diálogos implementada; falta la aceptación del propietario |
 | 9 | Calidad: rendimiento, seguridad, accesibilidad, batería, estabilidad | Pendiente |
 | 10 | Distribución: APK/AAB firmados, manual, privacidad, Play Store | Pendiente |
 

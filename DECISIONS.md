@@ -341,3 +341,19 @@ muestra, pero no hay botones de escuchar ni usar.
 **Opinión del propietario (03/12):** tras recibir la app, el modelo y las muestras, respondió "perfecto, se escucha muy
 bien". Queda registrado como aprobación de la calidad del modelo estándar; no es la aceptación de la fase 8 ni la decisión
 sobre la publicación.
+
+## D-031 · Voz para los diálogos (2026-12-03)
+
+Contexto: la especificación (§10) pide voces distintas para narrador y diálogos "con reglas por signos de diálogo
+cuando sean fiables". El motor mantiene un único modelo cargado (D-001: memoria en equipos de 4 GB).
+
+Decisión:
+- La voz de diálogos debe ser **del mismo paquete** que la del narrador: cambiar de voz es cambiar de hablante dentro
+  del modelo ya cargado (sin recargas) y ambas tienen la misma frecuencia de muestreo. Piper (una voz por paquete) y
+  Mi voz no ofrecen esta opción; Supertonic (10 estilos) y Kokoro (3 voces) sí.
+- Reglas: raya al inicio del párrafo (cada raya alterna diálogo e inciso) y comillas « » “ ” balanceadas en el
+  párrafo. Las comillas rectas se ignoran por ambiguas. Si no hay diálogo, el segmento se sintetiza igual que antes.
+- La síntesis sigue siendo por segmento (los tramos se unen en un archivo con 120 ms entre voces): no cambian
+  `TextPosition`, Smart Resume ni la caché; la voz de diálogos entra en la clave de caché.
+- Desactivada por defecto ("Misma voz").
+

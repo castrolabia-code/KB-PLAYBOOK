@@ -53,7 +53,9 @@ class SegmentRenderer(
         }
         val tmp = withContext(Dispatchers.IO) { cache.tempFileFor(key) }
         val t0 = System.nanoTime()
-        val synth = synthesizer.synthesize(plan[i].text, tmp, pauseAfter(plan, i))
+        val synth = (synthesizer as? DialogueSynthesizer)
+            ?.synthesizeSpans(com.castrolabs.kbplaybook.engine.text.DialogueSplitter.spansFor(plan, i), tmp, pauseAfter(plan, i))
+            ?: synthesizer.synthesize(plan[i].text, tmp, pauseAfter(plan, i))
         return withContext(Dispatchers.IO) {
             runCatching {
                 synth.getOrThrow()
