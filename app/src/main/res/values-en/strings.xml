@@ -381,4 +381,32 @@
         <item quantity="one">You haven’t listened to this book for %1$d day. Want a recap?</item>
         <item quantity="other">You haven’t listened to this book for %1$d days. Want a recap?</item>
     </plurals>
+    <string name="myvoice_title">My voice</string>
+    <string name="myvoice_intro">Record 10 seconds of your voice and KB Playbook narrates your books with it. Everything is processed on your phone.</string>
+    <string name="myvoice_model_unavailable">The voice cloning model is not available in this version yet. You can record and save your sample; you will be able to hear it once the model is available.</string>
+    <string name="myvoice_model_missing">To hear your voice, download the My voice model first.</string>
+    <string name="myvoice_saved">Sample saved on %1$s · voice %2$d dB above the background</string>
+    <string name="myvoice_in_use">In use</string>
+    <string name="myvoice_use">Use my voice</string>
+    <string name="myvoice_delete">Delete my voice</string>
+    <string name="myvoice_record_again">Record again</string>
+    <string name="myvoice_consent">I confirm the voice I will record is mine, or that I have that person\'s permission to clone it.</string>
+    <string name="myvoice_tips">Find a quiet place and hold the phone a hand\'s width from your mouth. Read aloud at your natural pace for at least 10 seconds.</string>
+    <string name="myvoice_script">“I like listening to stories at night, when the house is calm. Every book has its own rhythm, and today I want to tell it in my own voice, slowly and clearly.”</string>
+    <string name="myvoice_record">Record</string>
+    <string name="myvoice_recording">Recording… %1$d s of %2$d</string>
+    <string name="myvoice_stop">Finish</string>
+    <string name="myvoice_keep_talking">Keep reading (%1$d s)</string>
+    <string name="myvoice_check_ok">The recording is good: your voice is %1$d dB above the background.</string>
+    <string name="myvoice_save">Save</string>
+    <string name="myvoice_discard">Discard</string>
+    <string name="myvoice_check_failed">The recording is not usable yet:</string>
+    <string name="myvoice_issue_short">There were less than 10 seconds of speech. Read a bit longer.</string>
+    <string name="myvoice_issue_quiet">It is barely audible. Move the phone closer or speak louder.</string>
+    <string name="myvoice_issue_clipped">It is clipping. Move the phone a little further away.</string>
+    <string name="myvoice_issue_noisy">There is too much background noise. Try a quieter place.</string>
+    <string name="myvoice_try_again">Try again</string>
+    <string name="myvoice_privacy">Your recording stays on this phone only: it is not uploaded, shared or included in backups. You can delete it at any time.</string>
+    <string name="myvoice_delete_title">Delete your voice?</string>
+    <string name="myvoice_delete_text">This deletes the recording, the profile and all audio already generated (including other voices, which is generated again when you listen). This cannot be undone.</string>
 </resources>

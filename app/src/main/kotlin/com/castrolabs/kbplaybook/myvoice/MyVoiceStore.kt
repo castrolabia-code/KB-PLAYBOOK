@@ -28,7 +28,16 @@ class MyVoiceStore(private val dir: File) {
     val referenceFile: File get() = File(dir, "reference.wav")
     private val metaFile: File get() = File(dir, "profile.properties")
 
+    @Volatile private var cached: Pair<Long, MyVoiceProfile?>? = null
+
+    /** Perfil guardado; se relee solo si cambió el archivo (se consulta a menudo al resolver voces). */
     fun profile(): MyVoiceProfile? {
+        val stamp = if (metaFile.isFile && referenceFile.isFile) metaFile.lastModified() xor referenceFile.length() else -1L
+        cached?.let { (s, p) -> if (s == stamp) return p }
+        return readProfile().also { cached = stamp to it }
+    }
+
+    private fun readProfile(): MyVoiceProfile? {
         if (!referenceFile.isFile || !metaFile.isFile) return null
         val p = Properties().apply { metaFile.inputStream().use(::load) }
         return runCatching {
@@ -66,12 +75,14 @@ class MyVoiceStore(private val dir: File) {
         }.let { props -> metaTmp.outputStream().use { props.store(it, "KB My Voice") } }
         check(tmp.renameTo(referenceFile) || (referenceFile.delete() && tmp.renameTo(referenceFile))) { "No se pudo guardar la grabación" }
         check(metaTmp.renameTo(metaFile) || (metaFile.delete() && metaTmp.renameTo(metaFile))) { "No se pudo guardar el perfil" }
+        cached = null
         return profile
     }
 
     /** Borra la grabación y el perfil. Devuelve verdadero si no queda nada. */
     fun delete(): Boolean {
         dir.listFiles()?.forEach { it.delete() }
+        cached = null
         return !referenceFile.exists() && !metaFile.exists()
     }
 

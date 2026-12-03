@@ -391,4 +391,32 @@
         <item quantity="many">Hace %1$d días que no escuchás este libro. ¿Un resumen de lo anterior?</item>
         <item quantity="other">Hace %1$d días que no escuchás este libro. ¿Un resumen de lo anterior?</item>
     </plurals>
+    <string name="myvoice_title">Mi voz</string>
+    <string name="myvoice_intro">Grabá 10 segundos de tu voz y KB Playbook narra tus libros con ella. Todo se procesa en el teléfono.</string>
+    <string name="myvoice_model_unavailable">El modelo de clonación todavía no está disponible en esta versión. Podés grabar y guardar tu muestra; vas a poder escucharla cuando el modelo esté disponible.</string>
+    <string name="myvoice_model_missing">Para escuchar tu voz falta descargar el modelo de Mi voz.</string>
+    <string name="myvoice_saved">Muestra guardada el %1$s · voz %2$d dB por encima del fondo</string>
+    <string name="myvoice_in_use">En uso</string>
+    <string name="myvoice_use">Usar mi voz</string>
+    <string name="myvoice_delete">Borrar mi voz</string>
+    <string name="myvoice_record_again">Grabar de nuevo</string>
+    <string name="myvoice_consent">Confirmo que la voz que voy a grabar es la mía, o que tengo permiso de esa persona para clonarla.</string>
+    <string name="myvoice_tips">Buscá un lugar silencioso, con el teléfono a un palmo de la boca. Leé en voz alta, con tu ritmo natural, al menos 10 segundos.</string>
+    <string name="myvoice_script">«Me gusta escuchar historias por la noche, cuando la casa está en calma. Cada libro tiene su propio ritmo, y hoy quiero contarlo con mi voz, despacio y con claridad.»</string>
+    <string name="myvoice_record">Grabar</string>
+    <string name="myvoice_recording">Grabando… %1$d s de %2$d</string>
+    <string name="myvoice_stop">Terminar</string>
+    <string name="myvoice_keep_talking">Seguí leyendo (%1$d s)</string>
+    <string name="myvoice_check_ok">La grabación está bien: tu voz está %1$d dB por encima del fondo.</string>
+    <string name="myvoice_save">Guardar</string>
+    <string name="myvoice_discard">Descartar</string>
+    <string name="myvoice_check_failed">La grabación no sirve todavía:</string>
+    <string name="myvoice_issue_short">Hubo menos de 10 segundos de voz. Leé un poco más.</string>
+    <string name="myvoice_issue_quiet">Casi no se oye. Acercá el teléfono o hablá más fuerte.</string>
+    <string name="myvoice_issue_clipped">Se satura. Alejá un poco el teléfono.</string>
+    <string name="myvoice_issue_noisy">Hay mucho ruido de fondo. Probá en un lugar más silencioso.</string>
+    <string name="myvoice_try_again">Intentar de nuevo</string>
+    <string name="myvoice_privacy">Tu grabación queda solo en este teléfono: no se sube, no se comparte y no entra en los respaldos. Podés borrarla cuando quieras.</string>
+    <string name="myvoice_delete_title">¿Borrar tu voz?</string>
+    <string name="myvoice_delete_text">Se borran la grabación, el perfil y todo el audio ya generado (también el de otras voces, que se vuelve a generar al escuchar). No se puede deshacer.</string>
 </resources>

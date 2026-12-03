@@ -73,6 +73,7 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, settingsVm: SettingsViewModel, modifie
             item { TextButton(onClick = vm::stopPreview, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.voicelab_stop_preview)) } }
         }
         if (ui.source == VoiceSource.NEURAL) {
+            item(key = "myvoice") { com.castrolabs.kbplaybook.myvoice.MyVoiceSection(androidx.lifecycle.viewmodel.compose.viewModel(), sample) }
             items(VoiceCatalog.voices, key = { it.id }) { v -> VoiceRow(v, ui, vm, sample) }
         } else {
             item { SystemVoices(ui, vm, sample) }

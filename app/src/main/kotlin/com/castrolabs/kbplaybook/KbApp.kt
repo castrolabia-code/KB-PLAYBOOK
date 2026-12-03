@@ -49,6 +49,11 @@ class AppGraph(app: Application) {
     /** Motor neuronal compartido: un único modelo cargado en memoria para toda la app. */
     val neural = SherpaOnnxEngine(voiceInstaller)
 
+    /** KB My Voice: grabación de referencia privada; su voz se resuelve como una voz más del catálogo. */
+    val myVoice = com.castrolabs.kbplaybook.myvoice.MyVoiceStore(File(app.filesDir, "myvoice")).also { store ->
+        com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog.localVoices = { listOfNotNull(store.voice()) }
+    }
+
     private val pinPrefs = app.getSharedPreferences("kb_cache_pins", Context.MODE_PRIVATE)
 
     init {
