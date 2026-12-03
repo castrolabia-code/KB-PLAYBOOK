@@ -12,3 +12,4 @@ captures/
 keystore.properties
 signing.properties
 third_party/
+__pycache__/
