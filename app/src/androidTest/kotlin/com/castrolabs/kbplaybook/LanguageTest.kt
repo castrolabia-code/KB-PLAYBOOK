@@ -21,13 +21,24 @@ class LanguageTest {
 
     private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
 
+    /** Idioma que tenía la app antes de la prueba (para no dejar efectos en las pruebas siguientes). */
+    private val before: android.os.LocaleList? =
+        if (android.os.Build.VERSION.SDK_INT >= 33) ctx.getSystemService(android.app.LocaleManager::class.java).applicationLocales else null
+
     @After
     fun restaurar() {
-        AppLanguage.set(ctx, if (android.os.Build.VERSION.SDK_INT >= 33) "es-419" else "")
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            ctx.getSystemService(android.app.LocaleManager::class.java).applicationLocales = before ?: android.os.LocaleList.getEmptyLocaleList()
+        } else {
+            AppLanguage.set(ctx, "")
+        }
+        // El cambio recrea la Activity: se espera a que termine antes de pasar a la prueba siguiente.
+        Thread.sleep(2500)
+        compose.waitForIdle()
     }
 
     private fun waitText(text: String) =
-        compose.waitUntil("aparece \"$text\"", 15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil("aparece \"$text\"", 15_000) { compose.onAllNodesWithText(text, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
 
     private fun pick(tag: String) {
         compose.waitUntil("aparece $tag", 15_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }

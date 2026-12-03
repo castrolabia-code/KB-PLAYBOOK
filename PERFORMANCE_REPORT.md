@@ -69,6 +69,20 @@ La interfaz siempre usa la consulta paginada (34 a 41 ms). La inserción masiva 
 en uso real se importa libro por libro. La diferencia entre las dos APIs se debe a los emuladores de CI y
 no refleja teléfonos reales.
 
+## 2c. Apertura y memoria (emulador de CI, ejecución 47118617733, `StartupMemoryTest`)
+
+| Medida | API 29 | API 35 |
+|---|---|---|
+| Tiempo hasta ver el logo (3 aperturas, ms) | 1015 · 744 · 1059 (mediana 1015) | 963 · 1572 · 1315 (mediana 1315) |
+| "Displayed" informado por el sistema | 703 · 80 · 782 ms | 661 · 1124 · 760 ms |
+| Memoria PSS en Inicio | 320 MB | 326 MB |
+| PSS tras recorrer las cuatro secciones | 317 MB | 324 MB |
+| Perfil automático elegido | Ahorro (1 hilo, 25 s de búfer) | Ahorro (1 hilo, 25 s de búfer) |
+
+Son emuladores x86_64 de CI con poca RAM (por eso el perfil automático elige Ahorro), APK debug sin
+optimizar y proceso de pruebas instrumentadas incluido en la PSS. Sirven para detectar regresiones entre
+versiones; no son valores de un teléfono real. Recorrer las secciones no aumenta la memoria.
+
 ## 3. Tamaños de compilación (medidos el 2026-12-02)
 | Artefacto | Tamaño | Nota |
 |---|---|---|
@@ -82,5 +96,5 @@ no refleja teléfonos reales.
 Las voces no van en el APK: se descargan a pedido (67 a 132 MB cada paquete).
 
 ## 4. Pendiente de medir
-Tiempo de apertura (Macrobenchmark), tiempo hasta la primera palabra en un teléfono, memoria pico (PSS)
+Tiempo de apertura en un teléfono real (en emulador: ver 2c), tiempo hasta la primera palabra en un teléfono, memoria pico (PSS)
 por voz, batería y temperatura (hardware) y biblioteca de 5.000 o más libros (fase 3).

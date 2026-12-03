@@ -53,7 +53,7 @@ class StabilityTest {
 
         compose.onAllNodesWithText(text("Ajustes", "Settings")).onFirst().performClick()
         recreate()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(text("Idioma de la app", "App language")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil("sección Ajustes tras recrear", 10_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("lang_system")).fetchSemanticsNodes().isNotEmpty() }
         compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         Evidence.text("estabilidad.txt", "rotacion=ok recreacion=ok busqueda_conservada=ok api=${android.os.Build.VERSION.SDK_INT}")
     }

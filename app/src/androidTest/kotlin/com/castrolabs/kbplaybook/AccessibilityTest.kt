@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
@@ -113,22 +114,23 @@ class AccessibilityTest {
         tab("Biblioteca", "Library")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Alfa accesible sintético", substring = true).fetchSemanticsNodes().isNotEmpty() }
         listOf("view_COVERS", "view_GRID", "view_LIST", "shelf_AUTHOR").forEach { v ->
-            compose.onNodeWithTag("view_menu").performClick()
+            compose.onNodeWithTag("view_menu").performScrollTo().performClick()
             compose.waitForIdle()
             audit("Biblioteca menú Ver")
             compose.onNodeWithTag(v).performClick()
             audit("Biblioteca $v")
         }
-        compose.onNodeWithTag("filters").performClick()
-        Thread.sleep(600)
-        audit("Biblioteca Filtros")
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
-        Thread.sleep(400)
 
         tab("Voice Lab", "Voice Lab")
         auditScrolling("Voice Lab")
         tab("Ajustes", "Settings")
         auditScrolling("Ajustes")
+
+        // Al final, la hoja de Filtros (queda abierta: no hace falta cerrarla).
+        tab("Biblioteca", "Library")
+        compose.onNodeWithTag("filters").performScrollTo().performClick()
+        Thread.sleep(800)
+        audit("Biblioteca Filtros")
 
         val report = buildString {
             appendLine("controles_revisados=$checked problemas=${problems.size}")
