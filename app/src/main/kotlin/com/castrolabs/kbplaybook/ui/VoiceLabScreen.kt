@@ -1,5 +1,7 @@
 package com.castrolabs.kbplaybook.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -165,9 +167,12 @@ private fun SystemVoices(ui: VoiceLabUi, vm: VoiceLabViewModel, sample: String) 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ui.systemEngines.forEach { e -> FilterChip(e.packageName == ui.selectedSystemEngine, onClick = { vm.selectSystemEngine(e.packageName) }, label = { Text(e.label) }) }
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(ui.showAllLanguages, role = Role.Switch, onValueChange = vm::setShowAll),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(stringResource(R.string.diag_show_all_languages), Modifier.weight(1f))
-            Switch(ui.showAllLanguages, vm::setShowAll)
+            Switch(ui.showAllLanguages, onCheckedChange = null)
         }
         ui.systemVoices.filter { ui.showAllLanguages || it.languageTag.startsWith("es") }.take(40).forEach { v ->
             Row(Modifier.fillMaxWidth().selectable(v.id == ui.selectedSystemVoice, role = Role.RadioButton) { vm.selectSystemVoice(v) }, verticalAlignment = Alignment.CenterVertically) {

@@ -323,6 +323,13 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
         if (n.isAudioBook) audio.togglePlayPause() else narration.togglePlayPause()
     }
 
+    /** Pausa lo que esté sonando (libro o audiolibro), si suena algo. */
+    fun pauseIfPlaying() {
+        val n = _now.value
+        val playing = if (n.isAudioBook) audio.state.value.playing else n.narration.playing
+        if (playing) togglePlayPause()
+    }
+
     /** Reanuda; si no hay sesión cargada (p. ej. tras reiniciar el teléfono), retoma el último libro escuchado. */
     fun resumeOrToggle() {
         val n = _now.value

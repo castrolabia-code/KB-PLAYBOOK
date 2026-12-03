@@ -11,6 +11,8 @@ import com.castrolabs.kbplaybook.R
 import com.castrolabs.kbplaybook.engine.voicepack.VoicePackException
 import com.castrolabs.kbplaybook.core.audio.VoiceSampleCheck
 import com.castrolabs.kbplaybook.core.audio.VoiceSampleReport
+import com.castrolabs.kbplaybook.core.audio.UnsupportedAudioException
+import com.castrolabs.kbplaybook.core.audio.VoiceSampleImport
 import com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog
 import com.castrolabs.kbplaybook.narration.VoiceSource
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,14 @@ data class MyVoiceUi(
     val canSave: Boolean = false,
     /** Instalando el modelo desde un archivo elegido por el usuario. */
     val installing: Boolean = false,
+    /** Leyendo y preparando un archivo de audio elegido por el usuario. */
+    val importing: Boolean = false,
+    /** De dónde salió la muestra pendiente de guardar. */
+    val pendingFromFile: Boolean = false,
+    /** Si vino de un archivo: segundo donde empieza el tramo elegido y duración leída. */
+    val importStartSecond: Double = 0.0,
+    val importSourceSeconds: Double = 0.0,
+    val importTruncated: Boolean = false,
     val error: String? = null,
 )
 
@@ -78,7 +88,7 @@ class MyVoiceViewModel(app: Application) : AndroidViewModel(app) {
         if (!_ui.value.consent || recordJob != null) return
         pending = null
         val r = MicRecorder(maxSeconds = MAX_RECORD_SECONDS).also { recorder = it }
-        _ui.update { it.copy(recording = true, elapsedMs = 0, level = 0f, report = null, canSave = false, error = null) }
+        _ui.update { it.copy(recording = true, elapsedMs = 0, level = 0f, report = null, canSave = false, pendingFromFile = false, error = null) }
         recordJob = viewModelScope.launch {
             val result = runCatching { r.record { ms, rms -> _ui.update { it.copy(elapsedMs = ms, level = rms) } } }
             recordJob = null
@@ -96,6 +106,48 @@ class MyVoiceViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stopRecording() { recorder?.stop() }
 
+    /**
+     * Usa una grabación ya hecha (WAV, MP3, M4A, FLAC, OGG…), por ejemplo con un micrófono de estudio: se pasa a mono
+     * a 24 kHz, se elige el tramo de 10 s con más voz, se ajusta el nivel y se revisa igual que una grabación del
+     * micrófono. El archivo original no se modifica ni se copia: solo se guarda el tramo elegido, al tocar Guardar.
+     */
+    fun importFile(uri: Uri) {
+        if (!_ui.value.consent || _ui.value.importing || recordJob != null) return
+        val app = getApplication<Application>()
+        pending = null
+        _ui.update { it.copy(importing = true, report = null, canSave = false, error = null) }
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.Default) {
+                    val decoded = withContext(Dispatchers.IO) { AudioFileDecoder.decode(app, uri) }
+                    val prepared = VoiceSampleImport.prepare(decoded.mono, decoded.sampleRate, MyVoiceStore.SAMPLE_RATE, MyVoiceStore.REFERENCE_SECONDS)
+                    Triple(decoded, prepared, prepared.check(MyVoiceStore.SAMPLE_RATE))
+                }
+            }.onSuccess { (decoded, prepared, report) ->
+                val longEnough = prepared.samples.size >= MyVoiceStore.SAMPLE_RATE * MyVoiceStore.REFERENCE_SECONDS
+                pending = prepared.samples.takeIf { report.ok && longEnough }
+                _ui.update {
+                    it.copy(
+                        importing = false, report = report, canSave = pending != null, pendingFromFile = true,
+                        recordedMs = prepared.samples.size * 1000L / MyVoiceStore.SAMPLE_RATE,
+                        importStartSecond = prepared.startSecond, importSourceSeconds = prepared.sourceSeconds,
+                        importTruncated = decoded.truncated,
+                    )
+                }
+            }.onFailure { e ->
+                val msg = if (e is UnsupportedAudioException) app.getString(R.string.myvoice_upload_unsupported) else e.message
+                _ui.update { it.copy(importing = false, error = msg) }
+            }
+        }
+    }
+
+    /** Reproduce la muestra pendiente (antes de guardarla), para que el usuario escuche qué tramo se eligió. */
+    fun playPending() {
+        val samples = pending ?: return
+        graph.playback.pauseIfPlaying()
+        viewModelScope.launch(Dispatchers.IO) { runCatching { SamplePlayer.play(samples, MyVoiceStore.SAMPLE_RATE) } }
+    }
+
     fun save() {
         val samples = pending ?: return
         val report = _ui.value.report ?: return
@@ -104,7 +156,7 @@ class MyVoiceViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     store.save(samples, MyVoiceStore.SAMPLE_RATE, report, consentAtMs = System.currentTimeMillis(), nowMs = System.currentTimeMillis())
                 }
-            }.onSuccess { pending = null; _ui.update { it.copy(report = null, canSave = false) }; refresh() }
+            }.onSuccess { pending = null; _ui.update { it.copy(report = null, canSave = false, pendingFromFile = false) }; refresh() }
                 .onFailure { e -> _ui.update { it.copy(error = e.message) } }
         }
     }
@@ -136,7 +188,7 @@ class MyVoiceViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun discard() { pending = null; _ui.update { it.copy(report = null, canSave = false, recordedMs = 0) } }
+    fun discard() { SamplePlayer.stop(); pending = null; _ui.update { it.copy(report = null, canSave = false, recordedMs = 0, pendingFromFile = false) } }
 
     fun use() {
         val v = store.voice() ?: return
@@ -169,7 +221,7 @@ class MyVoiceViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    override fun onCleared() { recorder?.stop() }
+    override fun onCleared() { recorder?.stop(); SamplePlayer.stop() }
 
     companion object {
         const val MAX_RECORD_SECONDS = 20

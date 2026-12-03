@@ -39,6 +39,23 @@
   teléfonos "low RAM", Alta calidad con 6 GB y 8 núcleos, y Equilibrado en el resto. `PerformancePlanTest` (3, JVM).
 - `StartupMemoryTest`: tiempo hasta ver el logo (3 aperturas), línea "Displayed" del sistema y memoria PSS en Inicio
   y tras recorrer las secciones (valores de emulador, para detectar regresiones).
+- Auditoría: la zona táctil se mide como la usa el sistema (`touchBoundsInRoot`, con la extensión a 48 dp de Compose)
+  y solo en controles enteros en pantalla. Los interruptores de Ajustes y "mostrar todos los idiomas" de Voice Lab
+  ahora son la fila entera (nombre para TalkBack, rol Interruptor y 48 dp).
+
+### Agregado (pedido del propietario, 2026-12-03) — Mi voz más simple y subir una grabación
+- **Guía de 4 pasos** en Mi voz: 1 permiso · 2 muestra · 3 modelo · 4 escuchar y usar. Cada paso dice qué hacer, se
+  marca con ✓ al completarse y los siguientes se ven atenuados hasta entonces. Consejos plegables para teléfono y para
+  micrófono de estudio.
+- **Subir una grabación** (WAV, MP3, M4A/AAC, FLAC, OGG/Opus) como alternativa a grabar con el teléfono. WAV de
+  8/16/24/32 bits, coma flotante 32/64 y WAVE_FORMAT_EXTENSIBLE con lector propio (`WavReader`); el resto con los
+  decodificadores de Android. Se leen hasta 2 minutos, se pasa a mono, se quita la continua, se remuestrea a 24 kHz con
+  sinc enventanado (Blackman, sin aliasing), se elige solo el tramo de 10 s con más voz, se ajusta el pico a −3 dBFS
+  (hasta +30 dB) y se suavizan los bordes. La saturación se mide sobre el original. Misma revisión de calidad que la
+  grabación; se puede **escuchar la muestra** antes de guardarla. El archivo original no se copia ni se modifica.
+- `VoiceSampleImportTest` (8, JVM: mono, remuestreo 48→24 / 44,1→24 / 16→24 kHz con rechazo de 15 kHz, tramo con
+  más voz, toma de estudio baja, saturación, formatos WAV, límite y rechazo). `MyVoiceTest`: subir WAV 24 bits estéreo
+  48 kHz y M4A codificado en el emulador, rechazo de un archivo que no es audio, guardado de 10 s, y la guía paso a paso.
 
 ### Agregado (pedido del propietario, 2026-12-03)
 - **Interfaz en portugués** (`values-pt`, 436 textos y plurales, redacción de Brasil) además de español e inglés.

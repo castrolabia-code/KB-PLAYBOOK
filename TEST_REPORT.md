@@ -4,6 +4,16 @@ Toda cifra de este informe sale de una ejecución registrada. Las pruebas que re
 se indican como tales y **no** se dan por aprobadas.
 
 
+## Fase 9 y Mi voz (2026-12-03)
+- CI 47107166040, 47118617733, 47122985257: build, lint y unitarias en verde; emulador en rojo mientras se ajustaban
+  las pruebas nuevas (cambio de idioma en API 29, títulos en mayúsculas, efectos entre pruebas, y la auditoría medía
+  el tamaño dibujado: 97 "problemas" que eran botones de 40 dp y chips de 32 dp con zona táctil real de 48 dp).
+- CI 47126899143 (00b8400): API 29 con **2 problemas reales** de accesibilidad (interruptores sin nombre en Ajustes y
+  Voice Lab); el resto de las pruebas en verde. Corregido haciendo de la fila entera el interruptor.
+- Local, Mi voz con subida de archivos: `./gradlew :core-audio:test` → código 0 (`VoiceSampleImportTest` 8 de 8;
+  primer intento falló porque el límite de +24 dB no alcanzaba una toma de −30 dBFS: se subió a +30 dB).
+  `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin :app:lintDebug` → código 0. Emulador: pendiente en CI.
+
 ## Mejoras de UI pedidas por el propietario (2026-12-03) — local
 - `./gradlew -q :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin` → código de salida 0
   (primer intento: lint `StateFlowValueCalledInComposition` en el diálogo de borrado; corregido).

@@ -43,6 +43,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Avanzadas | Órdenes de voz | Implementada | `VoiceCommandParserTest`; micrófono real: prueba del propietario |
 | Fase 8 | KB Smart Recap (resumen extractivo local) | Implementada | `ExtractiveSummarizerTest` (JVM) |
 | Fase 8 | KB My Voice: consentimiento, grabación, revisión de calidad, perfil local, borrado | Implementada · emulador en CI | `VoiceSampleCheckTest`, `MyVoiceStoreTest`, `MyVoiceTest` |
+| Fase 8 | KB My Voice: guía de 4 pasos y subir una grabación (WAV/MP3/M4A/FLAC/OGG) | Implementada · JVM aprobada · emulador en CI | `VoiceSampleImportTest` (8), `MyVoiceTest` |
 | Fase 8 | KB My Voice: modelo español (Pocket TTS) convertido a ONNX y verificado | **Probada** (CI) · **no publicado** | `myvoice-export` 47076865031: paridad 5×10⁻⁷, tokens idénticos; D-030 |
 | Fase 8 | KB My Voice: escuchar y narrar con tu voz | **Probada** (emulador, paquete real) · descarga automática bloqueada | `myvoice-device` 47081356221 (RTF 0,84, 1 hilo); se instala desde archivo; publicación: D-030 |
 | Fase 8 | Diccionario de pronunciación | Implementada · emulador en CI | `PronunciationDictionaryTest` (5), `PronunciationStoreTest` (2), `PronunciationUiTest` |
