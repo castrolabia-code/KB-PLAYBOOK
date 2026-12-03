@@ -61,7 +61,7 @@ jobs:
           script: |
             for i in $(seq 1 60); do adb shell pm path android >/dev/null 2>&1 && adb shell cmd package list packages >/dev/null 2>&1 && break; sleep 2; done; sleep 15
             adb push pack/kb-myvoice-es.tar.bz2 /data/local/tmp/kb-myvoice-es.tar.bz2
-            ok=0; ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.castrolabs.kbplaybook.MyVoiceSynthesisTest -Pandroid.testInstrumentationRunnerArguments.myvoicePack=/data/local/tmp/kb-myvoice-es.tar.bz2 || ok=1; adb logcat -d -s AndroidRuntime:E sherpa-onnx:W | tail -80; exit $ok
+            ok=0; ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.castrolabs.kbplaybook.MyVoiceSynthesisTest -Pandroid.testInstrumentationRunnerArguments.myvoicePack=/data/local/tmp/kb-myvoice-es.tar.bz2 || ok=1; adb logcat -d -s AndroidRuntime:E sherpa-onnx:W | tail -80; exit $ok
       - name: Publicar evidencia
         if: always()
         run: |

@@ -32,6 +32,12 @@ correcto) y no se guarda nada. La grabación con voz real es prueba del propieta
 los 7 archivos coinciden con su SHA256SUMS. `PackArchiveTest` (4) en verde: acepta el `.tar.bz2` o el `.zip` del
 artefacto de GitHub.
 
+**Mi voz en Android** (`myvoice-device` 47079868404, emulador API 35 x86_64, 2 núcleos, **1 hilo** de inferencia):
+el paquete se instaló con el instalador de la app en 40,1 s (huella verificada) y `MyVoiceSynthesisTest` narró 3 frases con
+una referencia sintética: RTF 1,60 (primera, incluye la carga), 1,12 y 1,17 → **RTF 1,14** sin la primera; RMS 0,06–0,07.
+El job quedó en rojo solo porque el filtro de clase se aplicó también a los módulos de biblioteca (corregido: se ejecuta
+`:app:connectedDebugAndroidTest`).
+
 `MyVoiceSynthesisTest` (paquete real + referencia sintética, RTF en Android) corre solo en el workflow
 `myvoice-device`; en la CI general queda **omitida** porque no hay paquete en el emulador.
 
