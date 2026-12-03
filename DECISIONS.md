@@ -307,3 +307,10 @@ Propuesta (requiere al propietario): crear una cuenta de Hugging Face, aceptar l
 un token como secreto de GitHub Actions; un job de CI exporta el modelo español, lo verifica y lo publica como
 paquete descargable con SHA-256. Recién entonces se construye la pantalla (grabación con consentimiento,
 control de ruido, perfil, vista previa, borrado). Hasta entonces, My Voice no aparece en la app.
+
+**Laboratorio (03/12, ejecución 47017749676, código oficial de Kyutai en CPU de GitHub, 4 hilos):** el propietario
+habilitó `HF_TOKEN`. Modelo `spanish` (109,5 M parámetros): RTF 0,34 clonando "lola" y "alba" (voz grabada en inglés).
+Modelo `spanish_24l` (336,1 M, vista previa de Kyutai): RTF 0,95. Muestras enviadas al propietario para juzgar.
+Para el motor de la app falta: convertir el tokenizador `tokenizer.json` al formato de sherpa-onnx y exportar el
+codificador incluyendo el marcador `bos_before_voice` (el motor no lo agrega). En teléfonos se espera más lento que en
+CI: el estándar es el candidato.
