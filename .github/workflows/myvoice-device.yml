@@ -1,0 +1,76 @@
+# KB My Voice en un emulador Android: instala el paquete real del modelo (artefacto de myvoice-export) con el
+# instalador de la app y narra con una referencia sintética. Mide el RTF del motor (sherpa-onnx) en Android.
+name: myvoice-device
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/myvoice-device.yml"
+      - "app/src/androidTest/kotlin/com/castrolabs/kbplaybook/MyVoiceSynthesisTest.kt"
+      - "engine-tts-neural/src/main/**"
+      - "engine-voicepack/src/main/**"
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # Ejecución de myvoice-export cuyo paquete fija el catálogo (SHA-256 a0073608…). El artefacto dura 14 días.
+  EXPORT_RUN: "47077606946"
+  PACK_SHA256: a007360835a59257e9898a8a583975ecc729e9b09357375267aff91661152a8c
+
+jobs:
+  device:
+    name: Mi voz en emulador (API 35)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: myvoice-es-pack
+          path: pack
+          run-id: ${{ env.EXPORT_RUN }}
+          github-token: ${{ github.token }}
+      - name: Verificar el paquete
+        run: |
+          ls -la pack
+          echo "$PACK_SHA256  pack/kb-myvoice-es.tar.bz2" | sha256sum -c -
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Compilar APKs de prueba
+        run: ./gradlew assembleDebug assembleDebugAndroidTest || (sleep 30 && ./gradlew assembleDebug assembleDebugAndroidTest)
+      - name: Ejecutar en emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim
+          disable-animations: true
+          script: |
+            for i in $(seq 1 60); do adb shell pm path android >/dev/null 2>&1 && adb shell cmd package list packages >/dev/null 2>&1 && break; sleep 2; done; sleep 15
+            adb push pack/kb-myvoice-es.tar.bz2 /data/local/tmp/kb-myvoice-es.tar.bz2
+            ok=0; ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.castrolabs.kbplaybook.MyVoiceSynthesisTest -Pandroid.testInstrumentationRunnerArguments.myvoicePack=/data/local/tmp/kb-myvoice-es.tar.bz2 || ok=1; adb logcat -d -s AndroidRuntime:E sherpa-onnx:W | tail -80; exit $ok
+      - name: Publicar evidencia
+        if: always()
+        run: |
+          shopt -s nullglob globstar
+          OUT=app/build/outputs/connected_android_test_additional_output
+          for f in $OUT/**/*.txt; do echo "::group::$(basename "$f")"; cat "$f"; echo "::endgroup::"; cat "$f" >> "$GITHUB_STEP_SUMMARY"; done
+          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1 || true
+          for f in $OUT/**/myvoice_*.wav; do
+            g="${f%.wav}.mp3"; ffmpeg -loglevel error -y -i "$f" -b:a 64k "$g" || g="$f"
+            echo "BEGIN-AUDIO $(basename "$g")"; base64 -w 0 "$g"; echo; echo "END-AUDIO"
+          done
+          grep -h "rtf_sin_primer_segmento" $OUT/**/*.txt || echo "sin resultado de la prueba"
