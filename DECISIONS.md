@@ -387,3 +387,5 @@ propietario; él responde por sus derechos de uso). El emblema se recortó del o
 56 % del lienzo), ícono monocromo (Android 13+), pantalla de inicio y logo horizontal de la app ("KB" cian +
 "PLAYBOOK" claro). Fondo del ícono: pizarra azulada en degradado, como el del original. Sustituye al emblema vectorial
 dorado anterior. El tema de la app sigue dorado: cambiarlo a cian es decisión del propietario.
+
+**Propietario (03/12):** el nombre bajo el ícono queda "KB-PLAYBOOK", con guion ("dejalo con guion").
