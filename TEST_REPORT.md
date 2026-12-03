@@ -23,7 +23,17 @@ Muestras (MP3) enviadas al propietario para juzgar la calidad. El RTF en teléfo
 `WavWriterTest.lecturaIdaYVuelta` — en verde localmente (`./gradlew testDebugUnitTest lintDebug`, código 0).
 
 **Prueba en emulador:** `MyVoiceTest` (consentimiento, grabación con el micrófono virtual, veredicto de la revisión;
-borrado de un perfil sintético desde la interfaz) — resultado en CI pendiente al cierre de este texto.
+borrado de un perfil sintético desde la interfaz) — **CI `ci` 47077606627 (029862f): ✅ success**, 22 de 22 pruebas
+instrumentadas en API 29 y API 35. El micrófono virtual del emulador graba silencio: la revisión la **rechaza** (es lo
+correcto) y no se guarda nada. La grabación con voz real es prueba del propietario.
+
+**Paquete instalable:** `kb-myvoice-es.tar.bz2`, 80 821 164 bytes, SHA-256
+`a007360835a59257e9898a8a583975ecc729e9b09357375267aff91661152a8c` (`myvoice-export` 47077606946). Extraído en CI,
+los 7 archivos coinciden con su SHA256SUMS. `PackArchiveTest` (4) en verde: acepta el `.tar.bz2` o el `.zip` del
+artefacto de GitHub.
+
+`MyVoiceSynthesisTest` (paquete real + referencia sintética, RTF en Android) corre solo en el workflow
+`myvoice-device`; en la CI general queda **omitida** porque no hay paquete en el emulador.
 
 ## Ejecución de referencia: CI verde completo
 
