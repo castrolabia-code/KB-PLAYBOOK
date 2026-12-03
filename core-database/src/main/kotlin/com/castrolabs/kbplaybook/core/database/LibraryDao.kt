@@ -153,6 +153,12 @@ interface LibraryDao {
     )
     fun observeCollections(): Flow<List<CollectionWithCount>>
 
+    @Query(
+        """SELECT c.id AS id, c.name AS name, COUNT(bc.book_id) AS count FROM collections c
+        LEFT JOIN book_collections bc ON bc.collection_id = c.id GROUP BY c.id ORDER BY c.sort_order, c.name""",
+    )
+    suspend fun collections(): List<CollectionWithCount>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addToCollection(refs: List<BookCollectionCrossRef>)
 

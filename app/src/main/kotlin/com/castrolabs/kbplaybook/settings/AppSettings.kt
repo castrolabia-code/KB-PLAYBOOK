@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 enum class VisualizerStyle { WAVEFORM, SPECTRUM, BARS, CIRCULAR, RING, MINIMAL, OFF }
 
+/** Modos de escucha del reproductor (§14). */
+enum class ListeningMode { NORMAL, DRIVE, WALK, SLEEP, STUDY, IMMERSIVE }
+
 /** Preferencias de la app. Valores por defecto pensados para la mayoría; todo es configurable en Ajustes. */
 data class Settings(
     val theme: KbThemeMode = KbThemeMode.PREMIUM_BLACK_GOLD,
@@ -33,6 +36,13 @@ data class Settings(
     val sleepFadeOut: Boolean = true,
     /** Límite de la caché de audio, en MB. */
     val cacheLimitMb: Int = 1024,
+    val listeningMode: ListeningMode = ListeningMode.NORMAL,
+    /** Modo Auto: mantener la pantalla encendida (teléfono en soporte). */
+    val driveKeepScreenOn: Boolean = true,
+    /** Modo Caminata: reanudar al reconectar auriculares o Bluetooth. */
+    val walkAutoResume: Boolean = true,
+    /** Modo Descanso: atenuación de la pantalla (0 = sin atenuar, 0.9 = casi negra). */
+    val sleepDim: Float = 0.7f,
 )
 
 class AppSettings(context: Context) {
@@ -61,6 +71,10 @@ class AppSettings(context: Context) {
             paragraphPauseMs = p.getInt("paragraphPause", d.paragraphPauseMs),
             sleepFadeOut = p.getBoolean("sleepFade", d.sleepFadeOut),
             cacheLimitMb = p.getInt("cacheMb", d.cacheLimitMb),
+            listeningMode = runCatching { ListeningMode.valueOf(p.getString("mode", d.listeningMode.name)!!) }.getOrDefault(d.listeningMode),
+            driveKeepScreenOn = p.getBoolean("driveScreenOn", d.driveKeepScreenOn),
+            walkAutoResume = p.getBoolean("walkResume", d.walkAutoResume),
+            sleepDim = p.getFloat("sleepDim", d.sleepDim),
         )
     }
 
@@ -84,6 +98,8 @@ class AppSettings(context: Context) {
             putFloat("vizIntensity", s.visualizerIntensity); putFloat("vizSensitivity", s.visualizerSensitivity)
             putFloat("vizSmoothing", s.visualizerSmoothing); putLong("vizColor", s.visualizerColor)
             putInt("paragraphPause", s.paragraphPauseMs); putBoolean("sleepFade", s.sleepFadeOut); putInt("cacheMb", s.cacheLimitMb)
+            putString("mode", s.listeningMode.name); putBoolean("driveScreenOn", s.driveKeepScreenOn)
+            putBoolean("walkResume", s.walkAutoResume); putFloat("sleepDim", s.sleepDim.coerceIn(0f, 0.9f))
         }
     }
 }

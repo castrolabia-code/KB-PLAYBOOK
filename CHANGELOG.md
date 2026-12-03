@@ -1,5 +1,26 @@
 # Changelog — KB-PLAYBOOK
 
+## [0.7.0-fase6] — 2026-12-03
+
+### Agregado
+- **Modos de escucha** desde el chip "Modo" del reproductor:
+  - **Auto**: botones enormes y alto contraste, sin animaciones, pantalla encendida opcional.
+  - **Caminata**: controles por auriculares, sin visualizador y **reanudación al reconectar** los auriculares.
+  - **Descanso**: temporizador a mano (15, 30, 60 min o fin del capítulo) y pantalla atenuada regulable.
+  - **Estudio**: texto sincronizado con resaltado, tocar para saltar, repetir fragmento, notas y búsqueda en el libro.
+  - **Inmersivo**: portada de fondo, visualizador grande y controles que se ocultan.
+- **Android Auto**: biblioteca navegable en la pantalla del auto (Continuar, Biblioteca, Favoritos,
+  Recientes, Colecciones), búsqueda por voz ("reproducir…") y reanudación desde el sistema.
+- **Tablets**: navegación lateral y ancho de lectura cómodo.
+- Ajustes "Modos de escucha".
+
+### Corregido
+- La prueba del reproductor detenía el reproductor desde un hilo incorrecto (falla de la prueba, no de la app).
+
+### Seguridad
+- Solo Android Auto, el sistema y la propia app pueden listar los libros a través del servicio multimedia.
+
+
 ## [0.6.0-fase5] — 2026-12-03
 
 ### Agregado

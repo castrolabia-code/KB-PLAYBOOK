@@ -61,6 +61,7 @@ import com.castrolabs.kbplaybook.library.authorsOf
 import com.castrolabs.kbplaybook.narration.NowPlaying
 import com.castrolabs.kbplaybook.narration.PlaybackManager
 import com.castrolabs.kbplaybook.narration.SleepTimer
+import com.castrolabs.kbplaybook.settings.ListeningMode
 
 @Composable
 fun PlayerScreen(vm: PlayerViewModel, onClose: () -> Unit, onOpenVoiceLab: () -> Unit) {
@@ -73,6 +74,15 @@ fun PlayerScreen(vm: PlayerViewModel, onClose: () -> Unit, onOpenVoiceLab: () ->
     val context = LocalContext.current
     LaunchedEffect(toast) {
         if (toast != null) { android.widget.Toast.makeText(context, R.string.player_bookmark_added, android.widget.Toast.LENGTH_SHORT).show(); vm.consumeToast() }
+    }
+
+    val mode = settings.listeningMode
+    if (book != null || now.segments.isNotEmpty()) {
+        when (mode) {
+            ListeningMode.DRIVE -> { DriveModeScreen(vm, now, settings) { vm.setMode(ListeningMode.NORMAL) }; return }
+            ListeningMode.IMMERSIVE -> { ImmersiveScreen(vm, now, settings) { vm.setMode(ListeningMode.NORMAL) }; return }
+            else -> Unit
+        }
     }
 
     Box(
@@ -92,16 +102,38 @@ fun PlayerScreen(vm: PlayerViewModel, onClose: () -> Unit, onOpenVoiceLab: () ->
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.player_empty), style = MaterialTheme.typography.bodyLarge) }
                     return@Column
                 }
-                if (landscape) {
+                val controls: @Composable () -> Unit = {
+                    Controls(vm, now, settings.rewindSeconds, settings.forwardSeconds, onOpenVoiceLab) { sheet = it }
+                    when (mode) {
+                        ListeningMode.WALK -> WalkBanner(settings) { v -> vm.updateSettings { it.copy(walkAutoResume = v) } }
+                        ListeningMode.SLEEP -> SleepPanel(vm, now, settings)
+                        else -> Unit
+                    }
+                }
+                if (mode == ListeningMode.STUDY) {
+                    if (landscape) {
+                        Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                            Column(Modifier.weight(0.4f).verticalScroll(rememberScrollState())) { Details(now); controls() }
+                            StudyPanel(vm, now, Modifier.weight(0.6f).fillMaxSize())
+                        }
+                    } else {
+                        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                            Text(book?.title ?: "", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(now.chapterTitles.getOrNull(now.currentChapter) ?: "", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            controls()
+                            StudyPanel(vm, now, Modifier.fillMaxWidth().weight(1f))
+                        }
+                    }
+                } else if (landscape) {
                     Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         CoverAndVisualizer(vm, now, settings, Modifier.weight(0.42f))
-                        Column(Modifier.weight(0.58f).verticalScroll(rememberScrollState())) { Details(now); Controls(vm, now, settings.rewindSeconds, settings.forwardSeconds, onOpenVoiceLab) { sheet = it } }
+                        Column(Modifier.weight(0.58f).verticalScroll(rememberScrollState())) { Details(now); controls() }
                     }
                 } else {
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         CoverAndVisualizer(vm, now, settings, Modifier.widthIn(max = 320.dp).fillMaxWidth())
                         Details(now)
-                        Controls(vm, now, settings.rewindSeconds, settings.forwardSeconds, onOpenVoiceLab) { sheet = it }
+                        controls()
                         Spacer(Modifier.height(24.dp))
                     }
                 }
@@ -126,7 +158,9 @@ private fun CoverAndVisualizer(vm: PlayerViewModel, now: NowPlaying, settings: c
         Spacer(Modifier.height(12.dp))
         val vizColor = if (settings.visualizerColor != 0L) Color(settings.visualizerColor) else MaterialTheme.colorScheme.primary
         AudioVisualizer(
-            pcm = vm.playback.pcm, style = settings.visualizer, active = now.narration.playing, color = vizColor,
+            pcm = vm.playback.pcm,
+            style = if (settings.listeningMode == ListeningMode.WALK || settings.listeningMode == ListeningMode.SLEEP) com.castrolabs.kbplaybook.settings.VisualizerStyle.OFF else settings.visualizer,
+            active = now.narration.playing, color = vizColor,
             intensity = settings.visualizerIntensity, sensitivity = settings.visualizerSensitivity, smoothing = settings.visualizerSmoothing,
             onActiveChange = vm::setVisualizerActive,
             modifier = Modifier.fillMaxWidth().height(if (settings.visualizer in setOf(com.castrolabs.kbplaybook.settings.VisualizerStyle.CIRCULAR, com.castrolabs.kbplaybook.settings.VisualizerStyle.RING)) 120.dp else 56.dp),
@@ -206,6 +240,7 @@ private fun Controls(vm: PlayerViewModel, now: NowPlaying, rewind: Int, forward:
         AssistChip(onClick = vm::addBookmark, enabled = now.book != null, label = { Text(stringResource(R.string.player_add_bookmark)) })
         AssistChip(onClick = { onSheet(PlayerSheet.BOOKMARKS) }, enabled = now.book != null, label = { Text(stringResource(R.string.player_bookmarks)) })
         AssistChip(onClick = { onSheet(PlayerSheet.CHAPTERS) }, enabled = now.chapterTitles.isNotEmpty(), label = { Text(stringResource(R.string.player_chapters)) })
+        ModeChip(settings.listeningMode, vm::setMode)
         if (!now.isAudioBook) AssistChip(onClick = onOpenVoiceLab, label = { Text(stringResource(R.string.player_voice)) })
     }
 }

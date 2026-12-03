@@ -1,4 +1,4 @@
-# Manual de usuario — KB-PLAYBOOK (versión de prueba 0.6.0-fase5)
+# Manual de usuario — KB-PLAYBOOK (versión de prueba 0.7.0-fase6)
 
 Esta versión de prueba sirve para importar tus libros, escuchar las voces neuronales y comprobar la
 narración en tu teléfono. La biblioteca completa y el reproductor definitivo llegan en las fases 3 y 4.
@@ -30,6 +30,18 @@ Abajo están **Inicio**, **Biblioteca**, **Voice Lab** y **Ajustes**. Mientras e
 - La narración sigue con la pantalla apagada; en la notificación y en la pantalla bloqueada tenés Play/Pausa, capítulo anterior/siguiente y los saltos.
 - Los botones de auriculares y del auto funcionan igual. Si tocás Play sin haber abierto la app, retoma el último libro que estabas escuchando.
 - Una llamada o un aviso del GPS pausan la narración, que sigue sola al terminar. Si desconectás los auriculares, se pausa.
+
+## Modos de escucha
+En el reproductor, tocá **Modo** y elegí:
+- **Auto**: botones grandes para usar de un vistazo; la pantalla queda encendida (se puede cambiar en Ajustes). En marcha, usá los controles del volante o Android Auto.
+- **Caminata**: apagá la pantalla y usá los botones de los auriculares. Si se desconectan, se pausa; al reconectarlos, sigue sola (desactivable).
+- **Descanso**: elegí cuándo detenerse (15, 30, 60 minutos o fin del capítulo) y atenuá la pantalla.
+- **Estudio**: ves el texto del capítulo con la frase actual resaltada. Tocá una frase para ir ahí, **Repetir fragmento** para escucharla en bucle, **Nota** para guardar un apunte (aparece en Marcadores) y buscá palabras en todo el libro.
+- **Inmersivo**: portada de fondo y visualizador grande; tocá la pantalla para mostrar u ocultar los controles.
+**Salir del modo** vuelve al reproductor normal.
+
+## Android Auto
+Conectá el teléfono al auto: KB-PLAYBOOK aparece entre las apps de audio. Podés elegir un libro en Continuar, Biblioteca, Favoritos, Recientes o Colecciones, o decir "reproducir *título* en KB-PLAYBOOK".
 
 ## Voice Lab
 Descargá voces, escuchalas con tu propio texto y elegí la voz global. En la ficha de cada libro podés elegir una voz distinta para ese libro.

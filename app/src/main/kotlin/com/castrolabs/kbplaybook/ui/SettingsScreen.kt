@@ -90,6 +90,10 @@ fun SettingsScreen(vm: SettingsViewModel, modifier: Modifier = Modifier) {
         item { SliderRow(stringResource(R.string.settings_resume_rewind, s.resumeRewindSeconds), s.resumeRewindSeconds.toFloat(), 0f..30f, 5) { v -> vm.update { it.copy(resumeRewindSeconds = v.toInt()) } } }
         item { ToggleRow(stringResource(R.string.settings_sleep_fade), s.sleepFadeOut) { v -> vm.update { it.copy(sleepFadeOut = v) } } }
 
+        item { SectionTitle(stringResource(R.string.settings_modes)) }
+        item { ToggleRow(stringResource(R.string.settings_drive_screen_on), s.driveKeepScreenOn) { v -> vm.update { it.copy(driveKeepScreenOn = v) } } }
+        item { ToggleRow(stringResource(R.string.mode_walk_resume), s.walkAutoResume) { v -> vm.update { it.copy(walkAutoResume = v) } } }
+
         item { SectionTitle(stringResource(R.string.settings_visualizer)) }
         item {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -48,6 +48,28 @@ identidad negro y dorado se ve correcta y la UI está en español.
 | 46953534065 | Publicación de evidencia y API 29 `Broken pipe` | Script de evidencia frágil y `-change-locale` reiniciaba el sistema en API 29 → TestStorage y locale solo en API 35 |
 | 46956675168 | `initializationError` en `NeuralNarrationTest` | Un método de prueba devolvía `StringBuilder` (no `void`) → retorno `Unit` explícito |
 
+## Fases 4, 5 y 6 (2026-12-03)
+
+### Fases 4 y 5 — ejecuciones 47001244417 (17c6ee2) y 47001613264 (bc5b15a)
+- **Compilación, pruebas JVM y lint:** verde.
+- **Instrumentadas (API 29 y 35):** 13 de 14 aprobadas. Falló `PlayerUiTest.reproductorCompletoYMiniReproductor`
+  con `IllegalStateException: Player is accessed on the wrong thread` (hilo `Instr: AndroidJUnitRunner`).
+  La causa estaba en la **limpieza de la prueba** (`@After` llamaba a `playback.stop()` fuera del hilo
+  principal), no en la app. Corregido con `runOnMainSync`. Las ejecuciones 47003178780 y 47003230345
+  (fase 5) tienen el mismo error de prueba.
+
+### Fase 6 — local (contenedor de desarrollo)
+| Comando | Resultado |
+|---|---|
+| `./gradlew :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin` | EXIT 0 |
+| `./gradlew :app:testDebugUnitTest :core-database:testDebugUnitTest` | EXIT 0 |
+| `./gradlew :app:lintDebug` | EXIT 0 (antes: `MissingIntentFilterForMediaSearch`, `WrongConstant`, `ContextCastToActivity`, `InlinedApi` → corregidos) |
+
+Nueva prueba instrumentada `ModesAndAutoTest`: conecta un `MediaBrowser` real al servicio (como Android
+Auto), recorre raíz y Biblioteca, busca, elige un libro y verifica que se reproduce; captura los modos
+Auto, Estudio e Inmersivo y comprueba el texto sincronizado. **Resultado en CI: pendiente** (se completa al
+terminar la ejecución del commit de la fase 6).
+
 ## Fases 2 y 3 (2026-12-02) — CI verde completo
 
 **Ejecución 46975284340** (commit `12231e7`): https://github.com/castrolabia-code/kb-playbook/actions/runs/46975284340

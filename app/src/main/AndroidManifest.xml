@@ -49,14 +49,25 @@
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/x-fictionbook+xml" />
             </intent-filter>
+            <!-- Búsqueda por voz del Asistente / Android Auto: "reproducir <libro> en KB-PLAYBOOK". -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
         <!-- Exportado: lo usan la notificación, la pantalla bloqueada, Bluetooth y el auto (MediaSession valida a cada controlador). -->
+        <!-- Android Auto: la app se declara como app multimedia (biblioteca navegable en el auto). -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
+
         <service
             android:name=".service.PlaybackService"
             android:exported="true"
             tools:ignore="ExportedService"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>

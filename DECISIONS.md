@@ -217,3 +217,26 @@ reproductor definitivo. Las métricas de RTF siguen medidas en las pruebas instr
   sesión decide qué controladores acepta.
 - Pendiente (fase 6): `MediaLibraryService` con biblioteca navegable para Android Auto y retoma de
   reproducción del sistema (`onPlaybackResumption`).
+
+## D-023 · Modos de escucha y Android Auto (2026-12-03)
+
+- **Modos como disposiciones del reproductor** (no pantallas aparte): Normal, Auto, Caminata, Descanso,
+  Estudio e Inmersivo. El modo es un ajuste persistente (`Settings.listeningMode`) y se cambia desde el
+  chip "Modo" del reproductor; la reproducción no se interrumpe al cambiarlo.
+- **Auto:** negro y blanco fijo con dorado, botones de 30 a 55 % del ancho, sin visualizador ni
+  animaciones; pantalla encendida opcional. La interacción en marcha debe ir por el volante o Android Auto.
+- **Caminata:** sin visualizador (ahorro); reanudación al reconectar auriculares solo si la pausa la causó
+  la desconexión (`AudioDeviceCallback`), nunca si pausó el usuario.
+- **Descanso:** temporizador a mano y brillo de la ventana reducido mientras se ve la pantalla. Los sonidos
+  ambientales quedan para la fase 7.
+- **Estudio:** texto del capítulo sincronizado con el fragmento actual, tocar para saltar, repetir
+  fragmento (`REPEAT_MODE_ONE`), notas (marcadores con texto propio) y búsqueda en todo el libro sin
+  acentos. Solo para libros narrados con voz (los audiolibros no tienen texto).
+- **Inmersivo:** portada desenfocada de fondo (Android 12+; en 10 y 11 solo oscurecida), visualizador
+  grande y controles que se ocultan al tocar.
+- **Android Auto:** `PlaybackService` pasa a `MediaLibraryService` con árbol Continuar · Biblioteca ·
+  Favoritos · Recientes · Colecciones (100 elementos por lista), búsqueda por voz y retoma del sistema
+  (`onPlaybackResumption`). **Solo el sistema, Android Auto/Automotive y la propia app pueden navegar la
+  biblioteca**; otras apps pueden controlar la reproducción pero no listar títulos (privacidad).
+- **Tablets (≥ 600 dp):** navegación lateral (`NavigationRail`) y ancho de lectura máximo de 760 dp en
+  Ajustes y Voice Lab; el reproductor ya usaba dos columnas en horizontal.

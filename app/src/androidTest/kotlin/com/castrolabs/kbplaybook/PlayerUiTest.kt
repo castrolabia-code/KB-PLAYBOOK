@@ -42,7 +42,8 @@ class PlayerUiTest {
 
     @After
     fun cleanup() = runBlocking {
-        graph.playback.stop()
+        // El reproductor solo se usa desde el hilo principal.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { graph.playback.stop() }
         bookId?.let { graph.library.remove(listOf(it)) }
         graph.voiceSettings.source = VoiceSource.NEURAL
     }

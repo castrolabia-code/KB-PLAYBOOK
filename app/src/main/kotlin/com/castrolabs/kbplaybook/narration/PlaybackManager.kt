@@ -269,6 +269,48 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
         }
     }
 
+    // ---------- Modo Caminata: reanudar al reconectar auriculares ----------
+    private val audioManager = context.getSystemService(android.media.AudioManager::class.java)
+    /** Se marca cuando la pausa vino de una desconexión de auriculares (no del usuario). */
+    @Volatile private var pausedByDisconnect = false
+    private val deviceCallback = object : android.media.AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out android.media.AudioDeviceInfo>) {
+            val headset = added.any { it.isSink && it.type in HEADSET_TYPES }
+            val s = graph.settings.value
+            if (headset && pausedByDisconnect && s.walkAutoResume && s.listeningMode == com.castrolabs.kbplaybook.settings.ListeningMode.WALK) {
+                pausedByDisconnect = false
+                if (!player.isPlaying) togglePlayPause()
+            }
+        }
+
+        override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>) {
+            // ExoPlayer ya pausa por "becoming noisy"; recordamos el motivo para la reanudación.
+            if (removed.any { it.isSink && it.type in HEADSET_TYPES } && _now.value.active) pausedByDisconnect = true
+        }
+    }
+
+    init {
+        audioManager?.registerAudioDeviceCallback(deviceCallback, android.os.Handler(android.os.Looper.getMainLooper()))
+    }
+
+    // ---------- Modo Estudio: repetir el fragmento actual ----------
+    private val _repeatSegment = MutableStateFlow(false)
+    val repeatSegment: StateFlow<Boolean> = _repeatSegment.asStateFlow()
+
+    fun setRepeatSegment(on: Boolean) {
+        _repeatSegment.value = on
+        player.repeatMode = if (on) androidx.media3.common.Player.REPEAT_MODE_ONE else androidx.media3.common.Player.REPEAT_MODE_OFF
+    }
+
+    /** Salta a un fragmento concreto (Estudio: tocar un párrafo del texto). */
+    fun goToSegment(index: Int) {
+        val n = _now.value
+        val book = n.book ?: return
+        val seg = n.segments.getOrNull(index) ?: return
+        if (n.isAudioBook) return
+        startNarration(book.id, book.textVersion, n.segments, book.voiceId, seg.position)
+    }
+
     fun rewindMs() = graph.settings.value.rewindSeconds * 1000L
     fun forwardMs() = graph.settings.value.forwardSeconds * 1000L
 
@@ -374,6 +416,11 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     private fun setVolume(v: Float) { narration.setVolume(v); audio.setVolume(v) }
 
     companion object {
+        private val HEADSET_TYPES = buildSet {
+            add(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET); add(android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+            add(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP); add(android.media.AudioDeviceInfo.TYPE_USB_HEADSET)
+            if (android.os.Build.VERSION.SDK_INT >= 31) add(android.media.AudioDeviceInfo.TYPE_BLE_HEADSET)
+        }
         const val SAMPLE_ID = "muestra-laboratorio"
         const val NO_VOICE = "NO_VOICE"
     }

@@ -65,6 +65,30 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteBookmark(b: BookmarkEntity) { viewModelScope.launch { graph.database.library().deleteBookmark(b.id) } }
     fun addBookmark() { viewModelScope.launch { playback.addBookmark()?.let { _toast.value = "bookmark" } } }
     fun consumeToast() { _toast.value = null }
+    val repeatSegment: StateFlow<Boolean> = playback.repeatSegment
+
+    /** "Reproducir <libro>" por voz: el mejor resultado de la biblioteca; sin texto, retoma el último libro. */
+    fun playFromSearch(query: String) {
+        if (query.isBlank()) { playback.resumeOrToggle(); return }
+        viewModelScope.launch {
+            val hit = graph.database.library().query(
+                com.castrolabs.kbplaybook.core.database.LibraryQuery(search = query, sort = com.castrolabs.kbplaybook.core.database.SortField.LAST_PLAYED).toSql(limit = 1),
+            ).firstOrNull()
+            if (hit != null) playback.play(hit.id) else playback.resumeOrToggle()
+        }
+    }
+
+    fun setMode(m: com.castrolabs.kbplaybook.settings.ListeningMode) {
+        graph.settings.update { it.copy(listeningMode = m) }
+        // Estudio vuelve a la reproducción normal si se sale con la repetición activa.
+        if (m != com.castrolabs.kbplaybook.settings.ListeningMode.STUDY) playback.setRepeatSegment(false)
+    }
+    fun updateSettings(f: (Settings) -> Settings) = graph.settings.update(f)
+    fun setRepeat(on: Boolean) = playback.setRepeatSegment(on)
+    fun goToSegment(i: Int) = playback.goToSegment(i)
+    /** Nota de estudio: un marcador con texto propio. */
+    fun addNote(text: String) { viewModelScope.launch { playback.addBookmark(text.trim().take(500).ifBlank { null })?.let { _toast.value = "bookmark" } } }
+
     fun toggleFavorite() {
         val b = now.value.book ?: return
         viewModelScope.launch { graph.library.setFavorite(listOf(b.id), !b.favorite) }

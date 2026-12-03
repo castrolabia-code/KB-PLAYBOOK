@@ -23,7 +23,13 @@
 | KI-019 | El recorte de portadas es automático (centro, 2:3); no hay recorte manual | Algunas imágenes propias pueden recortarse de más | Editor de recorte (fase 4) |
 | KI-020 | Sin vista de "estanterías virtuales" en la Biblioteca (sí cuadrícula, lista y 3 tamaños) | Falta una vista de la especificación | Fase 9 (pulido) |
 | KI-021 | Los iconos de navegación y controles son glifos tipográficos (⌂ ▦ ◉ ⚙ ⏮ ⏭), no un set de iconos vectoriales propio | Estética menos refinada que el resto | Set de iconos vectoriales originales (fase 9) |
-| KI-022 | Android Auto todavía no muestra una biblioteca navegable; los controles básicos sí funcionan a través de la sesión | Sin navegar libros desde la pantalla del auto | Fase 6 (MediaLibraryService) |
+| KI-022 | ~~Android Auto sin biblioteca navegable~~ **Resuelto en la fase 6** (D-023) | — | — |
 | KI-023 | En la voz sintetizada, tiempos y duración son estimados (~15 caracteres por segundo) y se marcan con "≈" | El tiempo restante puede no ser exacto | Medir la duración real del audio en caché (fase 9) |
 | KI-024 | Las pruebas de llamadas, auriculares desconectados, Bluetooth real y GPS no se pueden automatizar en el emulador de CI | Comportamiento verificado solo por configuración de ExoPlayer | Prueba física del propietario (ver TEST_REPORT) |
 | KI-025 | Al quitar la app de recientes sin estar reproduciendo, el servicio se detiene; reproduciendo, continúa con su notificación | Comportamiento estándar de Android | — |
+| KI-026 | Android Auto se probó con un navegador multimedia real en el emulador, no en un auto ni con el Desktop Head Unit | Diseño de la pantalla del auto no verificado visualmente | Prueba del propietario en su auto o con DHU |
+| KI-027 | Caminata no apaga la pantalla por sí sola (Android no lo permite a las apps); se apaga con el botón o el tiempo de espera del sistema | Ninguno funcional | — |
+| KI-028 | Descanso todavía sin sonidos ambientales | Falta parte del modo | Fase 7 |
+| KI-029 | En Android 10 y 11 el fondo del modo Inmersivo no se desenfoca (solo se oscurece) | Estético | — |
+| KI-030 | El modo Estudio no está disponible para audiolibros MP3/M4B (no tienen texto) | Esperado | — |
+| KI-031 | Las listas del auto muestran hasta 100 libros por sección; el resto se encuentra con la búsqueda por voz | Bibliotecas muy grandes | Paginación por letras (fase 9) |

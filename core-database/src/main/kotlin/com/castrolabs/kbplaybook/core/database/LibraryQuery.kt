@@ -24,7 +24,7 @@ data class LibraryQuery(
     val sort: SortField = SortField.ADDED,
     val descending: Boolean = true,
 ) {
-    fun toSql(): SimpleSQLiteQuery {
+    fun toSql(limit: Int? = null): SimpleSQLiteQuery {
         val where = mutableListOf<String>()
         val args = mutableListOf<Any>()
         val terms = ftsTerms(search)
@@ -58,7 +58,8 @@ data class LibraryQuery(
             append(if (descending) " DESC" else " ASC")
             append(", b.title_sort ASC")
         }
-        val sql = "SELECT b.* FROM books b" + (if (where.isEmpty()) "" else " WHERE " + where.joinToString(" AND ")) + " ORDER BY $order"
+        val sql = "SELECT b.* FROM books b" + (if (where.isEmpty()) "" else " WHERE " + where.joinToString(" AND ")) + " ORDER BY $order" +
+            (if (limit != null) " LIMIT ${limit.coerceAtLeast(1)}" else "")
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 

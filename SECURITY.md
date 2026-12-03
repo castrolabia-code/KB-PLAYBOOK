@@ -28,4 +28,4 @@ Abrir un *security advisory* privado en GitHub (Security → Report a vulnerabil
 | Originales del usuario | **Implementado y probado** | Se importa una copia; quitar un libro nunca toca el original (`BookImportTest`). |
 | Archivos referenciados | **Implementado** | Permisos persistentes solo de lectura; revinculación solo con SHA-256 idéntico. |
 | Base de datos | **Implementado y probado** | Consultas con parámetros enlazados; búsqueda FTS con términos saneados (`consultaFtsEsSegura`); borrado en cascada. |
-| Servicio multimedia exportado | **Implementado** | Necesario para la notificación, Bluetooth y el auto; la sesión de Media3 valida a cada controlador. No expone archivos ni datos: solo controles de reproducción y metadatos del libro actual. |
+| Servicio multimedia exportado | **Implementado** | Necesario para la notificación, Bluetooth y el auto. Cualquier controlador puede usar Play/Pausa y ver el libro actual; **solo el sistema (controladores de confianza), Android Auto/Automotive y la propia app pueden navegar o buscar en la biblioteca** (D-023). No expone rutas de archivos: los identificadores son opacos. |

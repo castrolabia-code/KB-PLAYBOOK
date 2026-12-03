@@ -240,4 +240,33 @@
     </plurals>
     <string name="book_voice">Voz de este libro</string>
     <string name="book_voice_global">Usar la voz elegida en Voice Lab</string>
+    <string name="auto_continue">Continuar escuchando</string>
+    <string name="auto_library">Biblioteca</string>
+    <string name="auto_favorites">Favoritos</string>
+    <string name="auto_recent">Agregados recientemente</string>
+    <string name="auto_collections">Colecciones</string>
+    <string name="auto_progress">%1$d %% escuchado</string>
+    <string name="mode_normal">Normal</string>
+    <string name="mode_drive">Auto</string>
+    <string name="mode_walk">Caminata</string>
+    <string name="mode_sleep">Descanso</string>
+    <string name="mode_study">Estudio</string>
+    <string name="mode_immersive">Inmersivo</string>
+    <string name="mode_chip">Modo: %1$s</string>
+    <string name="mode_exit">Salir del modo</string>
+    <string name="mode_walk_hint">Podés apagar la pantalla y manejar todo con los botones de los auriculares. Si se desconectan, la narración se pausa.</string>
+    <string name="mode_walk_resume">Seguir sola al volver a conectar los auriculares</string>
+    <string name="mode_sleep_hint">Elegí cuándo detenerse; al final baja el volumen y deja un marcador.</string>
+    <string name="mode_sleep_chapter_short">Fin del capítulo</string>
+    <string name="mode_sleep_dim">Atenuar pantalla</string>
+    <string name="mode_study_audiobook">El texto sincronizado está disponible para libros narrados con voz; los audiolibros no tienen texto.</string>
+    <string name="mode_study_repeat">Repetir fragmento</string>
+    <string name="mode_study_note">Nota</string>
+    <string name="mode_study_note_hint">Escribí tu nota sobre este fragmento</string>
+    <string name="mode_study_save">Guardar nota</string>
+    <string name="mode_study_search">Buscar en el libro</string>
+    <string name="mode_study_no_results">Sin resultados</string>
+    <string name="mode_immersive_toggle">Mostrar u ocultar controles</string>
+    <string name="settings_modes">Modos de escucha</string>
+    <string name="settings_drive_screen_on">Modo Auto: mantener la pantalla encendida</string>
 </resources>

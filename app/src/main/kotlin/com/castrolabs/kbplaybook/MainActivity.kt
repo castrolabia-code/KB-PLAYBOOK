@@ -21,12 +21,22 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +44,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -105,6 +118,9 @@ class MainActivity : ComponentActivity() {
             else -> emptyList()
         }
         if (uris.isNotEmpty()) libraryVm.import(uris)
+        if (intent?.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            playerVm.playFromSearch(intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty())
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -129,12 +145,29 @@ private fun AppScaffold(libraryVm: LibraryViewModel, playerVm: PlayerViewModel, 
     val listen: (String) -> Unit = { id -> playerVm.play(id); playerOpen = true }
 
     BackHandler(enabled = playerOpen) { playerOpen = false }
+    // Tablets y teléfonos plegables abiertos (≥ 600 dp): navegación lateral en lugar de la barra inferior.
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
     Box(Modifier.fillMaxSize()) {
+      Row(Modifier.fillMaxSize()) {
+        if (wide) {
+            NavigationRail(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical))) {
+                Spacer(Modifier.weight(1f))
+                Tab.entries.forEach { t ->
+                    NavigationRailItem(
+                        selected = tab == t, onClick = { tab = t },
+                        icon = { Text(t.glyph, style = MaterialTheme.typography.titleLarge) },
+                        label = { Text(stringResource(t.label)) },
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+            }
+        }
         Scaffold(
+            modifier = Modifier.weight(1f),
             bottomBar = {
                 Column {
                     if (now.active) MiniPlayer(now, onOpen = { playerOpen = true }, onToggle = playerVm::toggle)
-                    NavigationBar {
+                    if (!wide) NavigationBar {
                         Tab.entries.forEach { t ->
                             NavigationBarItem(
                                 selected = tab == t, onClick = { tab = t },
@@ -153,11 +186,13 @@ private fun AppScaffold(libraryVm: LibraryViewModel, playerVm: PlayerViewModel, 
                 when (t) {
                     Tab.HOME -> HomeScreen(homeVm, onPlay = listen, onOpenLibrary = { tab = Tab.LIBRARY }, onOpenCollection = { libraryVm.setCollection(it); tab = Tab.LIBRARY })
                     Tab.LIBRARY -> LibraryScreen(libraryVm, onListen = listen)
-                    Tab.VOICES -> VoiceLabScreen(voiceVm, settingsVm)
-                    Tab.SETTINGS -> SettingsScreen(settingsVm)
+                    // Listas de ajustes y voces: ancho de lectura cómodo en pantallas grandes.
+                    Tab.VOICES -> ReadableWidth { VoiceLabScreen(voiceVm, settingsVm) }
+                    Tab.SETTINGS -> ReadableWidth { SettingsScreen(settingsVm) }
                 }
             }
         }
+      }
         AnimatedVisibility(
             visible = playerOpen,
             enter = if (reduce) EnterTransition.None else slideInVertically(tween(280)) { it } + fadeIn(),
@@ -167,5 +202,13 @@ private fun AppScaffold(libraryVm: LibraryViewModel, playerVm: PlayerViewModel, 
                 PlayerScreen(playerVm, onClose = { playerOpen = false }, onOpenVoiceLab = { playerOpen = false; tab = Tab.VOICES })
             }
         }
+    }
+}
+
+/** Centra el contenido y limita su ancho a 760 dp (tablets en horizontal). */
+@Composable
+private fun ReadableWidth(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) { content() }
     }
 }

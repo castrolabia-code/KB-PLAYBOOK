@@ -3,7 +3,7 @@
 > Borrador que describe el comportamiento **real** de la versión actual. Se actualiza con cada función
 > nueva y se revisa antes de publicar en Google Play.
 
-**Responsable:** Castro Labs. **Versión de la app:** 0.6.0-fase5.
+**Responsable:** Castro Labs. **Versión de la app:** 0.7.0-fase6.
 
 ## Qué datos trata la app hoy
 - **Audio generado**: se guarda en una caché local de la app (borrable desde el laboratorio) y no sale del dispositivo.
@@ -17,6 +17,11 @@
 ## Libros importados
 - Al importar, la app guarda **una copia** dentro de su almacenamiento privado; tu archivo original no se modifica ni se borra.
 - El texto se procesa en el dispositivo. El reconocimiento de texto (OCR) de PDF escaneados también es local (ML Kit sin conexión): las páginas no se envían a ningún servidor.
+
+## Android Auto
+Si conectás el teléfono al auto, la pantalla del auto puede mostrar la lista de tus libros (títulos, autores,
+portadas y progreso) para que elijas uno. Solo Android Auto, el sistema y la propia app pueden pedir esa
+lista; otras apps instaladas no. Nada de esto sale del teléfono y del auto.
 
 ## Portadas y datos de libros (opcional)
 - Si activás "Portadas y datos automáticos", o usás "Buscar portada y datos", la app consulta **Open Library**

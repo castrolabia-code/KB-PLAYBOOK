@@ -1,9 +1,10 @@
 # Estado del proyecto — KB-PLAYBOOK
 
-**Última actualización:** 2026-12-02 · **Fase activa:** 4 (diseño premium) · **Rama:** `claude/serene-galileo-gxbtyp`
+**Última actualización:** 2026-12-03 · **Fase activa:** 6 (modos, Android Auto y tablets) · **Rama:** `claude/serene-galileo-gxbtyp`
 
 ## Resumen
-- **Fases 0 a 3 implementadas y verificadas en CI** (última ejecución verde: 46975284340, API 29 y 35).
+- **Fases 0 a 3 verificadas en CI** (ejecución verde 46975284340). **Fases 4 y 5**: compilación, lint y 13 de 14 pruebas instrumentadas en verde; la 14.ª (`PlayerUiTest`) fallaba por un error de la propia prueba (hilo), corregido en la fase 6.
+- **Fase 6 implementada**; verificación en CI en curso (ver TEST_REPORT).
 - El propietario autorizó avanzar ("sigue"). **Pendiente del propietario:** probar el APK en su teléfono
   (narración audible, RTF real, importación de sus libros).
 - Voz predeterminada: Daniela (es-AR). 18 voces en el catálogo (D-012). Licencias de venta: ver D-001 y D-008.
@@ -26,16 +27,18 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Biblioteca | Cover Finder (Open Library, Google Books, propia, tipográfica, masivo) | **Probada** (parseo y consulta real) | `CoverFinderTest` |
 | Audio | Audiolibros MP3/M4B/M4A con capítulos y retoma | **Probada** (M4A reales) | `AudioBookTest` |
 | Diseño | Identidad, temas base, portada tipográfica | Implementada | — |
-| UI | Home, Player completo, mini reproductor, Voice Lab final, Settings, visualizadores | Pendiente | **Fase 4** |
-| Audio | Segundo plano con pantalla apagada, notificación, Bluetooth | Pendiente | Fase 5 |
-| Resto | Modos, Android Auto, MP3 export, ambientales, listas, respaldos, estadísticas, Recap, My Voice | Pendiente | Fases 6 a 8 |
+| UI | Home, Player completo, mini reproductor, Voice Lab final, Settings, visualizadores | Implementada | Capturas 01–05 en CI |
+| Audio | Segundo plano con pantalla apagada, notificación, Bluetooth, llamadas | **Probada** (sesión) | `MediaSessionTest`; Bluetooth real: prueba del propietario |
+| Modos | Auto, Caminata, Descanso, Estudio, Inmersivo | Implementada | Capturas 06–08 en CI (`ModesAndAutoTest`) |
+| Auto | Android Auto: biblioteca navegable, búsqueda por voz, retoma | Implementada | `ModesAndAutoTest` con `MediaBrowser` real; auto real: prueba del propietario |
+| UI | Tablets: navegación lateral y ancho de lectura | Implementada | — |
+| Resto | MP3 export, ambientales, listas, respaldos, estadísticas, Recap, My Voice, comandos de voz | Pendiente | Fases 7 y 8 |
 
 ## Decisiones pendientes del propietario
 1. **Antes de publicar:** licencia del proyecto (D-001) y voces del catálogo comercial (D-008/D-012).
 
 ## Próxima acción
-Fase 4: diseño premium (Home, Player con mini reproductor, Voice Lab, Settings, temas completos, animaciones
-con opción de reducirlas y visualizadores con audio real).
+Confirmar en CI la fase 6 (capturas de los modos y la prueba de Android Auto); aceptación del propietario; después fase 7 (exportar MP3, sonidos ambientales, listas, respaldos, estadísticas).
 
 ## Para retomar en una sesión nueva
 - Clonar `castrolabia-code/kb-playbook` y trabajar en la rama indicada arriba.
