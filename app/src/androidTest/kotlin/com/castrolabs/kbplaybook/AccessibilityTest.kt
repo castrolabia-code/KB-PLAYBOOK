@@ -77,10 +77,15 @@ class AccessibilityTest {
             val tag = n.config.getOrNull(SemanticsProperties.TestTag).orEmpty()
             val id = "$screen · ${name.ifEmpty { "(sin nombre)" }.take(40)}${if (tag.isNotEmpty()) " [$tag]" else ""}"
             if (name.isEmpty()) problems += "$id: sin nombre para TalkBack"
-            val w = n.size.width; val h = n.size.height
-            if (w < min || h < min) {
+            // Zona táctil real (la que usan TalkBack y el sistema de toques): Compose la extiende a 48 dp
+            // aunque el control se dibuje más chico. Solo se mide si el control se ve entero en pantalla.
+            val visible = n.boundsInRoot
+            val entero = visible.width >= n.size.width - 1 && visible.height >= n.size.height - 1
+            val touch = n.touchBoundsInRoot
+            val w = touch.width; val h = touch.height
+            if (entero && (w < min || h < min)) {
                 val d = ctx.resources.displayMetrics.density
-                problems += "$id: zona táctil ${(w / d).toInt()}×${(h / d).toInt()} dp"
+                problems += "$id: zona táctil ${(w / d).toInt()}×${(h / d).toInt()} dp (dibujo ${(n.size.width / d).toInt()}×${(n.size.height / d).toInt()} dp)"
             }
         }
     }
