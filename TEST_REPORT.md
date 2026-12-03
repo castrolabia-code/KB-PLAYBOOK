@@ -17,7 +17,9 @@ se indican como tales y **no** se dan por aprobadas.
   (485 y 483 controles revisados); subida de Mi voz aprobada ("wav_24bit_estereo_48k: inicio=6.0s apta=true ·
   m4a_aac_44k: inicio=2.0s apta=true · archivo_no_audio: rechazado=true · guardado_10s=ok"). Falló
   `MyVoiceTest.borraElPerfilDesdeLaInterfaz`: el botón Borrar quedó al final de la guía, fuera de pantalla, y el toque
-  no llegaba (espera de 5 s del diálogo). Corregido desplazando hasta el botón; pendiente de la próxima CI.
+  no llegaba (espera de 5 s del diálogo). Corregido desplazando hasta el botón.
+- CI 47145031535 (eed0b41): **verde completo**. Build, lint y unitarias; emulador API 29 y API 35 con 34 pruebas cada
+  uno (más las 5 de rendimiento), `AccessibilityTest` 485 controles y 0 problemas en ambos.
 
 ## Mejoras de UI pedidas por el propietario (2026-12-03) — local
 - `./gradlew -q :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin` → código de salida 0
