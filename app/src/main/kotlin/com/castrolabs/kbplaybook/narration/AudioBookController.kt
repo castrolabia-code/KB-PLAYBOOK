@@ -112,6 +112,25 @@ class AudioBookController(
 
     fun seekBy(deltaMs: Long) = player.seekTo((player.currentPosition + deltaMs).coerceAtLeast(0))
 
+    /** Salta a un punto exacto (barra de desplazamiento del libro). */
+    fun seekTo(file: Int, ms: Long) {
+        if (player.mediaItemCount == 0) return
+        player.seekTo(file.coerceIn(0, player.mediaItemCount - 1), ms.coerceAtLeast(0))
+        _state.update { it.copy(currentIndex = chapterAt(file, ms)) }
+    }
+
+    /** Capítulo que corresponde a (archivo, ms). */
+    fun chapterFor(file: Int, ms: Long): Int = chapterAt(file, ms)
+
+    /** Duración de cada archivo según el reproductor; null si todavía no la conoce. */
+    fun fileDurations(): List<Long?> {
+        val t = player.currentTimeline
+        val w = androidx.media3.common.Timeline.Window()
+        return (0 until player.mediaItemCount).map { i ->
+            if (i < t.windowCount) t.getWindow(i, w).durationMs.takeIf { it != androidx.media3.common.C.TIME_UNSET && it > 0 } else null
+        }
+    }
+
     fun setVolume(v: Float) { player.volume = v.coerceIn(0f, 1f) }
 
     /** Posición actual: (archivo, ms) y duración del archivo actual. */

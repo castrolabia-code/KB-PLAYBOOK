@@ -3,6 +3,15 @@
 Toda cifra de este informe sale de una ejecución registrada. Las pruebas que requieren hardware físico
 se indican como tales y **no** se dan por aprobadas.
 
+
+## Mejoras de UI pedidas por el propietario (2026-12-03) — local
+- `./gradlew -q :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin` → código de salida 0
+  (primer intento: lint `StateFlowValueCalledInComposition` en el diálogo de borrado; corregido).
+- `SeekMathTest`: 4 de 4 (fracción ↔ fragmento, audiolibro de uno y varios archivos con duraciones desconocidas).
+- Nuevas pruebas de emulador (resultado en CI pendiente): `LibraryManageTest` (vistas, orden, selección visible,
+  borrado múltiple e individual) y `PlayerUiTest.capituloVisibleTextoEnVivoYBarraDelLibro` (tarjeta de capítulo, párrafo
+  resaltado, tocar la barra al 97 % lleva al capítulo 2).
+
 ## Fase 8 — KB My Voice (2026-12-03)
 
 **Conversión del modelo** — workflow `myvoice-export`, ejecución 47076865031, commit `263ecbb`: ✅ success.

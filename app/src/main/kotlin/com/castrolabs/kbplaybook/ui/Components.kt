@@ -63,9 +63,17 @@ fun KbEmblem(size: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun KbHorizontalLogo(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        KbEmblem(40.dp)
-        Column(Modifier.padding(start = 12.dp)) {
-            Text("KB-PLAYBOOK", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        KbEmblem(52.dp)
+        Column(Modifier.padding(start = 14.dp)) {
+            Text(
+                "KB-PLAYBOOK",
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                    letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp),
+                    shadow = androidx.compose.ui.graphics.Shadow(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), blurRadius = 12f),
+                ),
+                color = MaterialTheme.colorScheme.primary,
+            )
             Text(stringResource(R.string.app_subtitle).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

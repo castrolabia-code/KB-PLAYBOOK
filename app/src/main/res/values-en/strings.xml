@@ -39,8 +39,8 @@
     <string name="books_error_too_large">The file exceeds the safety size limits.</string>
     <string name="books_error_unsupported">Unsupported format: %1$s</string>
     <string name="books_listen">Listen</string>
-    <string name="books_delete">Remove from app</string>
-    <string name="books_delete_note">Removing deletes the app copy and its audio; your original file stays intact.</string>
+    <string name="books_delete">Delete</string>
+    <string name="books_delete_note">It is deleted from the library along with its app copy and audio; your original file stays intact.</string>
     <plurals name="books_chapters">
         <item quantity="one">%1$d chapter</item>
         <item quantity="other">%1$d chapters</item>
@@ -71,9 +71,9 @@
     <string name="lib_sort_language">Language</string>
     <string name="lib_view_list">List</string>
     <string name="lib_view_grid">Grid</string>
-    <string name="lib_size_s">Covers S</string>
-    <string name="lib_size_m">Covers M</string>
-    <string name="lib_size_l">Covers L</string>
+    <string name="lib_size_s">Small</string>
+    <string name="lib_size_m">Medium</string>
+    <string name="lib_size_l">Large</string>
     <string name="lib_empty_title">Your library is empty</string>
     <string name="lib_importing_n">Importing %1$d of %2$d…</string>
     <string name="lib_imported_n">Imported %1$d of %2$d</string>
@@ -428,4 +428,22 @@
     <string name="dlg_unavailable">The selected voice has no other voices in its pack. To use different voices, pick a Supertonic or Kokoro voice as narrator.</string>
     <string name="dlg_same">Same voice</string>
     <string name="dlg_try">Play example</string>
+    <string name="lib_view_label">View:</string>
+    <string name="lib_view_covers">Covers</string>
+    <string name="lib_sort_asc">↑ Ascending</string>
+    <string name="lib_sort_desc">↓ Descending</string>
+    <string name="lib_select">Select</string>
+    <string name="lib_select_all">All</string>
+    <string name="lib_select_hint">Tap the books</string>
+    <plurals name="lib_delete_count">
+        <item quantity="one">%d book will be deleted.</item>
+        <item quantity="other">%d books will be deleted.</item>
+    </plurals>
+    <string name="player_chapter_of">Chapter %1$d of %2$d</string>
+    <string name="player_paragraph_of">Paragraph %1$d of %2$d</string>
+    <string name="player_book_bar">Whole book · drag to go anywhere</string>
+    <string name="player_seek_preview">Go to: chapter %1$d · %2$s · %3$s</string>
+    <string name="player_show_cover">Cover</string>
+    <string name="player_show_text">Text</string>
+    <string name="player_back_to_reading">Back to reading</string>
 </resources>

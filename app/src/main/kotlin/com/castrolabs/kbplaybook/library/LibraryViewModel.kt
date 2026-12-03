@@ -29,8 +29,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class LibraryView { GRID, LIST }
-enum class CoverSize(val dp: Int) { SMALL(96), MEDIUM(128), LARGE(168) }
+/** Formas de ver la biblioteca: solo portadas, portadas con título, o lista detallada. */
+enum class LibraryView { COVERS, GRID, LIST }
+enum class CoverSize(val dp: Int) { SMALL(100), MEDIUM(140), LARGE(190) }
 
 /** Filtro rápido (chips). */
 enum class QuickFilter { ALL, LISTENING, PENDING, FINISHED, FAVORITES }
@@ -57,6 +58,8 @@ data class LibraryUi(
     val view: LibraryView = LibraryView.GRID,
     val coverSize: CoverSize = CoverSize.MEDIUM,
     val selection: Set<String> = emptySet(),
+    /** Modo selección abierto con el botón «Seleccionar» (aunque todavía no haya libros marcados). */
+    val selectMode: Boolean = false,
     val detailId: String? = null,
     val coverSearch: CoverSearchUi? = null,
     val coverConsentPending: Boolean = false,
@@ -66,7 +69,7 @@ data class LibraryUi(
     val missingCount: Int = 0,
     val relinkResult: Boolean? = null,
 ) {
-    val selecting get() = selection.isNotEmpty()
+    val selecting get() = selectMode || selection.isNotEmpty()
 
     fun toQuery() = LibraryQuery(
         search = search,
@@ -256,13 +259,26 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun setQuick(q: QuickFilter) = change { it.copy(quick = q) }
     fun setLanguage(l: String?) = change { it.copy(language = l) }
     fun setCollection(id: Long?) = change { it.copy(collectionId = id) }
-    fun setSort(s: SortField) = change { it.copy(sort = s, descending = if (it.sort == s) !it.descending else s in setOf(SortField.ADDED, SortField.LAST_PLAYED, SortField.PROGRESS)) }
+    /** Elige el criterio con su dirección natural (recientes primero en fechas y progreso; A→Z en textos). */
+    fun setSort(s: SortField) = change { it.copy(sort = s, descending = s in setOf(SortField.ADDED, SortField.LAST_PLAYED, SortField.PROGRESS)) }
+    fun setDescending(d: Boolean) = change { it.copy(descending = d) }
     fun setView(v: LibraryView) = change { it.copy(view = v) }
     fun setCoverSize(s: CoverSize) = change { it.copy(coverSize = s) }
 
     // --- Selección múltiple y edición masiva ---
     fun toggleSelect(id: String) = _ui.update { it.copy(selection = if (id in it.selection) it.selection - id else it.selection + id) }
-    fun clearSelection() = _ui.update { it.copy(selection = emptySet()) }
+    fun clearSelection() = _ui.update { it.copy(selection = emptySet(), selectMode = false) }
+    fun startSelecting() = _ui.update { it.copy(selectMode = true) }
+    /** Marca todos los libros visibles; si ya estaban todos, los desmarca. */
+    fun selectAll(ids: List<String>) = _ui.update { u -> u.copy(selectMode = true, selection = if (u.selection.containsAll(ids)) u.selection - ids.toSet() else u.selection + ids) }
+
+    /** Borra un solo libro (desde su ficha): misma limpieza que el borrado múltiple. */
+    fun removeOne(id: String) {
+        _ui.update { it.copy(detailId = null) }
+        viewModelScope.launch {
+            repo.remove(listOf(id)) { b -> graph.audioCache.clearBook(b); graph.positions.clear(b); graph.pinBook(b, false) }
+        }
+    }
 
     private fun bulk(block: suspend (List<String>) -> Unit) {
         val ids = _ui.value.selection.toList()

@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,6 +59,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -90,7 +92,7 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
         if (ui.selecting) {
-            SelectionBar(ui, vm, onDialog = { dialog = it })
+            SelectionBar(ui, vm, visibleIds = { books.itemSnapshotList.items.map { it.id } }, onDialog = { dialog = it })
         } else {
             LibraryHeader(stats?.total ?: 0, stats?.listening ?: 0, onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
             ImportOptions(ui, vm, onFolder = { folderPicker.launch(null) })
@@ -134,10 +136,10 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
         ViewControls(ui, vm)
         if (books.itemCount == 0 && (stats?.total ?: 0) == 0) {
             EmptyLibrary(onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
-        } else if (ui.view == LibraryView.GRID) {
-            BookGrid(books, ui, vm)
-        } else {
+        } else if (ui.view == LibraryView.LIST) {
             BookList(books, ui, vm)
+        } else {
+            BookGrid(books, ui, vm, coversOnly = ui.view == LibraryView.COVERS)
         }
     }
 
@@ -253,29 +255,50 @@ private fun ImportBanner(imp: ImportUi, vm: LibraryViewModel) {
 @Composable
 private fun ViewControls(ui: LibraryUi, vm: LibraryViewModel) {
     var sortMenu by remember { mutableStateOf(false) }
+    // Fila 1: cómo ver los libros y tamaño de portada.
+    ChipsRow {
+        Text(stringResource(R.string.lib_view_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LibraryView.entries.forEach { v ->
+            FilterChip(
+                selected = ui.view == v,
+                onClick = { vm.setView(v) },
+                label = { Text(stringResource(when (v) { LibraryView.COVERS -> R.string.lib_view_covers; LibraryView.GRID -> R.string.lib_view_grid; LibraryView.LIST -> R.string.lib_view_list })) },
+                modifier = Modifier.testTag("view_${v.name}"),
+            )
+        }
+        if (ui.view != LibraryView.LIST) {
+            CoverSize.entries.forEach { c ->
+                FilterChip(
+                    selected = ui.coverSize == c,
+                    onClick = { vm.setCoverSize(c) },
+                    label = { Text(stringResource(when (c) { CoverSize.SMALL -> R.string.lib_size_s; CoverSize.MEDIUM -> R.string.lib_size_m; CoverSize.LARGE -> R.string.lib_size_l })) },
+                )
+            }
+        }
+    }
+    // Fila 2: orden (criterio + dirección), seleccionar y portadas automáticas.
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
-            TextButton(onClick = { sortMenu = true }) {
-                Text(stringResource(R.string.lib_sort_by, sortLabel(ui.sort)) + if (ui.descending) " ↓" else " ↑")
+            OutlinedButton(onClick = { sortMenu = true }, modifier = Modifier.testTag("sort_menu")) {
+                Text(stringResource(R.string.lib_sort_by, sortLabel(ui.sort)) + " ▾")
             }
             DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
                 SortField.entries.forEach { s ->
-                    DropdownMenuItem(text = { Text(sortLabel(s)) }, onClick = { vm.setSort(s); sortMenu = false })
+                    DropdownMenuItem(
+                        text = { Text((if (s == ui.sort) "✓ " else "    ") + sortLabel(s)) },
+                        onClick = { vm.setSort(s); sortMenu = false },
+                    )
                 }
             }
         }
+        TextButton(onClick = { vm.setDescending(!ui.descending) }, modifier = Modifier.testTag("sort_direction")) {
+            Text(stringResource(if (ui.descending) R.string.lib_sort_desc else R.string.lib_sort_asc))
+        }
         Spacer(Modifier.weight(1f))
-        if (ui.coverBatch?.running != true) {
-            TextButton(onClick = vm::startCoverBatch) { Text(stringResource(R.string.cover_batch)) }
-        }
-        TextButton(onClick = { vm.setView(if (ui.view == LibraryView.GRID) LibraryView.LIST else LibraryView.GRID) }) {
-            Text(stringResource(if (ui.view == LibraryView.GRID) R.string.lib_view_list else R.string.lib_view_grid))
-        }
-        if (ui.view == LibraryView.GRID) {
-            TextButton(onClick = { vm.setCoverSize(CoverSize.entries[(ui.coverSize.ordinal + 1) % CoverSize.entries.size]) }) {
-                Text(stringResource(when (ui.coverSize) { CoverSize.SMALL -> R.string.lib_size_s; CoverSize.MEDIUM -> R.string.lib_size_m; CoverSize.LARGE -> R.string.lib_size_l }))
-            }
-        }
+        TextButton(onClick = vm::startSelecting, modifier = Modifier.testTag("select_mode")) { Text(stringResource(R.string.lib_select)) }
+    }
+    if (ui.coverBatch?.running != true) {
+        TextButton(onClick = vm::startCoverBatch, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.cover_batch)) }
     }
 }
 
@@ -307,12 +330,12 @@ private fun EmptyLibrary(onImport: () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel) {
+private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel, coversOnly: Boolean) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(ui.coverSize.dp.dp),
         modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (coversOnly) 12.dp else 16.dp),
     ) {
         items(books.itemCount, key = { i -> books.peek(i)?.id ?: i }) { i ->
             val book = books[i] ?: return@items
@@ -323,9 +346,11 @@ private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: Libr
                     onLongClick = { vm.toggleSelect(book.id) },
                 ),
             ) {
-                BookCover(book, Modifier.fillMaxWidth().aspectRatio(2f / 3f), selected)
-                Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                Text(authorsOf(book), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BookCover(book, Modifier.fillMaxWidth().aspectRatio(2f / 3f).semantics { contentDescription = book.title }, selected)
+                if (!coversOnly) {
+                    Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                    Text(authorsOf(book), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 if (book.progress > 0f) LinearProgressIndicator(progress = { book.progress }, Modifier.fillMaxWidth().padding(top = 4.dp))
             }
         }
@@ -350,7 +375,7 @@ private fun BookList(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: Libr
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BookCover(book, Modifier.width(48.dp).aspectRatio(2f / 3f), selected)
+                BookCover(book, Modifier.width(64.dp).aspectRatio(2f / 3f), selected)
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
                     Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(authorsOf(book), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -428,29 +453,39 @@ fun TypographicCover(title: String, author: String) {
 }
 
 @Composable
-private fun SelectionBar(ui: LibraryUi, vm: LibraryViewModel, onDialog: (LibraryDialog) -> Unit) {
+private fun SelectionBar(ui: LibraryUi, vm: LibraryViewModel, visibleIds: () -> List<String>, onDialog: (LibraryDialog) -> Unit) {
     var more by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 8.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(onClick = vm::clearSelection) { Text("✕") }
-        Text(pluralStringResource(R.plurals.lib_selected, ui.selection.size, ui.selection.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        TextButton(onClick = { vm.bulkFavorite(true) }, modifier = Modifier.semantics { contentDescription = "favorito" }) { Text("★") }
-        Box {
-            TextButton(onClick = { more = true }) { Text(stringResource(R.string.lib_actions)) }
-            DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.lib_unfavorite)) }, onClick = { vm.bulkFavorite(false); more = false })
-                DropdownMenuItem(text = { Text(stringResource(R.string.lib_mark_finished)) }, onClick = { vm.bulkState(ReadingState.FINISHED); more = false })
-                DropdownMenuItem(text = { Text(stringResource(R.string.lib_mark_pending)) }, onClick = { vm.bulkState(ReadingState.PENDING); more = false })
-                DropdownMenuItem(text = { Text(stringResource(R.string.lib_add_to_collection)) }, onClick = { onDialog(LibraryDialog.AddToCollection); more = false })
-                DropdownMenuItem(text = { Text(stringResource(R.string.list_add_to)) }, onClick = { onDialog(LibraryDialog.AddToPlaylist); more = false })
-                if (ui.collectionId != null) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.lib_remove_from_collection)) }, onClick = { vm.bulkRemoveFromCollection(); more = false })
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 8.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = vm::clearSelection, modifier = Modifier.semantics { contentDescription = "cerrar selección" }) { Text("✕") }
+            Text(
+                if (ui.selection.isEmpty()) stringResource(R.string.lib_select_hint) else pluralStringResource(R.plurals.lib_selected, ui.selection.size, ui.selection.size),
+                style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { vm.selectAll(visibleIds()) }, modifier = Modifier.testTag("select_all")) { Text(stringResource(R.string.lib_select_all)) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { onDialog(LibraryDialog.ConfirmRemove) },
+                enabled = ui.selection.isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
+                modifier = Modifier.testTag("delete_selected"),
+            ) { Text(stringResource(R.string.books_delete)) }
+            OutlinedButton(onClick = { vm.bulkFavorite(true) }, enabled = ui.selection.isNotEmpty()) { Text("★ " + stringResource(R.string.lib_filter_favorites)) }
+            Box {
+                TextButton(onClick = { more = true }, enabled = ui.selection.isNotEmpty()) { Text(stringResource(R.string.lib_actions) + " ▾") }
+                DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.lib_unfavorite)) }, onClick = { vm.bulkFavorite(false); more = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.lib_mark_finished)) }, onClick = { vm.bulkState(ReadingState.FINISHED); more = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.lib_mark_pending)) }, onClick = { vm.bulkState(ReadingState.PENDING); more = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.lib_add_to_collection)) }, onClick = { onDialog(LibraryDialog.AddToCollection); more = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.list_add_to)) }, onClick = { onDialog(LibraryDialog.AddToPlaylist); more = false })
+                    if (ui.collectionId != null) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.lib_remove_from_collection)) }, onClick = { vm.bulkRemoveFromCollection(); more = false })
+                    }
+                    DropdownMenuItem(text = { Text(stringResource(R.string.lib_tag)) }, onClick = { onDialog(LibraryDialog.Tag); more = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.lib_set_genre)) }, onClick = { onDialog(LibraryDialog.Genre); more = false })
                 }
-                DropdownMenuItem(text = { Text(stringResource(R.string.lib_tag)) }, onClick = { onDialog(LibraryDialog.Tag); more = false })
-                DropdownMenuItem(text = { Text(stringResource(R.string.lib_set_genre)) }, onClick = { onDialog(LibraryDialog.Genre); more = false })
-                DropdownMenuItem(text = { Text(stringResource(R.string.books_delete)) }, onClick = { onDialog(LibraryDialog.ConfirmRemove); more = false })
             }
         }
     }
@@ -470,13 +505,16 @@ private fun LibraryDialogs(d: LibraryDialog, vm: LibraryViewModel, collections: 
             confirmButton = { TextButton(onClick = { vm.deleteCollection(d.id); dismiss() }) { Text(stringResource(R.string.lib_delete_collection)) } },
             dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.lib_cancel)) } },
         )
-        LibraryDialog.ConfirmRemove -> AlertDialog(
+        LibraryDialog.ConfirmRemove -> {
+          val count = vm.ui.collectAsStateWithLifecycle().value.selection.size
+          AlertDialog(
             onDismissRequest = dismiss,
             title = { Text(stringResource(R.string.books_delete)) },
-            text = { Text(stringResource(R.string.books_delete_note)) },
-            confirmButton = { TextButton(onClick = { vm.bulkRemove(); dismiss() }) { Text(stringResource(R.string.books_delete)) } },
+            text = { Text(pluralStringResource(R.plurals.lib_delete_count, count, count) + "\n\n" + stringResource(R.string.books_delete_note)) },
+            confirmButton = { TextButton(onClick = { vm.bulkRemove(); dismiss() }, modifier = Modifier.testTag("confirm_delete")) { Text(stringResource(R.string.books_delete)) } },
             dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.lib_cancel)) } },
-        )
+          )
+        }
         LibraryDialog.AddToPlaylist -> {
             val lists by vm.playlists.collectAsStateWithLifecycle()
             var naming by remember { mutableStateOf(false) }
@@ -540,7 +578,7 @@ private fun BookDetailSheet(vm: LibraryViewModel, onListen: (String) -> Unit) {
         var language by remember(b.id) { mutableStateOf(b.language.orEmpty()) }
         var notes by remember(b.id) { mutableStateOf(b.notes.orEmpty()) }
         var newTag by remember(b.id) { mutableStateOf("") }
-        LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxWidth().padding(horizontal = 20.dp).testTag("book_detail"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 Row(verticalAlignment = Alignment.Top) {
                     BookCover(b, Modifier.width(110.dp).aspectRatio(2f / 3f))
@@ -613,6 +651,23 @@ private fun BookDetailSheet(vm: LibraryViewModel, onListen: (String) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { Field(stringResource(R.string.lib_tag), newTag) { newTag = it } }
                     TextButton(onClick = { vm.addTag(b.id, newTag); newTag = "" }, enabled = newTag.isNotBlank()) { Text(stringResource(R.string.lib_add)) }
+                }
+            }
+            item {
+                var confirm by remember(b.id) { mutableStateOf(false) }
+                OutlinedButton(
+                    onClick = { confirm = true },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.testTag("delete_book"),
+                ) { Text(stringResource(R.string.books_delete)) }
+                if (confirm) {
+                    AlertDialog(
+                        onDismissRequest = { confirm = false },
+                        title = { Text(stringResource(R.string.books_delete)) },
+                        text = { Text(b.title + "\n\n" + stringResource(R.string.books_delete_note)) },
+                        confirmButton = { TextButton(onClick = { confirm = false; vm.removeOne(b.id) }, modifier = Modifier.testTag("confirm_delete")) { Text(stringResource(R.string.books_delete)) } },
+                        dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.lib_cancel)) } },
+                    )
                 }
             }
             item { Spacer(Modifier.height(32.dp)) }

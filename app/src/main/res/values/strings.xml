@@ -40,8 +40,8 @@
     <string name="books_error_too_large">El archivo supera los límites de seguridad de tamaño.</string>
     <string name="books_error_unsupported">Formato no compatible: %1$s</string>
     <string name="books_listen">Escuchar</string>
-    <string name="books_delete">Quitar de la app</string>
-    <string name="books_delete_note">Quitar borra la copia de la app y su audio; tu archivo original queda intacto.</string>
+    <string name="books_delete">Borrar</string>
+    <string name="books_delete_note">Se borra de la biblioteca junto con su copia y su audio en la app; tu archivo original queda intacto.</string>
     <plurals name="books_chapters">
         <item quantity="one">%1$d capítulo</item>
         <item quantity="other">%1$d capítulos</item>
@@ -73,9 +73,9 @@
     <string name="lib_sort_language">Idioma</string>
     <string name="lib_view_list">Lista</string>
     <string name="lib_view_grid">Cuadrícula</string>
-    <string name="lib_size_s">Portadas S</string>
-    <string name="lib_size_m">Portadas M</string>
-    <string name="lib_size_l">Portadas L</string>
+    <string name="lib_size_s">Chicas</string>
+    <string name="lib_size_m">Medianas</string>
+    <string name="lib_size_l">Grandes</string>
     <string name="lib_empty_title">Tu biblioteca está vacía</string>
     <string name="lib_importing_n">Importando %1$d de %2$d…</string>
     <string name="lib_imported_n">Importados %1$d de %2$d</string>
@@ -438,4 +438,23 @@
     <string name="dlg_unavailable">La voz elegida no tiene otras voces en su paquete. Para usar voces distintas, elegí una voz de Supertonic o de Kokoro como narrador.</string>
     <string name="dlg_same">Misma voz</string>
     <string name="dlg_try">Escuchar ejemplo</string>
+    <string name="lib_view_label">Ver:</string>
+    <string name="lib_view_covers">Portadas</string>
+    <string name="lib_sort_asc">↑ Ascendente</string>
+    <string name="lib_sort_desc">↓ Descendente</string>
+    <string name="lib_select">Seleccionar</string>
+    <string name="lib_select_all">Todos</string>
+    <string name="lib_select_hint">Tocá los libros</string>
+    <plurals name="lib_delete_count">
+        <item quantity="one">Se va a borrar %d libro.</item>
+        <item quantity="many">Se van a borrar %d libros.</item>
+        <item quantity="other">Se van a borrar %d libros.</item>
+    </plurals>
+    <string name="player_chapter_of">Capítulo %1$d de %2$d</string>
+    <string name="player_paragraph_of">Párrafo %1$d de %2$d</string>
+    <string name="player_book_bar">Todo el libro · arrastrá para ir a cualquier parte</string>
+    <string name="player_seek_preview">Ir a: capítulo %1$d · %2$s · %3$s</string>
+    <string name="player_show_cover">Portada</string>
+    <string name="player_show_text">Texto</string>
+    <string name="player_back_to_reading">Volver a la lectura</string>
 </resources>

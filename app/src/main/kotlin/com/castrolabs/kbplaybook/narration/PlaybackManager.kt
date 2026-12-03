@@ -306,7 +306,8 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     private var fileDurations = mutableMapOf<Int, Long>()
     private fun elapsedAcrossFiles(file: Int, ms: Long): Long {
         fileDurations[file] = audio.currentFileDuration()
-        return (0 until file).sumOf { fileDurations[it] ?: 0 } + ms
+        val durations = audioDurations()
+        return (0 until file).sumOf { durations.getOrNull(it) ?: 0 } + ms
     }
 
     // ---------- Controles ----------
@@ -369,6 +370,38 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
         val seg = n.segments.getOrNull(index) ?: return
         if (n.isAudioBook) return
         startNarration(book.id, book.textVersion, n.segments, book.voiceId, seg.position)
+    }
+
+    /**
+     * Barra de desplazamiento: salta a la fracción [f] (0..1) del libro completo.
+     * Narración: al fragmento que contiene esa fracción del texto. Audiolibro: al archivo y milisegundo equivalentes.
+     */
+    fun seekToFraction(f: Float) {
+        val n = _now.value
+        if (n.isAudioBook) {
+            val (file, ms) = SeekMath.locate(f, audioDurations(), n.totalMs)
+            audio.seekTo(file, ms)
+            _now.update { it.copy(elapsedMs = (f.coerceIn(0f, 1f) * it.totalMs).toLong()) }
+        } else if (n.segments.isNotEmpty()) {
+            goToSegment(SeekMath.segmentAt(f, n.segments.map { it.text.length }))
+        }
+    }
+
+    /** Capítulo que se escucharía en la fracción [f] (vista previa mientras se arrastra la barra). */
+    fun chapterAtFraction(f: Float): Int {
+        val n = _now.value
+        return if (n.isAudioBook) {
+            val (file, ms) = SeekMath.locate(f, audioDurations(), n.totalMs)
+            audio.chapterFor(file, ms)
+        } else {
+            n.segments.getOrNull(SeekMath.segmentAt(f, n.segments.map { it.text.length }))?.position?.chapterIndex ?: n.currentChapter
+        }
+    }
+
+    private fun audioDurations(): List<Long?> {
+        val known = audio.fileDurations()
+        known.forEachIndexed { i, d -> if (d != null) fileDurations[i] = d }
+        return known.indices.map { i -> known[i] ?: fileDurations[i] }
     }
 
     /** Estado interno legible para diagnóstico (pruebas y, más adelante, la pantalla de diagnóstico). Llamar en el hilo principal. */

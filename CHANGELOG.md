@@ -24,6 +24,18 @@
   posiciones, la caché, el modo preparado y la exportación siguen funcionando igual. Desactivado por defecto.
 - **Instalar el modelo de Mi voz desde un archivo** (`.tar.bz2` o el `.zip` del artefacto de CI), verificado por SHA-256.
 
+### Cambiado (pedido del propietario, 2026-12-03)
+- Logo: el nombre KB-PLAYBOOK más grande (titular, extra negrita, brillo dorado) y emblema mayor.
+- Biblioteca: vistas elegibles con un toque (Portadas solas / Cuadrícula / Lista), tamaño de portada (chicas, medianas,
+  grandes; más grandes que antes), orden por criterio + dirección explícita (Ascendente/Descendente), botón visible
+  «Seleccionar» y «Todos», botón rojo «Borrar» para uno o varios libros con confirmación que indica cuántos, y
+  «Borrar» en la ficha de cada libro. El archivo original nunca se toca.
+- Reproductor: barra de desplazamiento de todo el libro (arrastrar muestra capítulo y tiempo de destino; al soltar salta,
+  también en audiolibros de uno o varios archivos), tarjeta destacada «Capítulo X de N» + título + «Párrafo X de Y» +
+  progreso del capítulo (tocar abre la lista de capítulos), y panel «Texto» que muestra el capítulo con el párrafo que se
+  está leyendo resaltado y centrado; sigue la lectura solo, tocar un párrafo salta ahí y «Volver a la lectura» retoma el
+  seguimiento si se desplazó a mano.
+
 ### Corregido
 - Los controles externos (notificación, Android Auto, auriculares) no veían que la app estaba reproduciendo:
   el envoltorio de oyentes perdía métodos por la delegación de Kotlin (KI-040).

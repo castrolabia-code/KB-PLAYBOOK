@@ -2,7 +2,12 @@ package com.castrolabs.kbplaybook
 
 import android.net.Uri
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.percentOffset
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -73,5 +78,29 @@ class PlayerUiTest {
         Evidence.text("player_report.txt", "playing=${n.narration.playing} error=${n.narration.error} capitulo=${n.currentChapter} titulos=${n.chapterTitles} pcm_reciente=${System.nanoTime() - graph.playback.pcm.lastWriteNanos < 2_000_000_000L}\n")
         assertTrue("reproduce, terminó o informa un error claro", n.narration.playing || n.narration.finished || n.narration.error != null)
         assertTrue(n.chapterTitles.size == 2)
+    }
+
+    @Test
+    fun capituloVisibleTextoEnVivoYBarraDelLibro() {
+        graph.voiceSettings.source = VoiceSource.SYSTEM
+        val book = runBlocking { graph.library.import(Uri.fromFile(epub()), false, null) {} }
+        bookId = book.id
+        compose.runOnUiThread { graph.playback.play(book.id) }
+        compose.waitUntil(15_000) { compose.onAllNodesWithText("La biblioteca que leía en voz alta").fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("La biblioteca que leía en voz alta").onFirst().performClick()
+        compose.waitUntil(15_000) { graph.playback.now.value.segments.isNotEmpty() }
+        // Tarjeta de capítulo, barra del libro y texto con el párrafo actual resaltado.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("chapter_card").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("book_seek").assertExists()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("reading_now").fetchSemanticsNodes().isNotEmpty() }
+        Evidence.screenshot("06_texto_en_vivo")
+        // Tocar casi al final de la barra salta al capítulo dos (el segundo capítulo es el último ~20 % del texto).
+        compose.waitUntil(15_000) { graph.playback.now.value.totalMs > 0 }
+        compose.onNodeWithTag("book_seek").performTouchInput { click(percentOffset(0.97f, 0.5f)) }
+        compose.waitUntil(15_000) { graph.playback.now.value.let { it.currentChapter == 1 || it.narration.currentIndex == it.segments.lastIndex } }
+        Evidence.screenshot("07_barra_capitulo_dos")
+        val n = graph.playback.now.value
+        Evidence.text("player_report.txt", "barra: capitulo=${n.currentChapter} segmento=${n.narration.currentIndex}/${n.segments.size}\n")
+        assertTrue("la barra llevó al capítulo dos", n.currentChapter == 1)
     }
 }

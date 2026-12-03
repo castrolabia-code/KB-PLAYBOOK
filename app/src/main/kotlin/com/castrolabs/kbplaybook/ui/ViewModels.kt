@@ -143,6 +143,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun updateSettings(f: (Settings) -> Settings) = graph.settings.update(f)
     fun setRepeat(on: Boolean) = playback.setRepeatSegment(on)
     fun goToSegment(i: Int) = playback.goToSegment(i)
+    fun seekToFraction(f: Float) = playback.seekToFraction(f)
+    fun chapterAtFraction(f: Float) = playback.chapterAtFraction(f)
     /** Nota de estudio: un marcador con texto propio. */
     fun addNote(text: String) { viewModelScope.launch { playback.addBookmark(text.trim().take(500).ifBlank { null })?.let { _toast.value = "bookmark" } } }
 
