@@ -1,0 +1,63 @@
+# Laboratorio de KB My Voice (D-030): comprueba la calidad de Pocket TTS (Kyutai) en español antes de integrarlo.
+# Usa el código oficial de Kyutai fijado a un commit y los pesos de Hugging Face con el secreto HF_TOKEN
+# (el propietario aceptó los términos de Kyutai). No publica nada: imprime métricas y el audio en el registro.
+name: myvoice-lab
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/serene-galileo-gxbtyp]
+    paths: [.github/workflows/myvoice-lab.yml, scripts/myvoice_lab.py]
+
+permissions:
+  contents: read
+
+jobs:
+  spanish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verificar el secreto
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "::error::Falta el secreto HF_TOKEN"; exit 1; fi
+          echo "HF_TOKEN presente (${#HF_TOKEN} caracteres)"
+      - name: Instalar Pocket TTS (commit fijo) y PyTorch para CPU
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.8.0"
+          pip install "git+https://github.com/kyutai-labs/pocket-tts@d64f7e03af12124a74219ded34dddc18e58c02ee"
+          sudo apt-get install -y ffmpeg >/dev/null
+          pip list 2>/dev/null | grep -i -E "pocket|torch|tokenizers|huggingface"
+      - name: Acceso a los pesos (sin mostrar el token)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          api = HfApi()
+          print("usuario:", api.whoami().get("name", "?") is not None)
+          files = [f for f in api.list_repo_files("kyutai/pocket-tts") if "spanish" in f or f.endswith((".yaml", ".md"))]
+          print("archivos en español:", [f for f in files if "spanish" in f])
+          PY
+      - name: Generar y medir
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/myvoice_lab.py out
+      - name: Audio para escuchar (base64 en el registro)
+        if: always()
+        run: |
+          shopt -s nullglob
+          for f in out/*.wav; do ffmpeg -loglevel error -y -i "$f" -b:a 64k "${f%.wav}.mp3"; done
+          ls -la out || true
+          for f in out/*.mp3; do echo "BEGIN-AUDIO $(basename "$f")"; base64 -w 0 "$f"; echo; echo "END-AUDIO"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: myvoice-lab
+          path: out/
+          retention-days: 14
