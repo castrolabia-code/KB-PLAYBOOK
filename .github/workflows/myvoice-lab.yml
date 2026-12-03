@@ -30,7 +30,7 @@ jobs:
       - name: Instalar Pocket TTS (commit fijo) y PyTorch para CPU
         run: |
           pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.8.0"
-          pip install "git+https://github.com/kyutai-labs/pocket-tts@d64f7e03af12124a74219ded34dddc18e58c02ee"
+          pip install "git+https://github.com/kyutai-labs/pocket-tts@d64f7e03af12124a74219ded34dddc18e58c02ee" "soundfile==0.13.1"
           pip list 2>/dev/null | grep -i -E "pocket|torch|tokenizers|huggingface"
       - name: Acceso a los pesos (sin mostrar el token)
         env:
