@@ -377,3 +377,13 @@ Opciones (decide el propietario):
    tercero; los voluntarios grabaron para síntesis de voz bajo CC BY-SA 4.0, aun así requiere decisión explícita.
 
 **Propietario (03/12):** "dejemos lo de la voz y sigamos": queda pospuesta, sin elegir opción.
+
+## D-033 · Logo e ícono aportados por el propietario (2026-12-03)
+
+El propietario entregó la imagen del logo (oído + libro + play en cian, "KB PLAYBOOK") y pidió que sea el logo y el
+ícono "o algo muy similar". Se guarda el original en `docs/brand/kb-playbook-logo-propietario.jpg` (aportado por el
+propietario; él responde por sus derechos de uso). El emblema se recortó del original y se separó del fondo
+(transparencia por saturación/brillo) para: ícono adaptativo (`drawable-nodpi/ic_launcher_foreground.png`, 432 px,
+56 % del lienzo), ícono monocromo (Android 13+), pantalla de inicio y logo horizontal de la app ("KB" cian +
+"PLAYBOOK" claro). Fondo del ícono: pizarra azulada en degradado, como el del original. Sustituye al emblema vectorial
+dorado anterior. El tema de la app sigue dorado: cambiarlo a cian es decisión del propietario.

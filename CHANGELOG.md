@@ -25,6 +25,8 @@
 - **Instalar el modelo de Mi voz desde un archivo** (`.tar.bz2` o el `.zip` del artefacto de CI), verificado por SHA-256.
 
 ### Cambiado (pedido del propietario, 2026-12-03)
+- **Logo e ícono nuevos** con el diseño aportado por el propietario (oído + libro + play en cian): ícono de la app,
+  ícono monocromo, pantalla de inicio y logo "KB PLAYBOOK" en Inicio y Ajustes (D-033).
 - Logo: el nombre KB-PLAYBOOK más grande (titular, extra negrita, brillo dorado) y emblema mayor.
 - Biblioteca: vistas elegibles con un toque (Portadas solas / Cuadrícula / Lista), tamaño de portada (chicas, medianas,
   grandes; más grandes que antes), orden por criterio + dirección explícita (Ascendente/Descendente), botón visible

@@ -37,7 +37,7 @@ class SmokeTest {
     @Test
     fun recorreLasCuatroSecciones() {
         compose.waitForIdle()
-        compose.onAllNodesWithText("KB-PLAYBOOK").onFirst().assertExists()
+        compose.onAllNodesWithText("KB PLAYBOOK").onFirst().assertExists()
         Thread.sleep(800)
         Evidence.screenshot("01_inicio")
         val es = compose.onAllNodesWithText("Biblioteca").fetchSemanticsNodes().isNotEmpty()

@@ -51,28 +51,33 @@ import com.castrolabs.kbplaybook.narration.NowPlaying
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Emblema circular de la marca (vector original). */
+/** Emblema de la marca: oído + libro + play, del logo aportado por el propietario (docs/brand). */
 @Composable
 fun KbEmblem(size: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.size(size).background(KbPalette.DeepBlack, CircleShape), contentAlignment = Alignment.Center) {
-        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(size * 1.34f))
-    }
+    Image(painterResource(R.drawable.kb_emblem), contentDescription = null, modifier = modifier.size(size))
 }
 
-/** Variante horizontal del logo: emblema + nombre + subtítulo. */
+/** Colores del logo (cian del emblema y blanco azulado del nombre). */
+private val LogoCyan = androidx.compose.ui.graphics.Color(0xFF22C3EA)
+private val LogoLight = androidx.compose.ui.graphics.Color(0xFFE4F6FB)
+
+/** Variante horizontal del logo: emblema + «KB PLAYBOOK» (KB en cian) + subtítulo. */
 @Composable
 fun KbHorizontalLogo(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        KbEmblem(52.dp)
-        Column(Modifier.padding(start = 14.dp)) {
+        KbEmblem(60.dp)
+        Column(Modifier.padding(start = 12.dp)) {
             Text(
-                "KB-PLAYBOOK",
+                androidx.compose.ui.text.buildAnnotatedString {
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = LogoCyan)); append("KB "); pop()
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = LogoLight)); append("PLAYBOOK"); pop()
+                },
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
                     letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp),
-                    shadow = androidx.compose.ui.graphics.Shadow(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), blurRadius = 12f),
+                    shadow = androidx.compose.ui.graphics.Shadow(color = LogoCyan.copy(alpha = 0.55f), blurRadius = 14f),
                 ),
-                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { contentDescription = "KB PLAYBOOK" },
             )
             Text(stringResource(R.string.app_subtitle).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
