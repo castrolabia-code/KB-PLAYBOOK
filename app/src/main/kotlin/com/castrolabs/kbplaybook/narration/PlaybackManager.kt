@@ -88,6 +88,19 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     private val _now = MutableStateFlow(NowPlaying())
     val now: StateFlow<NowPlaying> = _now.asStateFlow()
 
+    /** Estadísticas de escucha (tiempo real sonando, por libro y día). */
+    @Suppress("unused") private val tracker = ListeningTracker(player, graph.database.extras(), scope) { _now.value }
+
+    /** Sonido ambiental de fondo, con volumen propio; sigue a los ajustes. */
+    @Suppress("unused") private val ambient = AmbientPlayer(player).also { amb ->
+        scope.launch {
+            graph.settings.state.collect { s ->
+                val kind = s.ambient.takeIf { it.isNotEmpty() }?.let { n -> runCatching { com.castrolabs.kbplaybook.core.audio.AmbientKind.valueOf(n) }.getOrNull() }
+                amb.set(kind, s.ambientVolume)
+            }
+        }
+    }
+
     private var audioChapters: List<AudioChapterRef> = emptyList()
     private var chapterCharStarts: List<Int> = emptyList()
     private var sleepJob: Job? = null
@@ -120,6 +133,15 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
             scope.launch { graph.library.saveAudioProgress(bookId, chapter, file, ms, progress) }
         }
         scope.launch {
+            // Fin de libro dentro de una lista → siguiente libro.
+            var wasFinished = false
+            now.collect { n ->
+                val fin = n.active && n.narration.finished
+                if (fin && !wasFinished && _queue.value?.let { q -> q.bookIds.getOrNull(q.index) == n.book?.id } == true) advanceQueue()
+                wasFinished = fin
+            }
+        }
+        scope.launch {
             combine(narration.state, audio.state) { n, a -> if (_now.value.isAudioBook) a else n }.collect { st ->
                 _now.update { it.copy(narration = st) }
             }
@@ -132,10 +154,35 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
         if (!active) pcm.clear()
     }
 
+    // ---------- Listas: al terminar un libro sigue el siguiente ----------
+    data class PlayQueue(val name: String, val bookIds: List<String>, val index: Int)
+    private val _queue = MutableStateFlow<PlayQueue?>(null)
+    val queue: StateFlow<PlayQueue?> = _queue.asStateFlow()
+
+    fun playQueue(name: String, bookIds: List<String>, start: Int = 0) {
+        if (bookIds.isEmpty()) return
+        val i = start.coerceIn(0, bookIds.size - 1)
+        _queue.value = PlayQueue(name, bookIds, i)
+        play(bookIds[i], fromQueue = true)
+    }
+
+    private fun advanceQueue() {
+        val q = _queue.value ?: return
+        val next = q.index + 1
+        if (next >= q.bookIds.size) { _queue.value = null; return }
+        _queue.value = q.copy(index = next)
+        play(q.bookIds[next], fromQueue = true)
+    }
+
     /** Reproduce un libro de la biblioteca; con [chapter] empieza ese capítulo, si no retoma donde quedó. */
-    fun play(bookId: String, chapter: Int? = null) {
+    fun play(bookId: String, chapter: Int? = null, fromQueue: Boolean = false) {
+        if (!fromQueue) _queue.value = null
         scope.launch {
-            val book = graph.library.book(bookId) ?: return@launch
+            val found = graph.library.book(bookId) ?: return@launch
+            // En una lista, un libro ya terminado vuelve a empezar en lugar de terminar al instante.
+            val book = if (fromQueue && chapter == null && (found.progress >= 0.995f || found.readingState == com.castrolabs.kbplaybook.core.database.ReadingState.FINISHED))
+                found.copy(posChapter = 0, posSegment = 0, posOffsetMs = 0, progress = 0f) else found
+            val restart = book !== found
             val s = graph.settings.value
             if (book.format == "MP3" || book.format == "M4B") {
                 val stored = withContext(Dispatchers.IO) { graph.library.stored(bookId) } ?: return@launch
@@ -144,7 +191,7 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
                 narration.stop()
                 _now.value = NowPlaying(book = book, isAudioBook = true, chapterTitles = audioChapters.map { it.title }, narrator = "", estimated = false, totalMs = stored.durationMs ?: 0)
                 audio.setPlaybackSpeed(s.playbackSpeed)
-                audio.start(bookId, stored.sources, audioChapters, book.posSegment, book.posOffsetMs, s.resumeRewindSeconds * 1000L, chapter)
+                audio.start(bookId, stored.sources, audioChapters, book.posSegment, book.posOffsetMs, s.resumeRewindSeconds * 1000L, chapter ?: if (restart) 0 else null)
             } else {
                 val chapters = withContext(Dispatchers.IO) { graph.library.chapters(bookId) }
                 val plan = withContext(Dispatchers.Default) { planner.prepare(chapters).flatMap { it.segments } }
@@ -157,7 +204,7 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
                     book = book, isAudioBook = false, chapterTitles = chapters.map { it.title }, segments = plan,
                     narrator = voiceLabel(book), estimated = true, totalMs = estimateMs(book.totalChars),
                 )
-                startNarration(bookId, book.textVersion, plan, book.voiceId, chapter?.let { c -> plan.firstOrNull { it.position.chapterIndex == c }?.position })
+                startNarration(bookId, book.textVersion, plan, book.voiceId, (chapter ?: if (restart) 0 else null)?.let { c -> plan.firstOrNull { it.position.chapterIndex == c }?.position })
             }
             startTicker()
         }
@@ -309,6 +356,15 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
         val seg = n.segments.getOrNull(index) ?: return
         if (n.isAudioBook) return
         startNarration(book.id, book.textVersion, n.segments, book.voiceId, seg.position)
+    }
+
+    /** Estado interno legible para diagnóstico (pruebas y, más adelante, la pantalla de diagnóstico). Llamar en el hilo principal. */
+    fun diagnostics(): String {
+        val n = _now.value
+        val states = mapOf(1 to "IDLE", 2 to "BUFFERING", 3 to "READY", 4 to "ENDED")
+        return "libro=${n.book?.title} audiolibro=${n.isAudioBook} segmentos=${n.segments.size} narracion=${n.narration} " +
+            "estado=${states[player.playbackState]} playWhenReady=${player.playWhenReady} supresion=${player.playbackSuppressionReason} " +
+            "isPlaying=${player.isPlaying} items=${player.mediaItemCount} error=${player.playerError?.errorCodeName} voz=${graph.voiceSettings.source}"
     }
 
     fun rewindMs() = graph.settings.value.rewindSeconds * 1000L

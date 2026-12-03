@@ -123,6 +123,9 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
                 )
             }
             TextButton(onClick = { dialog = LibraryDialog.NewCollection(addSelection = false) }) { Text(stringResource(R.string.lib_new_collection)) }
+            if (ui.search.isNotBlank() || ui.quick != QuickFilter.ALL || ui.language != null || ui.collectionId != null) {
+                TextButton(onClick = { dialog = LibraryDialog.SaveSmartList }) { Text(stringResource(R.string.list_save_smart)) }
+            }
             ui.collectionId?.let { id ->
                 TextButton(onClick = { dialog = LibraryDialog.RenameCollection(id, collections.firstOrNull { it.id == id }?.name.orEmpty()) }) { Text(stringResource(R.string.lib_rename)) }
                 TextButton(onClick = { dialog = LibraryDialog.DeleteCollection(id) }) { Text(stringResource(R.string.lib_delete_collection)) }
@@ -148,6 +151,8 @@ sealed interface LibraryDialog {
     data class RenameCollection(val id: Long, val name: String) : LibraryDialog
     data class DeleteCollection(val id: Long) : LibraryDialog
     data object AddToCollection : LibraryDialog
+    data object AddToPlaylist : LibraryDialog
+    data object SaveSmartList : LibraryDialog
     data object Tag : LibraryDialog
     data object Genre : LibraryDialog
     data object ConfirmRemove : LibraryDialog
@@ -439,6 +444,7 @@ private fun SelectionBar(ui: LibraryUi, vm: LibraryViewModel, onDialog: (Library
                 DropdownMenuItem(text = { Text(stringResource(R.string.lib_mark_finished)) }, onClick = { vm.bulkState(ReadingState.FINISHED); more = false })
                 DropdownMenuItem(text = { Text(stringResource(R.string.lib_mark_pending)) }, onClick = { vm.bulkState(ReadingState.PENDING); more = false })
                 DropdownMenuItem(text = { Text(stringResource(R.string.lib_add_to_collection)) }, onClick = { onDialog(LibraryDialog.AddToCollection); more = false })
+                DropdownMenuItem(text = { Text(stringResource(R.string.list_add_to)) }, onClick = { onDialog(LibraryDialog.AddToPlaylist); more = false })
                 if (ui.collectionId != null) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.lib_remove_from_collection)) }, onClick = { vm.bulkRemoveFromCollection(); more = false })
                 }
@@ -471,6 +477,23 @@ private fun LibraryDialogs(d: LibraryDialog, vm: LibraryViewModel, collections: 
             confirmButton = { TextButton(onClick = { vm.bulkRemove(); dismiss() }) { Text(stringResource(R.string.books_delete)) } },
             dismissButton = { TextButton(onClick = dismiss) { Text(stringResource(R.string.lib_cancel)) } },
         )
+        LibraryDialog.AddToPlaylist -> {
+            val lists by vm.playlists.collectAsStateWithLifecycle()
+            var naming by remember { mutableStateOf(false) }
+            if (naming) TextInputDialog(stringResource(R.string.list_new), "", { naming = false; dismiss() }) { vm.createPlaylistWithSelection(it) }
+            else AlertDialog(
+                onDismissRequest = dismiss,
+                title = { Text(stringResource(R.string.list_add_to)) },
+                text = {
+                    Column {
+                        lists.filter { it.smartQuery == null }.forEach { p -> TextButton(onClick = { vm.bulkAddToPlaylist(p.id); dismiss() }) { Text(p.name) } }
+                        TextButton(onClick = { dismiss() }) { Text(stringResource(R.string.lib_cancel)) }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { naming = true }) { Text(stringResource(R.string.list_new)) } },
+            )
+        }
+        LibraryDialog.SaveSmartList -> TextInputDialog(stringResource(R.string.list_save_smart), "", dismiss) { vm.saveSmartList(it) }
         LibraryDialog.AddToCollection -> AlertDialog(
             onDismissRequest = dismiss,
             title = { Text(stringResource(R.string.lib_add_to_collection)) },
@@ -492,7 +515,7 @@ private fun LibraryDialogs(d: LibraryDialog, vm: LibraryViewModel, collections: 
 }
 
 @Composable
-private fun TextInputDialog(title: String, initial: String, dismiss: () -> Unit, onConfirm: (String) -> Unit) {
+internal fun TextInputDialog(title: String, initial: String, dismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = dismiss,
@@ -551,6 +574,7 @@ private fun BookDetailSheet(vm: LibraryViewModel, onListen: (String) -> Unit) {
             if (b.missing) item { RelinkAction(b, vm) }
             if (b.format != "MP3" && b.format != "M4B") item { BookVoice(b, vm) }
             if (b.format != "MP3" && b.format != "M4B") item { PrepareAction(b, vm) }
+            if (b.format != "MP3" && b.format != "M4B") item { ExportAction(b, vm) }
             item { CoverActions(b, vm) }
             b.synopsis?.let { s ->
                 item {
@@ -774,5 +798,75 @@ private fun BookVoice(b: BookEntity, vm: LibraryViewModel) {
                 voices.forEach { v -> DropdownMenuItem(text = { Text("${v.displayName} · ${v.accentLabel}") }, onClick = { vm.setBookVoice(b.id, v.id); open = false }) }
             }
         }
+    }
+}
+
+/** Exportar la narración a archivos de audio (§16). */
+@Composable
+private fun ExportAction(b: BookEntity, vm: LibraryViewModel) {
+    val all by vm.export.collectAsStateWithLifecycle()
+    val st = all[b.id]
+    androidx.compose.runtime.LaunchedEffect(b.id) { vm.watchExport(b.id) }
+    var dialog by remember { mutableStateOf(false) }
+    var bitrate by remember { mutableStateOf(96_000) }
+    var single by remember { mutableStateOf(false) }
+    var from by remember { mutableStateOf(0) }
+    var to by remember { mutableStateOf((b.chapterCount - 1).coerceAtLeast(0)) }
+    val folder = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) vm.startExport(b, uri, bitrate, single, from, to)
+    }
+    val voice = remember(b.id, b.voiceId) { vm.exportVoice(b) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.export_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        when {
+            st?.running == true -> {
+                Text(stringResource(R.string.export_progress, st.done, st.total, st.file.orEmpty()), style = MaterialTheme.typography.bodyMedium)
+                if (st.total > 0) LinearProgressIndicator(progress = { st.done.toFloat() / st.total }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+                TextButton(onClick = { vm.cancelExport(b.id) }) { Text(stringResource(R.string.lib_cancel)) }
+            }
+            voice == null -> Text(stringResource(R.string.export_need_voice), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else -> {
+                st?.error?.let { Text(stringResource(R.string.export_failed, it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                if (st != null && st.error == null && !st.running && st.files > 0) Text(pluralStringResource(R.plurals.export_done, st.files, st.files), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.export_hint, voice.displayName), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = { dialog = true }) { Text(stringResource(R.string.export_button)) }
+            }
+        }
+    }
+    if (dialog) {
+        val chapters = b.chapterCount.coerceAtLeast(1)
+        val fraction = (to - from + 1).toFloat() / chapters
+        val est = com.castrolabs.kbplaybook.extras.ExportWorker.estimateBytes((b.estimatedDurationMs * fraction).toLong(), bitrate)
+        AlertDialog(
+            onDismissRequest = { dialog = false },
+            title = { Text(stringResource(R.string.export_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.export_quality), style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        com.castrolabs.kbplaybook.extras.ExportWorker.BITRATES.forEach { r -> FilterChip(bitrate == r, { bitrate = r }, label = { Text("${r / 1000}") }) }
+                    }
+                    Text(stringResource(R.string.export_range, from + 1, to + 1, chapters), style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.material3.RangeSlider(
+                        value = from.toFloat()..to.toFloat(), valueRange = 0f..(chapters - 1).toFloat().coerceAtLeast(0.0001f),
+                        steps = (chapters - 2).coerceAtLeast(0),
+                        onValueChange = { r -> from = r.start.toInt(); to = r.endInclusive.toInt().coerceAtLeast(from) },
+                        enabled = chapters > 1,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Checkbox(single, { single = it })
+                        Text(stringResource(R.string.export_single), style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text(
+                        stringResource(R.string.export_estimate, android.text.format.Formatter.formatShortFileSize(ctx, est)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(stringResource(R.string.export_rights), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                }
+            },
+            confirmButton = { TextButton(onClick = { dialog = false; folder.launch(null) }) { Text(stringResource(R.string.export_choose_folder)) } },
+            dismissButton = { TextButton(onClick = { dialog = false }) { Text(stringResource(R.string.lib_cancel)) } },
+        )
     }
 }

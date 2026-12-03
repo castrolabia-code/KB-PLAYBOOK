@@ -43,6 +43,9 @@ data class Settings(
     val walkAutoResume: Boolean = true,
     /** Modo Descanso: atenuación de la pantalla (0 = sin atenuar, 0.9 = casi negra). */
     val sleepDim: Float = 0.7f,
+    /** Sonido ambiental (nombre de AmbientKind) o vacío = desactivado (predeterminado, §17). */
+    val ambient: String = "",
+    val ambientVolume: Float = 0.3f,
 )
 
 class AppSettings(context: Context) {
@@ -75,8 +78,13 @@ class AppSettings(context: Context) {
             driveKeepScreenOn = p.getBoolean("driveScreenOn", d.driveKeepScreenOn),
             walkAutoResume = p.getBoolean("walkResume", d.walkAutoResume),
             sleepDim = p.getFloat("sleepDim", d.sleepDim),
+            ambient = p.getString("ambient", d.ambient).orEmpty(),
+            ambientVolume = p.getFloat("ambientVol", d.ambientVolume),
         )
     }
+
+    /** Vuelve a leer las preferencias (tras restaurar un respaldo). */
+    fun reload() { _state.value = read() }
 
     fun update(f: (Settings) -> Settings) {
         val s = f(_state.value).let {
@@ -100,6 +108,7 @@ class AppSettings(context: Context) {
             putInt("paragraphPause", s.paragraphPauseMs); putBoolean("sleepFade", s.sleepFadeOut); putInt("cacheMb", s.cacheLimitMb)
             putString("mode", s.listeningMode.name); putBoolean("driveScreenOn", s.driveKeepScreenOn)
             putBoolean("walkResume", s.walkAutoResume); putFloat("sleepDim", s.sleepDim.coerceIn(0f, 0.9f))
+            putString("ambient", s.ambient); putFloat("ambientVol", s.ambientVolume.coerceIn(0f, 1f))
         }
     }
 }

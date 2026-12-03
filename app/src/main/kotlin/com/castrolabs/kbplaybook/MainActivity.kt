@@ -184,7 +184,7 @@ private fun AppScaffold(libraryVm: LibraryViewModel, playerVm: PlayerViewModel, 
                 transitionSpec = { if (reduce) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
             ) { t ->
                 when (t) {
-                    Tab.HOME -> HomeScreen(homeVm, onPlay = listen, onOpenLibrary = { tab = Tab.LIBRARY }, onOpenCollection = { libraryVm.setCollection(it); tab = Tab.LIBRARY })
+                    Tab.HOME -> HomeScreen(homeVm, onPlay = listen, onOpenLibrary = { tab = Tab.LIBRARY }, onOpenCollection = { libraryVm.setCollection(it); tab = Tab.LIBRARY }, onOpenPlayer = { playerOpen = true })
                     Tab.LIBRARY -> LibraryScreen(libraryVm, onListen = listen)
                     // Listas de ajustes y voces: ancho de lectura cómodo en pantallas grandes.
                     Tab.VOICES -> ReadableWidth { VoiceLabScreen(voiceVm, settingsVm) }

@@ -28,6 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,7 +47,7 @@ import com.castrolabs.kbplaybook.library.authorsOf
 import com.castrolabs.kbplaybook.library.durationText
 
 @Composable
-fun HomeScreen(vm: HomeViewModel, onPlay: (String) -> Unit, onOpenLibrary: () -> Unit, onOpenCollection: (Long) -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(vm: HomeViewModel, onPlay: (String) -> Unit, onOpenLibrary: () -> Unit, onOpenCollection: (Long) -> Unit, onOpenPlayer: () -> Unit = {}, modifier: Modifier = Modifier) {
     val cont by vm.continueListening.collectAsStateWithLifecycle()
     val recent by vm.recent.collectAsStateWithLifecycle()
     val favs by vm.favorites.collectAsStateWithLifecycle()
@@ -52,6 +55,10 @@ fun HomeScreen(vm: HomeViewModel, onPlay: (String) -> Unit, onOpenLibrary: () ->
     val recommended by vm.recommended.collectAsStateWithLifecycle()
     val collections by vm.collections.collectAsStateWithLifecycle()
     val stats by vm.stats.collectAsStateWithLifecycle()
+    val listening by vm.listening.collectAsStateWithLifecycle()
+    val lists by vm.playlists.collectAsStateWithLifecycle()
+    var statsOpen by remember { mutableStateOf(false) }
+    var newList by remember { mutableStateOf(false) }
 
     LazyColumn(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { KbHorizontalLogo(Modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp)) }
@@ -78,7 +85,10 @@ fun HomeScreen(vm: HomeViewModel, onPlay: (String) -> Unit, onOpenLibrary: () ->
                 }
             }
         }
+        listening?.let { s -> if (s.totalMs > 0) item { ListeningStatsCard(s) { statsOpen = true } } }
         shelf(R.string.home_continue, cont.drop(1), onPlay)
+        item { SectionTitle(stringResource(R.string.list_title)) }
+        item { PlaylistsRow(lists, onOpen = vm::openPlaylist, onNew = { newList = true }) }
         shelf(R.string.home_recommended, recommended, onPlay)
         shelf(R.string.home_recent, recent, onPlay)
         shelf(R.string.lib_filter_favorites, favs, onPlay)
@@ -92,6 +102,9 @@ fun HomeScreen(vm: HomeViewModel, onPlay: (String) -> Unit, onOpenLibrary: () ->
             }
         }
     }
+    if (statsOpen) StatsSheet(vm) { statsOpen = false }
+    PlaylistSheet(vm, onPlayed = { vm.closePlaylist(); onOpenPlayer() })
+    if (newList) com.castrolabs.kbplaybook.library.TextInputDialog(stringResource(R.string.list_new), "", { newList = false }) { vm.createPlaylist(it) }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.shelf(title: Int, books: List<BookEntity>, onPlay: (String) -> Unit) {

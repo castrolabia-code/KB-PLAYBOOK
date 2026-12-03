@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -64,7 +65,12 @@ class MediaSessionTest {
         val controller = withContext(Dispatchers.Main) { MediaController.Builder(ctx, token).buildAsync() }.get(15, TimeUnit.SECONDS)
         try {
             withContext(Dispatchers.Main) { graph.playback.play(book.id) }
-            withTimeout(40_000) { while (!withContext(Dispatchers.Main) { controller.isPlaying }) delay(250) }
+            val started = withTimeoutOrNull(40_000) { while (!withContext(Dispatchers.Main) { controller.isPlaying }) delay(250); true }
+            if (started == null) {
+                val diag = withContext(Dispatchers.Main) { graph.playback.diagnostics() + " controlador.isPlaying=${controller.isPlaying}" }
+                Evidence.text("session_report.txt", "NO_ARRANCA $diag\n")
+                throw AssertionError("la narración no arrancó en 40 s: $diag")
+            }
             val meta = withContext(Dispatchers.Main) { controller.mediaMetadata }
             assertEquals("Libro de la sesión", meta.albumTitle?.toString())
             assertEquals("Primero", meta.title?.toString())

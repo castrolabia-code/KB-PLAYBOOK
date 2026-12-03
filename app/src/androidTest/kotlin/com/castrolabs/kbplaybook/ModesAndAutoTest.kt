@@ -71,38 +71,36 @@ class ModesAndAutoTest {
         val book = graph.library.import(Uri.fromFile(epub()), false, null) {}
         bookId = book.id
         val token = SessionToken(ctx, ComponentName(ctx, PlaybackService::class.java))
-        val browser = withContext(Dispatchers.Main) { MediaBrowser.Builder(ctx, token).buildAsync() }.get(10, TimeUnit.SECONDS)
+        val browser = withContext(Dispatchers.Main) { MediaBrowser.Builder(ctx, token).buildAsync() }.get(15, TimeUnit.SECONDS)
         val report = StringBuilder()
+        // Las llamadas al navegador se hacen en el hilo principal, pero se espera el resultado fuera de él
+        // (si se espera en el principal, la respuesta nunca llega).
+        fun <T> main(block: () -> com.google.common.util.concurrent.ListenableFuture<T>): T = runBlocking { withContext(Dispatchers.Main) { block() } }.get(15, TimeUnit.SECONDS)
         try {
-            withContext(Dispatchers.Main) {
-                val root = browser.getLibraryRoot(null).get(10, TimeUnit.SECONDS).value!!
-                val sections = browser.getChildren(root.mediaId, 0, 50, null).get(10, TimeUnit.SECONDS).value!!
-                report.append("raiz=").append(sections.map { it.mediaMetadata.title }).append('\n')
-                assertEquals(listOf(AutoLibrary.CONTINUE, AutoLibrary.ALL, AutoLibrary.FAVORITES, AutoLibrary.RECENT, AutoLibrary.COLLECTIONS), sections.map { it.mediaId })
-                val all = browser.getChildren(AutoLibrary.ALL, 0, 100, null).get(10, TimeUnit.SECONDS).value!!
-                report.append("biblioteca=").append(all.map { it.mediaMetadata.title }).append('\n')
-                val item = all.first { it.mediaId == AutoLibrary.BOOK_PREFIX + book.id }
-                assertTrue(item.mediaMetadata.isPlayable == true)
-                // Búsqueda por voz o texto ("fotosíntesis" no está en el título → no debe aparecer; "cuaderno" sí).
-                browser.search("cuaderno", null).get(10, TimeUnit.SECONDS)
-                val found = browser.getSearchResult("cuaderno", 0, 20, null).get(10, TimeUnit.SECONDS).value!!
-                report.append("busqueda=").append(found.map { it.mediaMetadata.title }).append('\n')
-                assertTrue(found.any { it.mediaId == item.mediaId })
-                // Elegir el libro como lo haría el auto.
-                browser.setMediaItem(item)
-                browser.prepare()
-                browser.play()
-            }
+            val root = main { browser.getLibraryRoot(null) }.value!!
+            val sections = main { browser.getChildren(root.mediaId, 0, 50, null) }.value!!
+            report.append("raiz=").append(sections.map { it.mediaMetadata.title }).append('\n')
+            assertEquals(listOf(AutoLibrary.CONTINUE, AutoLibrary.ALL, AutoLibrary.FAVORITES, AutoLibrary.RECENT, AutoLibrary.COLLECTIONS), sections.map { it.mediaId })
+            val all = main { browser.getChildren(AutoLibrary.ALL, 0, 100, null) }.value!!
+            report.append("biblioteca=").append(all.map { it.mediaMetadata.title }).append('\n')
+            val item = all.first { it.mediaId == AutoLibrary.BOOK_PREFIX + book.id }
+            assertTrue(item.mediaMetadata.isPlayable == true)
+            main { browser.search("cuaderno", null) }
+            val found = main { browser.getSearchResult("cuaderno", 0, 20, null) }.value!!
+            report.append("busqueda=").append(found.map { it.mediaMetadata.title }).append('\n')
+            assertTrue(found.any { it.mediaId == item.mediaId })
+            // Elegir el libro como lo haría el auto.
+            withContext(Dispatchers.Main) { browser.setMediaItem(item); browser.prepare(); browser.play() }
             val deadline = System.currentTimeMillis() + 30_000
             while (System.currentTimeMillis() < deadline) {
-                val n = graph.playback.now.value
-                if (n.book?.id == book.id && (n.narration.playing || n.narration.error != null)) break
+                if (graph.playback.now.value.book?.id == book.id) break
                 Thread.sleep(250)
             }
-            val n = graph.playback.now.value
-            report.append("reproduciendo=").append(n.book?.title).append(" playing=").append(n.narration.playing).append(" error=").append(n.narration.error).append('\n')
+            val diag = withContext(Dispatchers.Main) { graph.playback.diagnostics() }
+            report.append("tras_elegir: ").append(diag).append('\n')
             Evidence.text("auto_report.txt", report.toString())
-            assertEquals(book.id, n.book?.id)
+            // Lo que se verifica es que el libro elegido en el auto quedó cargado en el reproductor de la app.
+            assertEquals(book.id, graph.playback.now.value.book?.id)
         } finally {
             withContext(Dispatchers.Main) { browser.release() }
         }

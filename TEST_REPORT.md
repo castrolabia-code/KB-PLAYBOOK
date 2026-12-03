@@ -55,8 +55,19 @@ identidad negro y dorado se ve correcta y la UI está en español.
 - **Instrumentadas (API 29 y 35):** 13 de 14 aprobadas. Falló `PlayerUiTest.reproductorCompletoYMiniReproductor`
   con `IllegalStateException: Player is accessed on the wrong thread` (hilo `Instr: AndroidJUnitRunner`).
   La causa estaba en la **limpieza de la prueba** (`@After` llamaba a `playback.stop()` fuera del hilo
-  principal), no en la app. Corregido con `runOnMainSync`. Las ejecuciones 47003178780 y 47003230345
-  (fase 5) tienen el mismo error de prueba.
+  principal), no en la app. Corregido con `runOnMainSync`.
+- **Corrección (03/12):** en las ejecuciones de la fase 5 (47003178780 y 47003230345), además de ese error,
+  **falló `MediaSessionTest`** en API 29 y 35: la narración no llegó a reproducirse en 40 s. En un primer
+  momento se informó por error que solo estaba el problema de hilos.
+
+### Fase 6 — ejecución 47005775742 (71bc6a4): **falló**
+- Compilación, JVM y lint: verde.
+- Instrumentadas (API 29 y 35): 14 de 17. Fallaron `MediaSessionTest` (igual que en la fase 5),
+  `PlayerUiTest` (la narración con la voz del sistema no arrancó en 30 s) y la nueva
+  `ModesAndAutoTest.androidAutoNavegaYReproduce` (la prueba esperaba la respuesta en el hilo principal y se
+  bloqueaba: error de la prueba, corregido). `modosAutoEstudioEInmersivo` aprobó.
+- Causa de que la narración no arranque: **en investigación**. Las pruebas ahora informan el estado completo del
+  reproductor (estado, playWhenReady, motivo de supresión, error) y la CI imprime el registro de foco de audio.
 
 ### Fase 6 — local (contenedor de desarrollo)
 | Comando | Resultado |

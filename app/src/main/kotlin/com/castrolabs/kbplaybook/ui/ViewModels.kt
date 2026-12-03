@@ -24,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,6 +104,35 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     val recent = graph.library.observeRecent(12).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val stats = graph.library.observeStats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val collections = graph.library.observeCollections().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val playlists = graph.playlists.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val extras = graph.database.extras()
+    val listening: StateFlow<com.castrolabs.kbplaybook.narration.StatsSummary?> =
+        combine(extras.observeAllDays(), extras.observeTotalMs()) { days, total ->
+            com.castrolabs.kbplaybook.narration.StatsSummary.from(days.map { it.day to it.ms }, total, java.time.LocalDate.now())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val topBooks = extras.observeTopBooks(5).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    // ---- Listas ----
+    private val _openList = MutableStateFlow<Pair<com.castrolabs.kbplaybook.core.database.PlaylistWithCount, List<BookEntity>>?>(null)
+    val openList: StateFlow<Pair<com.castrolabs.kbplaybook.core.database.PlaylistWithCount, List<BookEntity>>?> = _openList.asStateFlow()
+    fun openPlaylist(p: com.castrolabs.kbplaybook.core.database.PlaylistWithCount) { viewModelScope.launch { _openList.value = p to graph.playlists.books(p.id) } }
+    fun closePlaylist() { _openList.value = null }
+    private fun refreshOpen() { _openList.value?.first?.let { openPlaylist(it) } }
+    fun playPlaylist(start: Int = 0) {
+        val (p, books) = _openList.value ?: return
+        graph.playback.playQueue(p.name, books.map { it.id }, start)
+    }
+    fun removeFromPlaylist(bookId: String) { val p = _openList.value?.first ?: return; viewModelScope.launch { graph.playlists.remove(p.id, bookId); refreshOpen() } }
+    fun moveInPlaylist(index: Int, delta: Int) {
+        val (p, books) = _openList.value ?: return
+        val j = index + delta
+        if (j !in books.indices) return
+        val ids = books.map { it.id }.toMutableList().also { java.util.Collections.swap(it, index, j) }
+        viewModelScope.launch { graph.playlists.reorder(p.id, ids); refreshOpen() }
+    }
+    fun renamePlaylist(name: String) { val p = _openList.value?.first ?: return; viewModelScope.launch { graph.playlists.rename(p.id, name); _openList.value = _openList.value?.let { it.first.copy(name = name.trim()) to it.second } } }
+    fun deletePlaylist() { val p = _openList.value?.first ?: return; viewModelScope.launch { graph.playlists.delete(p.id); _openList.value = null } }
+    fun createPlaylist(name: String) { viewModelScope.launch { graph.playlists.createManual(name) } }
     private val _favorites = MutableStateFlow<List<BookEntity>>(emptyList())
     val favorites: StateFlow<List<BookEntity>> = _favorites.asStateFlow()
     private val _finished = MutableStateFlow<List<BookEntity>>(emptyList())
@@ -279,6 +309,60 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val coverWifiOnly = MutableStateFlow(graph.coverSettings.batchWifiOnly)
 
     init { refreshCache() }
+
+    // ---- Respaldos ----
+    sealed interface BackupUi {
+        data object Idle : BackupUi
+        data class Working(val done: Int, val total: Int) : BackupUi
+        data class Created(val bytes: Long) : BackupUi
+        data class NeedsPassword(val uri: android.net.Uri, val wrong: Boolean) : BackupUi
+        data class Review(val uri: android.net.Uri, val password: CharArray?, val info: com.castrolabs.kbplaybook.extras.BackupInfo) : BackupUi
+        data class Restored(val r: com.castrolabs.kbplaybook.extras.RestoreResult) : BackupUi
+        data class Failed(val message: String) : BackupUi
+    }
+    private val _backup = MutableStateFlow<BackupUi>(BackupUi.Idle)
+    val backup: StateFlow<BackupUi> = _backup.asStateFlow()
+    fun dismissBackup() { _backup.value = BackupUi.Idle }
+
+    fun createBackup(target: android.net.Uri, includeFiles: Boolean, password: CharArray?) {
+        _backup.value = BackupUi.Working(0, 0)
+        viewModelScope.launch {
+            runCatching { graph.backups.export(target, includeFiles, password) { d, t -> _backup.value = BackupUi.Working(d, t) } }
+                .onSuccess { _backup.value = BackupUi.Created(it) }
+                .onFailure { _backup.value = BackupUi.Failed(it.message ?: it.javaClass.simpleName) }
+            password?.fill(' ')
+        }
+    }
+
+    fun openBackup(uri: android.net.Uri, password: CharArray? = null) {
+        _backup.value = BackupUi.Working(0, 0)
+        viewModelScope.launch {
+            runCatching { graph.backups.inspect(uri, password) }
+                .onSuccess { _backup.value = BackupUi.Review(uri, password, it) }
+                .onFailure { e ->
+                    _backup.value = when (e) {
+                        is com.castrolabs.kbplaybook.extras.BackupManager.PasswordRequiredException -> BackupUi.NeedsPassword(uri, false)
+                        is com.castrolabs.kbplaybook.extras.BackupCrypto.WrongPasswordException -> BackupUi.NeedsPassword(uri, true)
+                        else -> BackupUi.Failed(e.message ?: e.javaClass.simpleName)
+                    }
+                }
+        }
+    }
+
+    fun restore(parts: Set<com.castrolabs.kbplaybook.extras.BackupPart>) {
+        val r = _backup.value as? BackupUi.Review ?: return
+        _backup.value = BackupUi.Working(0, 0)
+        viewModelScope.launch {
+            runCatching { graph.backups.restore(r.uri, r.password, parts) }
+                .onSuccess {
+                    if (it.settingsRestored) graph.settings.reload()
+                    graph.library.syncFromStore()
+                    _backup.value = BackupUi.Restored(it)
+                }
+                .onFailure { _backup.value = BackupUi.Failed(it.message ?: it.javaClass.simpleName) }
+            r.password?.fill(' ')
+        }
+    }
 
     fun update(f: (Settings) -> Settings) {
         graph.settings.update(f)

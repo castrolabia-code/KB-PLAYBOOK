@@ -31,6 +31,8 @@ class AppGraph(app: Application) {
     val books = com.castrolabs.kbplaybook.library.BookStore(app)
     val database = com.castrolabs.kbplaybook.core.database.KbDatabase.create(app)
     val library = com.castrolabs.kbplaybook.library.LibraryRepository(database, books)
+    val playlists = com.castrolabs.kbplaybook.extras.Playlists(database)
+    val backups = com.castrolabs.kbplaybook.extras.BackupManager(app, database, com.castrolabs.kbplaybook.BuildConfig.VERSION_NAME)
 
     /** Ámbito de la aplicación para trabajos que no dependen de una pantalla (importaciones). */
     val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)

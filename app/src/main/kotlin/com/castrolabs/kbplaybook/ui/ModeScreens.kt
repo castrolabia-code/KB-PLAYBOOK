@@ -214,6 +214,7 @@ fun SleepPanel(vm: PlayerViewModel, now: NowPlaying, settings: Settings) {
             }
             FilterChip(selected = now.sleep == SleepTimer.EndOfChapter, onClick = vm::sleepEndOfChapter, label = { Text(stringResource(R.string.mode_sleep_chapter_short)) })
         }
+        Row(Modifier.padding(top = 8.dp)) { AmbientChip(settings, vm::updateSettings) }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.mode_sleep_dim), style = MaterialTheme.typography.bodyMedium)
             androidx.compose.material3.Slider(
@@ -327,8 +328,56 @@ fun ImmersiveScreen(vm: PlayerViewModel, now: NowPlaying, settings: Settings, on
                     PlayPauseButton(now.narration.playing, 72.dp, onClick = vm::toggle)
                     TextButton(onClick = vm::skipForward) { Text("${settings.forwardSeconds}↻", color = Color.White) }
                 }
+                AmbientChip(settings, vm::updateSettings)
                 TextButton(onClick = onExit) { Text(stringResource(R.string.mode_exit), color = Color.White) }
             }
         }
     }
+}
+
+// ---------------------------------------------------------------- Sonidos ambientales
+
+@Composable
+fun ambientLabel(name: String): String = stringResource(
+    when (name) {
+        "RAIN" -> R.string.amb_rain; "FOREST" -> R.string.amb_forest; "OCEAN" -> R.string.amb_ocean; "WIND" -> R.string.amb_wind
+        "FIREPLACE" -> R.string.amb_fireplace; "RIVER" -> R.string.amb_river; "NIGHT" -> R.string.amb_night
+        "WHITE_NOISE" -> R.string.amb_white; "PINK_NOISE" -> R.string.amb_pink; else -> R.string.amb_off
+    },
+)
+
+/** Chip "Ambiente": elegir sonido de fondo y su volumen (independiente de la narración). */
+@Composable
+fun AmbientChip(settings: Settings, onChange: ((Settings) -> Settings) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    FilterChip(
+        selected = settings.ambient.isNotEmpty(), onClick = { open = true },
+        label = { Text(if (settings.ambient.isEmpty()) stringResource(R.string.amb_chip) else "♪ " + ambientLabel(settings.ambient)) },
+    )
+    if (open) AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.amb_title)) },
+        text = {
+            Column {
+                LazyColumn(Modifier.height(260.dp)) {
+                    items(listOf("") + com.castrolabs.kbplaybook.core.audio.AmbientKind.entries.map { it.name }) { n ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onChange { it.copy(ambient = n) } }.padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            androidx.compose.material3.RadioButton(selected = settings.ambient == n, onClick = { onChange { it.copy(ambient = n) } })
+                            Text(ambientLabel(n), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+                Text(stringResource(R.string.amb_volume), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                androidx.compose.material3.Slider(
+                    value = settings.ambientVolume, onValueChange = { v -> onChange { it.copy(ambientVolume = v) } },
+                    enabled = settings.ambient.isNotEmpty(),
+                )
+                Text(stringResource(R.string.amb_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.amb_done)) } },
+    )
 }

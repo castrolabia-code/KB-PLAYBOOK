@@ -191,6 +191,46 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- Exportar audio ----
+    data class ExportUi(val running: Boolean, val done: Int, val total: Int, val file: String?, val error: String?, val files: Int)
+    private val _export = MutableStateFlow<Map<String, ExportUi>>(emptyMap())
+    val export: StateFlow<Map<String, ExportUi>> = _export.asStateFlow()
+    private val watchingExport = mutableSetOf<String>()
+
+    /** Voz que se usaría para exportar (la del libro o la global); null si no hay voz neuronal instalada. */
+    fun exportVoice(b: BookEntity): com.castrolabs.kbplaybook.engine.voicepack.NeuralVoice? =
+        (b.voiceId ?: graph.voiceSettings.neuralVoiceId)?.let(com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog::voice)
+            ?.takeIf { v -> com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog.pack(v.packId)?.let(graph.voiceInstaller::isInstalled) == true }
+
+    fun startExport(b: BookEntity, tree: Uri, bitrate: Int, single: Boolean, from: Int, to: Int) {
+        val voice = exportVoice(b) ?: return
+        runCatching { getApplication<Application>().contentResolver.takePersistableUriPermission(tree, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+        com.castrolabs.kbplaybook.extras.ExportWorker.enqueue(getApplication(), b.id, voice.id, tree, bitrate, single, from, to)
+        watchExport(b.id)
+    }
+
+    fun cancelExport(bookId: String) = com.castrolabs.kbplaybook.extras.ExportWorker.cancel(getApplication(), bookId)
+
+    fun watchExport(bookId: String) {
+        if (!watchingExport.add(bookId)) return
+        viewModelScope.launch {
+            androidx.work.WorkManager.getInstance(getApplication())
+                .getWorkInfosForUniqueWorkFlow(com.castrolabs.kbplaybook.extras.ExportWorker.uniqueName(bookId)).collect { infos ->
+                    val info = infos.firstOrNull() ?: return@collect
+                    val d = if (info.state.isFinished) info.outputData else info.progress
+                    val w = com.castrolabs.kbplaybook.extras.ExportWorker
+                    _export.update {
+                        it + (bookId to ExportUi(
+                            running = !info.state.isFinished, done = d.getInt(w.KEY_DONE, 0), total = d.getInt(w.KEY_TOTAL, 0),
+                            file = d.getString(w.KEY_FILE), files = d.getInt(w.KEY_FILES, 0),
+                            error = if (info.state == androidx.work.WorkInfo.State.FAILED) d.getString(w.KEY_ERROR) ?: "error"
+                            else if (info.state == androidx.work.WorkInfo.State.CANCELLED) "cancelado" else null,
+                        ))
+                    }
+                }
+        }
+    }
+
     /** Voces neuronales instaladas (para elegir la voz de un libro). */
     fun installedVoices(): List<com.castrolabs.kbplaybook.engine.voicepack.NeuralVoice> =
         com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog.voices.filter { v ->
@@ -235,6 +275,11 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun bulkTag(tag: String) = bulk { repo.tag(it, tag) }
     fun bulkGenre(genre: String) = bulk { repo.setGenre(it, genre.trim().ifEmpty { null }) }
     fun bulkAddToCollection(collectionId: Long) = bulk { repo.addToCollection(collectionId, it) }
+    val playlists = graph.playlists.observe().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun bulkAddToPlaylist(id: Long) = bulk { graph.playlists.append(id, it) }
+    fun createPlaylistWithSelection(name: String) = bulk { graph.playlists.createManual(name, it) }
+    /** Guarda la búsqueda y los filtros actuales como lista inteligente. */
+    fun saveSmartList(name: String) { viewModelScope.launch { graph.playlists.createSmart(name, _ui.value.toQuery()) } }
     fun bulkRemoveFromCollection() {
         val c = _ui.value.collectionId ?: return
         bulk { repo.removeFromCollection(c, it) }

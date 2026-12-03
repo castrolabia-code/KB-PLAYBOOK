@@ -102,8 +102,8 @@ jobs:
           # el idioma de la app se fija desde la prueba con LocaleManager.
           script: |
             for i in $(seq 1 60); do adb shell pm path android >/dev/null 2>&1 && adb shell cmd package list packages >/dev/null 2>&1 && break; sleep 2; done; sleep 15
-            ./gradlew connectedDebugAndroidTest || (sleep 20 && ./gradlew connectedDebugAndroidTest)
-            adb logcat -d -s KbPerf:I | tail -60 || true
+            # El runner ejecuta cada línea por separado: todo en una línea para imprimir el registro aun si fallan las pruebas.
+            ok=0; ./gradlew connectedDebugAndroidTest || (sleep 20 && ./gradlew connectedDebugAndroidTest) || ok=1; adb logcat -d -s KbPerf:I | tail -60; echo "---- registro de audio y voz ----"; adb logcat -d -s MediaFocusControl:I AudioService:W ExoPlayerImplInternal:E MediaSessionService:W TextToSpeech:W AndroidRuntime:E | tail -150; exit $ok
       - name: Publicar evidencia
         if: always()
         run: |

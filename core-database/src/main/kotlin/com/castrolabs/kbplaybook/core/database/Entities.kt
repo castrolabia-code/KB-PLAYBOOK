@@ -140,3 +140,46 @@ data class BookmarkEntity(
     val excerpt: String? = null,
     @androidx.room.ColumnInfo(name = "created_at") val createdAt: Long,
 )
+
+/**
+ * Tiempo escuchado (estadísticas, §22). Sin clave foránea: las estadísticas se conservan aunque se quite el libro
+ * (se guarda una copia del título). [day] es la fecha local en formato AAAAMMDD.
+ */
+@Entity(tableName = "listening_sessions", indices = [Index("day"), Index("book_id")])
+data class ListeningSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @androidx.room.ColumnInfo(name = "book_id") val bookId: String,
+    @androidx.room.ColumnInfo(name = "book_title") val bookTitle: String,
+    @androidx.room.ColumnInfo(name = "started_at") val startedAt: Long,
+    @androidx.room.ColumnInfo(name = "duration_ms") val durationMs: Long,
+    val day: Int,
+    /** "voice" (narración sintetizada) o "audio" (audiolibro). */
+    val kind: String,
+)
+
+/**
+ * Lista de reproducción. Con [smartQuery] (JSON de [LibraryQuery]) es una **lista inteligente**: su contenido
+ * se calcula con el filtro cada vez; sin él, es una lista manual ordenada ([PlaylistItemEntity]).
+ */
+@Entity(tableName = "playlists", indices = [Index(value = ["name"], unique = true)])
+data class PlaylistEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @androidx.room.ColumnInfo(name = "smart_query") val smartQuery: String? = null,
+    @androidx.room.ColumnInfo(name = "created_at") val createdAt: Long,
+)
+
+@Entity(
+    tableName = "playlist_items",
+    primaryKeys = ["playlist_id", "book_id"],
+    foreignKeys = [
+        ForeignKey(entity = PlaylistEntity::class, parentColumns = ["id"], childColumns = ["playlist_id"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = BookEntity::class, parentColumns = ["id"], childColumns = ["book_id"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("book_id")],
+)
+data class PlaylistItemEntity(
+    @androidx.room.ColumnInfo(name = "playlist_id") val playlistId: Long,
+    @androidx.room.ColumnInfo(name = "book_id") val bookId: String,
+    val position: Int,
+)

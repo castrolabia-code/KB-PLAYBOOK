@@ -58,7 +58,14 @@ class PlayerUiTest {
         compose.waitUntil(15_000) { compose.onAllNodesWithText("La biblioteca que leía en voz alta").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText("La biblioteca que leía en voz alta").onFirst().performClick()
         compose.waitForIdle()
-        compose.waitUntil(30_000) { graph.playback.now.value.narration.playing || graph.playback.now.value.narration.error != null }
+        try {
+            compose.waitUntil(30_000) { graph.playback.now.value.narration.playing || graph.playback.now.value.narration.error != null }
+        } catch (e: Throwable) {
+            var diag = ""
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { diag = graph.playback.diagnostics() }
+            Evidence.text("player_report.txt", "NO_ARRANCA $diag\n")
+            throw AssertionError("la narración no arrancó en 30 s: $diag", e)
+        }
         Thread.sleep(2_500) // deja que el visualizador reciba audio real
         Evidence.screenshot("05_reproductor")
         val n = graph.playback.now.value

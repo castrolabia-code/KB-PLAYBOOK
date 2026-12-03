@@ -241,6 +241,7 @@ private fun Controls(vm: PlayerViewModel, now: NowPlaying, rewind: Int, forward:
         AssistChip(onClick = { onSheet(PlayerSheet.BOOKMARKS) }, enabled = now.book != null, label = { Text(stringResource(R.string.player_bookmarks)) })
         AssistChip(onClick = { onSheet(PlayerSheet.CHAPTERS) }, enabled = now.chapterTitles.isNotEmpty(), label = { Text(stringResource(R.string.player_chapters)) })
         ModeChip(settings.listeningMode, vm::setMode)
+        AmbientChip(settings, vm::updateSettings)
         if (!now.isAudioBook) AssistChip(onClick = onOpenVoiceLab, label = { Text(stringResource(R.string.player_voice)) })
     }
 }

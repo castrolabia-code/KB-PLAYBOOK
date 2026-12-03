@@ -145,4 +145,18 @@ class MigrationTest {
             assertEquals("Libro", c.getString(0)); assertEquals(3, c.getInt(1)); assertEquals(0L, c.getLong(2)); assertEquals(1, c.getInt(3))
         }
     }
+
+    @Test
+    fun migra2a3() {
+        helper.createDatabase("migr3.db", 2).apply {
+            execSQL("INSERT INTO books (id, title, title_sort, authors, author_sort, chapter_count, total_chars, estimated_duration_ms, format, storage_mode, original_name, text_version, added_at, progress, pos_chapter, pos_segment, pos_offset_ms, reading_state, favorite, rating, locked_fields, missing) VALUES ('b', 'Otro', 'otro', '', '', 1, 10, 1000, 'EPUB', 'MANAGED_COPY', 'y.epub', 'v', 1, 0.2, 0, 1, 500, 'LISTENING', 0, 0, '', 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migr3.db", 3, true)
+        db.query("SELECT pos_offset_ms FROM books WHERE id = 'b'").use { c -> assertTrue(c.moveToFirst()); assertEquals(500L, c.getLong(0)) }
+        db.execSQL("INSERT INTO playlists (name, smart_query, created_at) VALUES ('Mañanas', NULL, 1)")
+        db.execSQL("INSERT INTO playlist_items (playlist_id, book_id, position) VALUES (1, 'b', 0)")
+        db.execSQL("INSERT INTO listening_sessions (book_id, book_title, started_at, duration_ms, day, kind) VALUES ('b', 'Otro', 1, 60000, 20261203, 'voice')")
+        db.query("SELECT COUNT(*) FROM playlist_items").use { c -> c.moveToFirst(); assertEquals(1, c.getInt(0)) }
+    }
 }
