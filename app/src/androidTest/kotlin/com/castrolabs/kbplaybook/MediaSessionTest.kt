@@ -74,7 +74,7 @@ class MediaSessionTest {
             val meta = withContext(Dispatchers.Main) { controller.mediaMetadata }
             assertEquals("Libro de la sesión", meta.albumTitle?.toString())
             assertEquals("Primero", meta.title?.toString())
-            assertTrue(withContext(Dispatchers.Main) { controller.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT) })
+            assertTrue("capítulo siguiente disponible para el controlador", withContext(Dispatchers.Main) { controller.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT) })
 
             withContext(Dispatchers.Main) { controller.pause() }
             withTimeout(10_000) { while (withContext(Dispatchers.Main) { controller.isPlaying }) delay(200) }

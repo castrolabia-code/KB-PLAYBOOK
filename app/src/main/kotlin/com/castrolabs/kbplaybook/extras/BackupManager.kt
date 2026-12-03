@@ -174,7 +174,8 @@ class BackupManager(private val context: Context, private val db: KbDatabase, pr
         val restoredDirs = mutableSetOf<String>()
         ZipInputStream(open(source, password)).use { zip ->
             while (true) {
-                val e = zip.nextEntry ?: break
+                // Android 14+ ya rechaza nombres con "..": se informa con el mismo mensaje claro.
+                val e = try { zip.nextEntry } catch (z: java.util.zip.ZipException) { throw InvalidBackupException("ruta no permitida (${z.message})") } ?: break
                 if (++entries > MAX_ENTRIES) throw InvalidBackupException("demasiadas entradas")
                 when {
                     e.name == "manifest.json" -> parseManifest(String(zip.readLimited(MAX_JSON)))

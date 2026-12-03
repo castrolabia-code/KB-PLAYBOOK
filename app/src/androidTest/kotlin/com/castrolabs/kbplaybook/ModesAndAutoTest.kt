@@ -125,7 +125,7 @@ class ModesAndAutoTest {
         }
         // En Estudio el texto del capítulo se ve y se puede tocar para saltar.
         compose.runOnUiThread { graph.settings.update { it.copy(listeningMode = ListeningMode.STUDY) } }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("El agua sube desde las raíces.", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(25_000) { compose.onAllNodesWithText("El agua sube desde las raíces.", substring = true).fetchSemanticsNodes().isNotEmpty() }
         Evidence.text("modes_report.txt", report.toString())
     }
 }

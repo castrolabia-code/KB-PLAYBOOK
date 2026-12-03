@@ -165,6 +165,25 @@ class AudiobookPlayer(private val playback: PlaybackManager) : ForwardingPlayer(
 
     override fun isCommandAvailable(command: Int): Boolean = availableCommands.contains(command)
 
+    /**
+     * Cuando ExoPlayer avisa que cambiaron sus comandos, el aviso trae los suyos (sin capítulo siguiente/anterior):
+     * se reemplazan por los de este reproductor para que la notificación, los auriculares y el auto no los pierdan.
+     */
+    private val wrappers = java.util.IdentityHashMap<Player.Listener, Player.Listener>()
+
+    override fun addListener(listener: Player.Listener) {
+        val w = object : Player.Listener by listener {
+            override fun onAvailableCommandsChanged(availableCommands: Player.Commands) =
+                listener.onAvailableCommandsChanged(this@AudiobookPlayer.availableCommands)
+        }
+        synchronized(wrappers) { wrappers[listener] = w }
+        super.addListener(w)
+    }
+
+    override fun removeListener(listener: Player.Listener) {
+        super.removeListener(synchronized(wrappers) { wrappers.remove(listener) } ?: listener)
+    }
+
     override fun seekToNext() = playback.nextChapter()
     override fun seekToNextMediaItem() = playback.nextChapter()
     override fun seekToPrevious() = playback.previousChapter()

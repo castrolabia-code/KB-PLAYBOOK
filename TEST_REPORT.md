@@ -81,6 +81,10 @@ identidad negro y dorado se ve correcta y la UI está en español.
   (la caja vieja pasa a `free` y la nueva va al final, sin mover el audio). Prueba JVM `Mp4TagsTest` con ambos casos.
 - El registro de foco de audio muestra pedidos y liberaciones normales: el foco no era el problema.
 
+### Ejecución 47012578042 (9c83cf8)
+- **API 29: 20 de 20 aprobadas** (el primer intento se cortó porque el sistema del emulador se reinició: `DeadSystemException`; el reintento pasó completo). La narración con la voz del sistema ya arranca.
+- API 35: 18 de 20. `BackupTest.rechazaRutasPeligrosas`: Android 14+ rechaza el nombre con `..` antes que la app (con `ZipException`); la protección funciona, ahora se informa como "ruta no permitida". `MediaSessionTest`: el controlador perdía "capítulo siguiente" cuando ExoPlayer actualizaba sus comandos (**error real**: en Android 15 el botón siguiente de auriculares, notificación o auto podía desaparecer); corregido reemplazando los comandos en el aviso. `modosAutoEstudioEInmersivo` falló solo en el primer intento (espera de 10 s, ahora 25 s).
+
 ### Fase 6 — local (contenedor de desarrollo)
 | Comando | Resultado |
 |---|---|
