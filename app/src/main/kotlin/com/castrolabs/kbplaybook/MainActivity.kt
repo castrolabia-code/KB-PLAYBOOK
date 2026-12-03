@@ -76,6 +76,21 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleIncoming(intent)
     }
 
+    private var controller: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaController>? = null
+
+    /** Conecta la app con el servicio multimedia: la sesión existe mientras la app está abierta o reproduce. */
+    override fun onStart() {
+        super.onStart()
+        val token = androidx.media3.session.SessionToken(this, android.content.ComponentName(this, com.castrolabs.kbplaybook.service.PlaybackService::class.java))
+        controller = androidx.media3.session.MediaController.Builder(this, token).buildAsync()
+    }
+
+    override fun onStop() {
+        controller?.let { androidx.media3.session.MediaController.releaseFuture(it) }
+        controller = null
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIncoming(intent)

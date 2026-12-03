@@ -24,8 +24,17 @@ import java.io.File
  * (internos del M4B o un archivo por capítulo) y guarda la posición (archivo + milisegundos).
  * Expone el mismo [NarrationState] que la narración sintetizada; `currentIndex` es el capítulo.
  */
-class AudioBookController(context: Context, private val scope: CoroutineScope, tap: AudioTap? = null) {
-    private val player = tap?.newPlayer(context) ?: ExoPlayer.Builder(context).build()
+class AudioBookController(
+    context: Context,
+    private val scope: CoroutineScope,
+    tap: AudioTap? = null,
+    private val sharedPlayer: ExoPlayer? = null,
+) {
+    private val player = sharedPlayer ?: tap?.newPlayer(context) ?: ExoPlayer.Builder(context).build()
+    @Volatile var active = false
+        private set
+    /** Metadatos por archivo para la notificación (título del libro, autor, portada). */
+    var itemMetadata: (Int) -> androidx.media3.common.MediaMetadata = { androidx.media3.common.MediaMetadata.EMPTY }
     private val _state = MutableStateFlow(NarrationState())
     val state: StateFlow<NarrationState> = _state.asStateFlow()
     private var chapters: List<AudioChapterRef> = emptyList()
@@ -38,11 +47,13 @@ class AudioBookController(context: Context, private val scope: CoroutineScope, t
     init {
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!active) return
                 _state.update { it.copy(playing = isPlaying) }
                 if (!isPlaying) save()
             }
 
             override fun onPlaybackStateChanged(state: Int) {
+                if (!active) return
                 when (state) {
                     Player.STATE_BUFFERING -> _state.update { it.copy(buffering = true) }
                     Player.STATE_READY -> _state.update { it.copy(buffering = false) }
@@ -52,6 +63,7 @@ class AudioBookController(context: Context, private val scope: CoroutineScope, t
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                if (!active) return
                 _state.update { it.copy(error = error.errorCodeName, playing = false, buffering = false) }
             }
         })
@@ -59,9 +71,12 @@ class AudioBookController(context: Context, private val scope: CoroutineScope, t
 
     fun start(bookId: String, sources: List<String>, chapters: List<AudioChapterRef>, startFile: Int, startMs: Long, rewindMs: Long, startChapter: Int? = null) {
         stop()
+        active = true
         this.bookId = bookId
         this.chapters = chapters
-        player.setMediaItems(sources.map { s -> MediaItem.fromUri(if (s.startsWith("/")) Uri.fromFile(File(s)) else s.toUri()) })
+        player.setMediaItems(sources.mapIndexed { i, s ->
+            MediaItem.Builder().setMediaId("audio-$i").setUri(if (s.startsWith("/")) Uri.fromFile(File(s)) else s.toUri()).setMediaMetadata(itemMetadata(i)).build()
+        })
         val (file, ms) = startChapter?.let { c -> chapters.getOrNull(c)?.let { it.fileIndex to it.startMs } } ?: (startFile to (startMs - rewindMs).coerceAtLeast(0))
         player.seekTo(file.coerceIn(0, (sources.size - 1).coerceAtLeast(0)), ms)
         player.prepare()
@@ -115,11 +130,13 @@ class AudioBookController(context: Context, private val scope: CoroutineScope, t
     }
 
     fun stop() {
+        if (!active) return
         save()
         ticker?.cancel(); ticker = null
         player.stop(); player.clearMediaItems()
         _state.update { it.copy(playing = false, buffering = false) }
+        active = false
     }
 
-    fun release() { stop(); player.release() }
+    fun release() { stop(); if (sharedPlayer == null) player.release() }
 }

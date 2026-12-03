@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Fase 0: sin permisos. Cada permiso futuro se justifica en SECURITY.md. -->
+    <!-- Cada permiso se justifica en SECURITY.md. -->
+    <!-- Servicio multimedia: narración con la pantalla apagada y controles del sistema. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Mantener la CPU despierta mientras se reproduce con la pantalla apagada. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name=".KbApp"
@@ -44,5 +50,16 @@
                 <data android:mimeType="application/x-fictionbook+xml" />
             </intent-filter>
         </activity>
+        <!-- Exportado: lo usan la notificación, la pantalla bloqueada, Bluetooth y el auto (MediaSession valida a cada controlador). -->
+        <service
+            android:name=".service.PlaybackService"
+            android:exported="true"
+            tools:ignore="ExportedService"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

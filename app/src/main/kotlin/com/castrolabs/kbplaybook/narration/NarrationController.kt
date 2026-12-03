@@ -58,8 +58,15 @@ class NarrationController(
     private val cache: AudioSegmentCache,
     private val positions: PositionStore,
     tap: AudioTap? = null,
+    /** Reproductor compartido con [AudioBookController] (una sola sesión multimedia). */
+    private val sharedPlayer: ExoPlayer? = null,
 ) {
-    private val player: ExoPlayer = tap?.newPlayer(context) ?: ExoPlayer.Builder(context).build()
+    private val player: ExoPlayer = sharedPlayer ?: tap?.newPlayer(context) ?: ExoPlayer.Builder(context).build()
+    /** Solo el controlador activo reacciona a los eventos del reproductor compartido. */
+    @Volatile var active = false
+        private set
+    /** Metadatos para la notificación y la pantalla bloqueada (título, autor, capítulo, portada). */
+    var itemMetadata: (PreparedSegment) -> androidx.media3.common.MediaMetadata = { androidx.media3.common.MediaMetadata.EMPTY }
     private val _state = MutableStateFlow(NarrationState())
     val state: StateFlow<NarrationState> = _state.asStateFlow()
 
@@ -82,21 +89,25 @@ class NarrationController(
     init {
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (!active) return
                 val idx = mediaItem?.mediaId?.toIntOrNull() ?: return
                 _state.update { it.copy(currentIndex = idx) }
                 savePosition()
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!active) return
                 _state.update { it.copy(playing = isPlaying) }
                 if (!isPlaying) savePosition()
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                if (!active) return
                 _state.update { it.copy(error = error.errorCodeName, playing = false, buffering = false) }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                if (!active) return
                 when (playbackState) {
                     Player.STATE_ENDED -> {
                         val allQueued = _state.value.preparedUntil >= segments.lastIndex
@@ -131,6 +142,7 @@ class NarrationController(
         startAt: TextPosition? = null,
     ) {
         stop()
+        active = true
         this.bookId = bookId
         this.textVersion = textVersion
         this.segments = plan
@@ -159,7 +171,7 @@ class NarrationController(
                 }
                 rendered.rtf?.let(::recordRtf)
                 durationsMs[i] = rendered.durationMs
-                val item = MediaItem.Builder().setMediaId(i.toString()).setUri(Uri.fromFile(rendered.file)).build()
+                val item = MediaItem.Builder().setMediaId(i.toString()).setUri(Uri.fromFile(rendered.file)).setMediaMetadata(itemMetadata(plan[i])).build()
                 player.addMediaItem(item)
                 if (i == firstIndex) {
                     player.prepare()
@@ -237,17 +249,19 @@ class NarrationController(
     }
 
     fun stop() {
+        if (!active) return
         savePosition()
         producer?.cancel(); producer = null
         saver?.cancel(); saver = null
         player.stop()
         player.clearMediaItems()
         _state.update { it.copy(playing = false, buffering = false) }
+        active = false
     }
 
     fun release() {
         stop()
-        player.release()
+        if (sharedPlayer == null) player.release()
     }
 
     /** Posición actual expresada como [TextPosition] (para la UI y las pruebas). */

@@ -63,8 +63,26 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     val pcm = PcmRingBuffer(4096)
     private val tap = AudioTap(pcm)
     private val planner = NarrationPlanner()
-    val narration = NarrationController(context, scope, graph.audioCache, graph.positions, tap)
-    val audio = AudioBookController(context, scope, tap)
+
+    /**
+     * Único reproductor de la app (lo comparte la sesión multimedia):
+     * - Foco de audio para contenido hablado: pausa en llamadas y ante indicaciones del GPS y reanuda después.
+     * - Pausa al desconectar auriculares o Bluetooth ("becoming noisy").
+     * - Bloqueo de activación local para seguir con la pantalla apagada.
+     */
+    val player: androidx.media3.exoplayer.ExoPlayer = tap.newPlayer(context).apply {
+        setAudioAttributes(
+            androidx.media3.common.AudioAttributes.Builder()
+                .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_SPEECH)
+                .build(),
+            /* handleAudioFocus = */ true,
+        )
+        setHandleAudioBecomingNoisy(true)
+        setWakeMode(androidx.media3.common.C.WAKE_MODE_LOCAL)
+    }
+    val narration = NarrationController(context, scope, graph.audioCache, graph.positions, tap, player)
+    val audio = AudioBookController(context, scope, tap, player)
     private var systemEngine: AndroidSystemTtsEngine? = null
 
     private val _now = MutableStateFlow(NowPlaying())
@@ -75,7 +93,24 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     private var sleepJob: Job? = null
     private var ticker: Job? = null
 
+    /** Metadatos para la notificación, la pantalla bloqueada, Bluetooth y el auto. */
+    private fun metadata(chapter: Int): androidx.media3.common.MediaMetadata {
+        val n = _now.value
+        val b = n.book
+        return androidx.media3.common.MediaMetadata.Builder()
+            .setTitle(n.chapterTitles.getOrNull(chapter) ?: b?.title)
+            .setAlbumTitle(b?.title)
+            .setArtist(b?.authors?.split('\u001F')?.filter { it.isNotBlank() }?.joinToString(", "))
+            .setArtworkUri(b?.coverPath?.let { android.net.Uri.fromFile(java.io.File(it)) })
+            .setTrackNumber(chapter + 1)
+            .setIsPlayable(true)
+            .setMediaType(androidx.media3.common.MediaMetadata.MEDIA_TYPE_AUDIO_BOOK_CHAPTER)
+            .build()
+    }
+
     init {
+        narration.itemMetadata = { seg -> metadata(seg.position.chapterIndex) }
+        audio.itemMetadata = { file -> metadata(audioChapters.indexOfFirst { it.fileIndex == file }.coerceAtLeast(0)) }
         narration.onPositionSaved = { bookId, pos, index, total ->
             if (bookId != SAMPLE_ID) scope.launch {
                 graph.library.saveProgress(bookId, pos.chapterIndex, pos.segmentIndex, if (total <= 1) 1f else index.toFloat() / (total - 1))
@@ -220,6 +255,22 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
         if (!n.active && n.segments.isEmpty()) return
         if (n.isAudioBook) audio.togglePlayPause() else narration.togglePlayPause()
     }
+
+    /** Reanuda; si no hay sesión cargada (p. ej. tras reiniciar el teléfono), retoma el último libro escuchado. */
+    fun resumeOrToggle() {
+        val n = _now.value
+        if (n.active || n.segments.isNotEmpty()) { togglePlayPause(); return }
+        scope.launch {
+            val last = graph.database.library().query(
+                com.castrolabs.kbplaybook.core.database.LibraryQuery(states = setOf(com.castrolabs.kbplaybook.core.database.ReadingState.LISTENING),
+                    sort = com.castrolabs.kbplaybook.core.database.SortField.LAST_PLAYED).toSql(),
+            ).firstOrNull() ?: return@launch
+            play(last.id)
+        }
+    }
+
+    fun rewindMs() = graph.settings.value.rewindSeconds * 1000L
+    fun forwardMs() = graph.settings.value.forwardSeconds * 1000L
 
     fun skipBack() = seekBy(-graph.settings.value.rewindSeconds * 1000L)
     fun skipForward() = seekBy(graph.settings.value.forwardSeconds * 1000L)
