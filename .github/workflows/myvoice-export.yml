@@ -1,0 +1,121 @@
+# KB My Voice (D-030): convierte Pocket TTS en español (Kyutai, pesos CC-BY-4.0) al formato de sherpa-onnx 1.13.6
+# y lo verifica contra el código oficial. Usa el secreto HF_TOKEN (el propietario aceptó los términos de Kyutai).
+# No publica nada: deja el paquete como artefacto privado del repositorio e imprime audio y métricas en el registro.
+name: myvoice-export
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/serene-galileo-gxbtyp]
+    paths: [.github/workflows/myvoice-export.yml, scripts/myvoice_export.py]
+
+permissions:
+  contents: read
+
+env:
+  # Exportador ONNX de Pocket TTS (MIT) usado por sherpa-onnx para su modelo oficial; commit fijo.
+  EXPORTER_REPO: https://github.com/csukuangfj/pocket-tts-onnx-export
+  EXPORTER_COMMIT: f075c00
+  W: ${{ github.workspace }}/work
+
+jobs:
+  spanish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verificar el secreto
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "::error::Falta el secreto HF_TOKEN"; exit 1; fi
+      - name: Instalar herramientas (versiones fijas)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.8.0"
+          pip install "git+https://github.com/kyutai-labs/pocket-tts@d64f7e03af12124a74219ded34dddc18e58c02ee" \
+            "soundfile==0.13.1" "onnx==1.19.1" "onnxruntime==1.24.4" "onnxscript==0.7.2" "beartype==0.23.1" \
+            "sherpa-onnx==1.13.6" "pyyaml==6.0.3" "requests==2.32.5"
+          pip list 2>/dev/null | grep -i -E "^(pocket|torch|onnx|sherpa|tokenizers|numpy)"
+      - name: Descargar el exportador
+        run: |
+          git clone -q "$EXPORTER_REPO" exporter
+          git -C exporter checkout -q "$EXPORTER_COMMIT"
+          git -C exporter log --oneline -1
+      - name: Preparar pesos y tokenizador
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/myvoice_export.py prepare "$W"
+      - name: Comprobar la arquitectura (carga estricta)
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        working-directory: exporter
+        run: PYTHONPATH=. python "$GITHUB_WORKSPACE/scripts/myvoice_export.py" check "$W"
+      - name: Exportar a ONNX
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        working-directory: exporter
+        run: |
+          set -o pipefail
+          mkdir -p "$W/onnx"
+          PYTHONPATH=. python scripts/export_mimi_and_conditioner.py --output_dir "$W/onnx" --weights_path "$W/es_nobos.safetensors" 2>&1 | tee "$W/export1.log"
+          PYTHONPATH=. python scripts/export_flow_lm.py --output_dir "$W/onnx" --weights_path "$W/es_nobos.safetensors" 2>&1 | tee "$W/export2.log"
+          # El exportador sigue con los pesos ingleses si no logra cargar los indicados: eso no se acepta.
+          if grep -E "Failed to (load|reload)|not found. Using defaults" "$W"/export*.log; then echo "::error::El exportador no cargó los pesos en español"; exit 1; fi
+          ls -la "$W/onnx"
+      - name: Agregar el BOS de voz al codificador
+        run: python scripts/myvoice_export.py add_bos "$W"
+      - name: Cuantizar (int8 dinámico, solo MatMul)
+        working-directory: exporter
+        run: |
+          PYTHONPATH=. python scripts/quantize.py --input_dir "$W/onnx" --output_dir "$W/onnx"
+          ls -la "$W/onnx"
+      - name: Comparar con el modelo oficial de Kyutai
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/myvoice_export.py parity "$W"
+      - name: Armar el paquete con la misma estructura que el modelo oficial de sherpa-onnx
+        run: |
+          P="$W/pack"; O="$W/onnx"; mkdir -p "$P"
+          cp "$O/flow_lm_flow_int8.onnx" "$P/lm_flow.int8.onnx"
+          cp "$O/flow_lm_main_int8.onnx" "$P/lm_main.int8.onnx"
+          cp "$O/mimi_decoder_int8.onnx" "$P/decoder.int8.onnx"
+          cp "$O/mimi_encoder.onnx" "$P/encoder.onnx"
+          cp "$O/text_conditioner.onnx" "$P/text_conditioner.onnx"
+          cp "$W/vocab.json" "$W/token_scores.json" "$P/"
+          cp "$W"/ref_*.wav "$P/"
+          ls -la "$P"
+      - name: Generar con sherpa-onnx 1.13.6 (el motor de la app)
+        run: python scripts/myvoice_export.py sherpa "$W"
+      - name: Huellas SHA-256
+        if: always()
+        run: |
+          cd "$W/pack" 2>/dev/null && sha256sum *.onnx *.json | tee SHA256SUMS && du -sh . || true
+      - name: Audio para escuchar (base64 en el registro)
+        if: always()
+        run: |
+          shopt -s nullglob
+          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1 || echo "sin ffmpeg: se imprime WAV"
+          for f in "$W"/out/*.wav; do
+            if command -v ffmpeg >/dev/null; then ffmpeg -loglevel error -y -i "$f" -b:a 64k "${f%.wav}.mp3"; g="${f%.wav}.mp3"; else g="$f"; fi
+            echo "BEGIN-AUDIO $(basename "$g")"; base64 -w 0 "$g"; echo; echo "END-AUDIO"
+          done
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: myvoice-es-pack
+          path: |
+            work/pack/
+            !work/pack/ref_*.wav
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: myvoice-export-report
+          path: |
+            work/*.json
+            work/*.log
+            work/out/
+          retention-days: 14
