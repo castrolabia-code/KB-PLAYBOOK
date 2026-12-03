@@ -150,7 +150,46 @@ class NeuralNarrationTest {
             lines += "voice=$id rtf_sin_primer_segmento=%.3f".format(synth.toDouble() / audio)
         }
         Evidence.text("rtf_supertonic.txt", "api=${Build.VERSION.SDK_INT} threads=${SherpaOnnxEngine.defaultThreads()}\n" + lines.joinToString("\n"))
-        installer.uninstall(stPack)
+        // Supertonic queda instalado para la prueba de la voz de diálogos (ca_), que lo desinstala.
+    }
+
+    /** Narrador Supertonic F1 y diálogos M1 con el sintetizador de la app (D-031). Texto sintético. */
+    @Test
+    fun ca_vozDeDialogosConSupertonic(): Unit = runBlocking {
+        val graph = (ctx.applicationContext as KbApp).graph
+        val stPack = VoiceCatalog.pack("supertonic-3-int8")!!
+        installer.install(stPack)
+        val narrator = VoiceCatalog.voice("supertonic-f1")!!
+        val before = graph.voiceSettings.dialogueVoiceId
+        try {
+            graph.voiceSettings.dialogueVoiceId = "supertonic-m1"
+            val synth = graph.neuralSynth(narrator)
+            assertTrue("se arma el sintetizador de diálogos", synth is com.castrolabs.kbplaybook.narration.DialogueSynthesizer)
+            val text = "—¿Seguimos leyendo esta noche? —preguntó Ana, cerrando la ventana—. Todavía faltan doce páginas.\n\nLa lluvia golpeaba los vidrios."
+            val plan = NarrationPlanner().prepare(listOf(RawChapter("Diálogo", text))).flatMap { it.segments }
+            val cache = AudioSegmentCache(File(root, "dlg-cache"), 50L * 1024 * 1024)
+            val renderer = SegmentRenderer(cache, synth, SynthesisParams(), 300, "test-dialogo")
+            val lines = mutableListOf<String>()
+            val all = ArrayList<FloatArray>(); var rate = 0
+            plan.indices.forEach { i ->
+                val spans = com.castrolabs.kbplaybook.engine.text.DialogueSplitter.spansFor(plan, i)
+                val r = renderer.render(plan, i).getOrThrow()
+                assertTrue("audio del segmento $i", r.durationMs > 300)
+                val (pcm, sr) = WavWriter.readMono16(r.file); rate = sr; all += pcm
+                lines += "seg=$i ms=${r.durationMs} tramos=" + spans.joinToString(" | ") { (if (it.dialogue) "D:" else "N:") + it.text }
+            }
+            // La clave de caché incluye la voz de diálogos: sin ella sería otra entrada.
+            val plain = SegmentRenderer(cache, graph.pronounce(com.castrolabs.kbplaybook.narration.NeuralSynthesizer(graph.neural, narrator)), SynthesisParams(), 300, "test-dialogo")
+            assertTrue(plain.keyFor(plan, 0) != renderer.keyFor(plan, 0))
+            val joined = FloatArray(all.sumOf { it.size }); var o = 0; for (p in all) { p.copyInto(joined, o); o += p.size }
+            val out = File(root, "dialogo.wav"); WavWriter.writeMono16(out, joined, rate)
+            androidx.test.services.storage.TestStorage().openOutputFile("dialogo_supertonic.wav").use { w -> out.inputStream().use { it.copyTo(w) } }
+            Evidence.text("dialogue_report.txt", "narrador=supertonic-f1 dialogos=supertonic-m1\n" + lines.joinToString("\n") + "\n")
+            assertTrue("hay tramos de diálogo y de narración", lines.any { "D:" in it } && lines.any { "N:" in it })
+        } finally {
+            graph.voiceSettings.dialogueVoiceId = before
+            installer.uninstall(stPack)
+        }
     }
 
     @Test

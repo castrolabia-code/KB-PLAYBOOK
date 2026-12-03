@@ -116,6 +116,8 @@ jobs:
           # Copia legible desde la API de logs (los artefactos no siempre son descargables).
           for f in $OUT/**/*.txt; do echo "::group::$(basename "$f")"; cat "$f"; echo "::endgroup::"; done
           for f in $OUT/**/*.png; do echo "BEGIN-PNG $(basename "$f")"; base64 -w 0 "$f"; echo; echo "END-PNG"; done
+          # Audio de evidencia (síntesis real en el emulador), como MP3 para escucharlo.
+          for f in $OUT/**/*.wav; do g="${f%.wav}.mp3"; (command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1) && ffmpeg -loglevel error -y -i "$f" -b:a 64k "$g" || g="$f"; echo "BEGIN-AUDIO $(basename "$g")"; base64 -w 0 "$g"; echo; echo "END-AUDIO"; done
           true
       - uses: actions/upload-artifact@v4
         if: always()
