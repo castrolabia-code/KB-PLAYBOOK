@@ -16,6 +16,8 @@ se indican como tales y **no** se dan por aprobadas.
   de pantalla en la lista perezosa) y API 29 `capituloVisibleTextoEnVivoYBarraDelLibro` leyó `currentChapter` antes
   del refresco de 1 s (en el reintento: capítulo 1, segmento 5/6). Corregido: la prueba filtra por búsqueda y se
   desplaza hasta cada libro; el capítulo se deduce del fragmento actual. El resto de las 28 pruebas, en verde.
+- CI 47098258349 (b9b95dd): **verde completo**. API 29 y API 35: 28 pruebas cada uno; `LibraryManageTest`
+  "vistas=ok orden=ok borrado_multiple=2 borrado_individual=1"; barra del libro "capitulo=1 segmento=5/6".
 - Menú al mantener apretada la portada y «Todos mis libros»: local `testDebugUnitTest lintDebug
   compileDebugAndroidTestKotlin` → código 0; `LibraryManageTest` ampliada (menú, corregir título, todos los libros +
   búsqueda); resultado de emulador en CI pendiente.
