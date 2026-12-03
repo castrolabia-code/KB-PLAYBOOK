@@ -1,0 +1,329 @@
+package com.castrolabs.kbplaybook.narration
+
+import android.content.Context
+import com.castrolabs.kbplaybook.AppGraph
+import com.castrolabs.kbplaybook.core.audio.PcmRingBuffer
+import com.castrolabs.kbplaybook.core.database.BookEntity
+import com.castrolabs.kbplaybook.core.database.BookmarkEntity
+import com.castrolabs.kbplaybook.core.model.TextPosition
+import com.castrolabs.kbplaybook.engine.text.NarrationPlanner
+import com.castrolabs.kbplaybook.engine.text.PreparedSegment
+import com.castrolabs.kbplaybook.engine.tts.AndroidSystemTtsEngine
+import com.castrolabs.kbplaybook.engine.tts.SynthesisParams
+import com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog
+import com.castrolabs.kbplaybook.library.AudioChapterRef
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Temporizador de descanso. */
+sealed interface SleepTimer {
+    data object Off : SleepTimer
+    data class Minutes(val endsAtMs: Long, val totalMin: Int) : SleepTimer
+    data object EndOfChapter : SleepTimer
+}
+
+/** Lo que muestran el reproductor y el mini reproductor. */
+data class NowPlaying(
+    val book: BookEntity? = null,
+    val isAudioBook: Boolean = false,
+    val chapterTitles: List<String> = emptyList(),
+    val currentChapter: Int = 0,
+    val segments: List<PreparedSegment> = emptyList(),
+    val narration: NarrationState = NarrationState(),
+    /** Nombre de la voz (narración sintetizada) o "Audiolibro". */
+    val narrator: String = "",
+    val elapsedMs: Long = 0,
+    val totalMs: Long = 0,
+    /** true si los tiempos son estimados (voz sintetizada); false si son reales (audiolibro). */
+    val estimated: Boolean = true,
+    val chapterElapsedMs: Long = 0,
+    val chapterTotalMs: Long = 0,
+    val sleep: SleepTimer = SleepTimer.Off,
+    val sleepRemainingMs: Long = 0,
+) {
+    val active: Boolean get() = book != null
+}
+
+/**
+ * Dueño único de la reproducción en toda la app (el mini reproductor sigue sonando al cambiar de pantalla).
+ * Elige la vía según el libro: voz sintetizada ([NarrationController]) o audiolibro ([AudioBookController]).
+ * La fase 5 lo envolverá en un servicio multimedia para la pantalla apagada y los controles del sistema.
+ */
+class PlaybackManager(private val context: Context, private val graph: AppGraph, private val scope: CoroutineScope) {
+    val pcm = PcmRingBuffer(4096)
+    private val tap = AudioTap(pcm)
+    private val planner = NarrationPlanner()
+    val narration = NarrationController(context, scope, graph.audioCache, graph.positions, tap)
+    val audio = AudioBookController(context, scope, tap)
+    private var systemEngine: AndroidSystemTtsEngine? = null
+
+    private val _now = MutableStateFlow(NowPlaying())
+    val now: StateFlow<NowPlaying> = _now.asStateFlow()
+
+    private var audioChapters: List<AudioChapterRef> = emptyList()
+    private var chapterCharStarts: List<Int> = emptyList()
+    private var sleepJob: Job? = null
+    private var ticker: Job? = null
+
+    init {
+        narration.onPositionSaved = { bookId, pos, index, total ->
+            if (bookId != SAMPLE_ID) scope.launch {
+                graph.library.saveProgress(bookId, pos.chapterIndex, pos.segmentIndex, if (total <= 1) 1f else index.toFloat() / (total - 1))
+            }
+        }
+        audio.onPositionSaved = { bookId, chapter, file, ms, progress ->
+            scope.launch { graph.library.saveAudioProgress(bookId, chapter, file, ms, progress) }
+        }
+        scope.launch {
+            combine(narration.state, audio.state) { n, a -> if (_now.value.isAudioBook) a else n }.collect { st ->
+                _now.update { it.copy(narration = st) }
+            }
+        }
+    }
+
+    /** Activa la captura de PCM solo mientras un visualizador está en pantalla (ahorro de batería). */
+    fun setVisualizerActive(active: Boolean) {
+        tap.enabled = active
+        if (!active) pcm.clear()
+    }
+
+    /** Reproduce un libro de la biblioteca; con [chapter] empieza ese capítulo, si no retoma donde quedó. */
+    fun play(bookId: String, chapter: Int? = null) {
+        scope.launch {
+            val book = graph.library.book(bookId) ?: return@launch
+            val s = graph.settings.value
+            if (book.format == "MP3" || book.format == "M4B") {
+                val stored = withContext(Dispatchers.IO) { graph.library.stored(bookId) } ?: return@launch
+                val titles = withContext(Dispatchers.IO) { graph.books.chapters(bookId).map { it.title } }
+                audioChapters = stored.audioChapters.mapIndexed { i, c -> c.copy(title = titles.getOrElse(i) { "Capítulo ${i + 1}" }) }
+                narration.stop()
+                _now.value = NowPlaying(book = book, isAudioBook = true, chapterTitles = audioChapters.map { it.title }, narrator = "", estimated = false, totalMs = stored.durationMs ?: 0)
+                audio.setPlaybackSpeed(s.playbackSpeed)
+                audio.start(bookId, stored.sources, audioChapters, book.posSegment, book.posOffsetMs, s.resumeRewindSeconds * 1000L, chapter)
+            } else {
+                val chapters = withContext(Dispatchers.IO) { graph.library.chapters(bookId) }
+                val plan = withContext(Dispatchers.Default) { planner.prepare(chapters).flatMap { it.segments } }
+                chapterCharStarts = run {
+                    var acc = 0
+                    chapters.map { c -> acc.also { acc += c.text.length } }
+                }
+                audio.stop()
+                _now.value = NowPlaying(
+                    book = book, isAudioBook = false, chapterTitles = chapters.map { it.title }, segments = plan,
+                    narrator = voiceLabel(book), estimated = true, totalMs = estimateMs(book.totalChars),
+                )
+                startNarration(bookId, book.textVersion, plan, book.voiceId, chapter?.let { c -> plan.firstOrNull { it.position.chapterIndex == c }?.position })
+            }
+            startTicker()
+        }
+    }
+
+    /** Narra un texto suelto (laboratorio de voces). */
+    fun playText(text: String, voiceOverride: String? = null) {
+        val plan = planner.prepare(listOf(com.castrolabs.kbplaybook.engine.text.RawChapter("Prueba", text))).flatMap { it.segments }
+        audio.stop()
+        _now.value = NowPlaying(book = null, segments = plan, narrator = voiceOverride ?: "")
+        startNarration(SAMPLE_ID, com.castrolabs.kbplaybook.engine.cache.AudioCacheKey.textHash(text), plan, voiceOverride, null)
+    }
+
+    private fun startNarration(bookId: String, textVersion: String, plan: List<PreparedSegment>, bookVoice: String?, startAt: TextPosition?) {
+        val s = graph.settings.value
+        val synth = synthesizerFor(bookVoice) ?: run {
+            _now.update { it.copy(narration = it.narration.copy(error = NO_VOICE)) }
+            return
+        }
+        narration.setPlaybackSpeed(s.playbackSpeed)
+        narration.start(
+            bookId, textVersion, plan, synth,
+            SynthesisParams(pitch = if (graph.voiceSettings.source == VoiceSource.SYSTEM) graph.voiceSettings.pitch else 1f),
+            s.paragraphPauseMs, s.resumeRewindSeconds * 1000L, startAt,
+        )
+    }
+
+    private fun synthesizerFor(bookVoice: String?): SegmentSynthesizer? {
+        val vs = graph.voiceSettings
+        val neuralId = bookVoice ?: vs.neuralVoiceId
+        if (vs.source == VoiceSource.NEURAL || bookVoice != null) {
+            val v = neuralId?.let(VoiceCatalog::voice) ?: return null
+            val pack = VoiceCatalog.pack(v.packId) ?: return null
+            if (!graph.voiceInstaller.isInstalled(pack)) return null
+            return NeuralSynthesizer(graph.neural, v)
+        }
+        val engine = systemEngine ?: AndroidSystemTtsEngine(context, vs.systemEngine).also { systemEngine = it }
+        return SystemSynthesizer(engine, vs.systemVoiceId ?: "default", vs.pitch).also { scope.launch { engine.initialize() } }
+    }
+
+    private fun voiceLabel(book: BookEntity): String {
+        val id = book.voiceId ?: graph.voiceSettings.neuralVoiceId
+        return if (graph.voiceSettings.source == VoiceSource.SYSTEM && book.voiceId == null) "Voz del sistema"
+        else id?.let(VoiceCatalog::voice)?.let { "${it.displayName} · ${it.accentLabel}" } ?: ""
+    }
+
+    private fun estimateMs(chars: Int): Long = (chars / com.castrolabs.kbplaybook.library.LibraryRepository.CHARS_PER_SECOND * 1000).toLong()
+
+    /** Actualiza tiempos (transcurrido, total, capítulo) una vez por segundo mientras haya reproducción. */
+    private fun startTicker() {
+        ticker?.cancel()
+        ticker = scope.launch {
+            while (isActive) {
+                val n = _now.value
+                if (n.isAudioBook) {
+                    val (file, ms) = audio.position()
+                    val chapter = n.narration.currentIndex.coerceAtLeast(0)
+                    val start = audioChapters.getOrNull(chapter)
+                    val next = audioChapters.getOrNull(chapter + 1)
+                    val chapterStart = if (start != null && start.fileIndex == file) start.startMs else 0
+                    val chapterEnd = if (next != null && next.fileIndex == file) next.startMs else audio.currentFileDuration()
+                    val elapsed = if (audioChapters.map { it.fileIndex }.distinct().size == 1) ms else elapsedAcrossFiles(file, ms)
+                    _now.update { it.copy(currentChapter = chapter, elapsedMs = elapsed, chapterElapsedMs = ms - chapterStart, chapterTotalMs = (chapterEnd - chapterStart).coerceAtLeast(0)) }
+                } else if (n.segments.isNotEmpty()) {
+                    val idx = n.narration.currentIndex.coerceIn(0, n.segments.lastIndex)
+                    val seg = n.segments[idx]
+                    val chapter = seg.position.chapterIndex
+                    val charsBefore = n.segments.subList(0, idx).sumOf { it.text.length }
+                    val chapterSegs = n.segments.filter { it.position.chapterIndex == chapter }
+                    val chapterBefore = chapterSegs.takeWhile { it.position.segmentIndex < seg.position.segmentIndex }.sumOf { it.text.length }
+                    _now.update {
+                        it.copy(
+                            currentChapter = chapter,
+                            elapsedMs = estimateMs(charsBefore) + narration.positionInSegmentMs(),
+                            totalMs = estimateMs(n.segments.sumOf { s -> s.text.length }),
+                            chapterElapsedMs = estimateMs(chapterBefore) + narration.positionInSegmentMs(),
+                            chapterTotalMs = estimateMs(chapterSegs.sumOf { s -> s.text.length }),
+                        )
+                    }
+                }
+                delay(1_000)
+            }
+        }
+    }
+
+    private var fileDurations = mutableMapOf<Int, Long>()
+    private fun elapsedAcrossFiles(file: Int, ms: Long): Long {
+        fileDurations[file] = audio.currentFileDuration()
+        return (0 until file).sumOf { fileDurations[it] ?: 0 } + ms
+    }
+
+    // ---------- Controles ----------
+    fun togglePlayPause() {
+        val n = _now.value
+        if (!n.active && n.segments.isEmpty()) return
+        if (n.isAudioBook) audio.togglePlayPause() else narration.togglePlayPause()
+    }
+
+    fun skipBack() = seekBy(-graph.settings.value.rewindSeconds * 1000L)
+    fun skipForward() = seekBy(graph.settings.value.forwardSeconds * 1000L)
+
+    private fun seekBy(ms: Long) = if (_now.value.isAudioBook) audio.seekBy(ms) else narration.seekBy(ms)
+
+    fun nextChapter() = jumpChapter(+1)
+    fun previousChapter() = jumpChapter(-1)
+    fun nextParagraph() { if (!_now.value.isAudioBook) narration.nextSegment() }
+    fun previousParagraph() { if (!_now.value.isAudioBook) narration.previousSegment() }
+
+    private fun jumpChapter(delta: Int) {
+        val n = _now.value
+        if (n.isAudioBook) { if (delta > 0) audio.nextChapter() else audio.previousChapter(); return }
+        val book = n.book ?: return
+        val target = (n.currentChapter + delta).coerceIn(0, (n.chapterTitles.size - 1).coerceAtLeast(0))
+        play(book.id, target)
+    }
+
+    fun goToChapter(chapter: Int) { _now.value.book?.let { play(it.id, chapter) } }
+
+    fun setSpeed(speed: Float) {
+        graph.settings.update { it.copy(playbackSpeed = speed) }
+        narration.setPlaybackSpeed(speed); audio.setPlaybackSpeed(speed)
+    }
+
+    fun stop() {
+        narration.stop(); audio.stop(); ticker?.cancel(); cancelSleep()
+        _now.value = NowPlaying()
+    }
+
+    // ---------- Marcadores ----------
+    suspend fun addBookmark(label: String? = null): BookmarkEntity? {
+        val n = _now.value
+        val book = n.book ?: return null
+        val bm = if (n.isAudioBook) {
+            val (file, ms) = audio.position()
+            BookmarkEntity(bookId = book.id, chapter = n.currentChapter, segment = file, charOffset = ms.toInt(), label = label,
+                excerpt = n.chapterTitles.getOrNull(n.currentChapter), createdAt = System.currentTimeMillis())
+        } else {
+            val seg = n.segments.getOrNull(n.narration.currentIndex) ?: return null
+            BookmarkEntity(bookId = book.id, chapter = seg.position.chapterIndex, segment = seg.position.segmentIndex, label = label,
+                excerpt = seg.text.take(160), createdAt = System.currentTimeMillis())
+        }
+        return bm.copy(id = graph.database.library().insertBookmark(bm))
+    }
+
+    fun openBookmark(b: BookmarkEntity) {
+        val n = _now.value
+        if (n.book?.id != b.bookId) return
+        if (n.isAudioBook) {
+            scope.launch {
+                val stored = withContext(Dispatchers.IO) { graph.library.stored(b.bookId) } ?: return@launch
+                audio.start(b.bookId, stored.sources, audioChapters, b.segment, b.charOffset.toLong(), 0)
+            }
+        } else {
+            val book = n.book
+            startNarration(book.id, book.textVersion, n.segments, book.voiceId, TextPosition(b.chapter, b.segment))
+        }
+    }
+
+    // ---------- Temporizador de descanso ----------
+    fun setSleepMinutes(minutes: Int) {
+        cancelSleep()
+        val ends = System.currentTimeMillis() + minutes * 60_000L
+        _now.update { it.copy(sleep = SleepTimer.Minutes(ends, minutes)) }
+        sleepJob = scope.launch {
+            while (isActive) {
+                val left = ends - System.currentTimeMillis()
+                _now.update { it.copy(sleepRemainingMs = left.coerceAtLeast(0)) }
+                if (graph.settings.value.sleepFadeOut && left in 1..30_000) setVolume(left / 30_000f)
+                if (left <= 0) { sleepNow(); break }
+                delay(500)
+            }
+        }
+    }
+
+    fun setSleepEndOfChapter() {
+        cancelSleep()
+        val startChapter = _now.value.currentChapter
+        _now.update { it.copy(sleep = SleepTimer.EndOfChapter) }
+        sleepJob = scope.launch {
+            now.collect { n -> if (n.currentChapter != startChapter && n.sleep == SleepTimer.EndOfChapter) { sleepNow(); this@launch.coroutineContext[Job]?.cancel() } }
+        }
+    }
+
+    fun cancelSleep() {
+        sleepJob?.cancel(); sleepJob = null
+        setVolume(1f)
+        _now.update { it.copy(sleep = SleepTimer.Off, sleepRemainingMs = 0) }
+    }
+
+    /** Al dormir: pausa, marcador automático y volumen restaurado para la próxima vez. */
+    private suspend fun sleepNow() {
+        if (_now.value.narration.playing) togglePlayPause()
+        addBookmark("Temporizador de descanso")
+        setVolume(1f)
+        _now.update { it.copy(sleep = SleepTimer.Off, sleepRemainingMs = 0) }
+    }
+
+    private fun setVolume(v: Float) { narration.setVolume(v); audio.setVolume(v) }
+
+    companion object {
+        const val SAMPLE_ID = "muestra-laboratorio"
+        const val NO_VOICE = "NO_VOICE"
+    }
+}

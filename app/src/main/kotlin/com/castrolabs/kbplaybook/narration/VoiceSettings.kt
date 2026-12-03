@@ -1,0 +1,27 @@
+package com.castrolabs.kbplaybook.narration
+
+import android.content.Context
+import androidx.core.content.edit
+import com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog
+
+enum class VoiceSource { NEURAL, SYSTEM }
+
+/** Voz global elegida en Voice Lab (los libros pueden tener su propia voz). */
+class VoiceSettings(context: Context) {
+    private val p = context.getSharedPreferences("kb_lab", Context.MODE_PRIVATE)
+    var source: VoiceSource
+        get() = runCatching { VoiceSource.valueOf(p.getString("source", "NEURAL")!!) }.getOrDefault(VoiceSource.NEURAL)
+        set(v) = p.edit { putString("source", v.name) }
+    var neuralVoiceId: String?
+        get() = p.getString("neural_voice", VoiceCatalog.DEFAULT_VOICE_ID)
+        set(v) = p.edit { putString("neural_voice", v) }
+    var systemEngine: String?
+        get() = p.getString("system_engine", null)
+        set(v) = p.edit { putString("system_engine", v) }
+    var systemVoiceId: String?
+        get() = p.getString("system_voice", null)
+        set(v) = p.edit { putString("system_voice", v) }
+    var pitch: Float
+        get() = p.getFloat("pitch", 1f)
+        set(v) = p.edit { putFloat("pitch", v) }
+}

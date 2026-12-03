@@ -172,6 +172,35 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun useOwnCover(bookId: String, uri: Uri) { viewModelScope.launch { runCatching { graph.coverFinder.useOwnImage(bookId, uri) } } }
 
+    // --- Modo preparado (audio generado de antemano) ---
+    private val _prepare = MutableStateFlow<Map<String, Pair<Int, Int>>>(emptyMap())
+    /** Progreso por libro: (hechos, total); total = -1 si falló. */
+    val prepare: StateFlow<Map<String, Pair<Int, Int>>> = _prepare.asStateFlow()
+
+    fun prepareBook(bookId: String) {
+        val voice = graph.voiceSettings.neuralVoiceId ?: return
+        com.castrolabs.kbplaybook.narration.PrepareBookWorker.enqueueStoredBook(getApplication(), bookId, voice, graph.settings.value.paragraphPauseMs)
+        viewModelScope.launch {
+            androidx.work.WorkManager.getInstance(getApplication())
+                .getWorkInfosForUniqueWorkFlow(com.castrolabs.kbplaybook.narration.PrepareBookWorker.uniqueName(bookId)).collect { infos ->
+                    val info = infos.firstOrNull() ?: return@collect
+                    val d = if (info.state.isFinished) info.outputData else info.progress
+                    val total = if (info.state == androidx.work.WorkInfo.State.FAILED) -1 else d.getInt(com.castrolabs.kbplaybook.narration.PrepareBookWorker.KEY_TOTAL, 0)
+                    _prepare.update { it + (bookId to (d.getInt(com.castrolabs.kbplaybook.narration.PrepareBookWorker.KEY_DONE, 0) to total)) }
+                }
+        }
+    }
+
+    /** Voces neuronales instaladas (para elegir la voz de un libro). */
+    fun installedVoices(): List<com.castrolabs.kbplaybook.engine.voicepack.NeuralVoice> =
+        com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog.voices.filter { v ->
+            com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog.pack(v.packId)?.let(graph.voiceInstaller::isInstalled) == true
+        }
+
+    fun setBookVoice(bookId: String, voiceId: String?) { viewModelScope.launch { graph.database.library().setVoice(listOf(bookId), voiceId) } }
+
+    fun cancelPrepare(bookId: String) = com.castrolabs.kbplaybook.narration.PrepareBookWorker.cancel(getApplication(), bookId)
+
     fun generateCover(bookId: String) { viewModelScope.launch { graph.coverFinder.generateTypographic(bookId) } }
 
     private fun change(f: (LibraryUi) -> LibraryUi) {

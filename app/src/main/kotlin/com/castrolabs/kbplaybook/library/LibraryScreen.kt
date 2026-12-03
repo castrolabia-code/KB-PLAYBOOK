@@ -549,6 +549,8 @@ private fun BookDetailSheet(vm: LibraryViewModel, onListen: (String) -> Unit) {
                 }
             }
             if (b.missing) item { RelinkAction(b, vm) }
+            if (b.format != "MP3" && b.format != "M4B") item { BookVoice(b, vm) }
+            if (b.format != "MP3" && b.format != "M4B") item { PrepareAction(b, vm) }
             item { CoverActions(b, vm) }
             b.synopsis?.let { s ->
                 item {
@@ -731,5 +733,46 @@ private fun RelinkAction(b: BookEntity, vm: LibraryViewModel) {
     Column {
         Text(stringResource(R.string.lib_missing_detail), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(onClick = { pick.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.lib_relink)) }
+    }
+}
+
+
+@Composable
+private fun PrepareAction(b: BookEntity, vm: LibraryViewModel) {
+    val prep by vm.prepare.collectAsStateWithLifecycle()
+    val p = prep[b.id]
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.prepare_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        when {
+            p == null -> {
+                Text(stringResource(R.string.prepare_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = { vm.prepareBook(b.id) }) { Text(stringResource(R.string.prepare_button)) }
+            }
+            p.second == -1 -> Text(stringResource(R.string.prepare_failed), color = MaterialTheme.colorScheme.error)
+            p.second > 0 && p.first >= p.second -> Text(pluralStringResource(R.plurals.prepare_done, p.second, p.second), style = MaterialTheme.typography.bodyMedium)
+            else -> {
+                Text(if (p.second > 0) stringResource(R.string.prepare_progress, p.first, p.second) else stringResource(R.string.books_importing), style = MaterialTheme.typography.bodyMedium)
+                if (p.second > 0) LinearProgressIndicator(progress = { p.first.toFloat() / p.second }, Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+                TextButton(onClick = { vm.cancelPrepare(b.id) }) { Text(stringResource(R.string.lib_cancel)) }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun BookVoice(b: BookEntity, vm: LibraryViewModel) {
+    var open by remember { mutableStateOf(false) }
+    val voices = remember(b.id) { vm.installedVoices() }
+    val current = voices.firstOrNull { it.id == b.voiceId }
+    Column {
+        Text(stringResource(R.string.book_voice), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Box {
+            OutlinedButton(onClick = { open = true }) { Text(current?.let { "${it.displayName} · ${it.accentLabel}" } ?: stringResource(R.string.book_voice_global)) }
+            DropdownMenu(open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.book_voice_global)) }, onClick = { vm.setBookVoice(b.id, null); open = false })
+                voices.forEach { v -> DropdownMenuItem(text = { Text("${v.displayName} · ${v.accentLabel}") }, onClick = { vm.setBookVoice(b.id, v.id); open = false }) }
+            }
+        }
     }
 }

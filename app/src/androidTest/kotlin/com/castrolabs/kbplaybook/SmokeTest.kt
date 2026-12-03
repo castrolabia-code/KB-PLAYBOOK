@@ -35,18 +35,22 @@ class SmokeTest {
     private val targetContext get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
-    fun arrancaYMuestraLaMarca() {
-        // Pantalla inicial: Biblioteca. Se toleran ES o EN según el idioma aplicado en el dispositivo.
+    fun recorreLasCuatroSecciones() {
         compose.waitForIdle()
-        val title = listOf("Biblioteca", "Library").firstOrNull { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
-        org.junit.Assert.assertNotNull("se muestra la Biblioteca", title)
-        Thread.sleep(1_000)
-        Evidence.screenshot("01_biblioteca_inicio")
-        compose.onAllNodesWithText(if (title == "Biblioteca") "Narración" else "Narration").onFirst().performClick()
-        compose.waitForIdle()
-        compose.onNodeWithText("KB-PLAYBOOK").assertExists()
-        Thread.sleep(1_000)
-        Evidence.screenshot("02_narracion")
+        compose.onAllNodesWithText("KB-PLAYBOOK").onFirst().assertExists()
+        Thread.sleep(800)
+        Evidence.screenshot("01_inicio")
+        val es = compose.onAllNodesWithText("Biblioteca").fetchSemanticsNodes().isNotEmpty()
+        listOf(
+            (if (es) "Biblioteca" else "Library") to "02_biblioteca",
+            "Voice Lab" to "03_voice_lab",
+            (if (es) "Ajustes" else "Settings") to "04_ajustes",
+        ).forEach { (tab, shot) ->
+            compose.onAllNodesWithText(tab).onFirst().performClick()
+            compose.waitForIdle()
+            Thread.sleep(800)
+            Evidence.screenshot(shot)
+        }
     }
 
     @Test

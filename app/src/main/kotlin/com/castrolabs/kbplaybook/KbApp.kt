@@ -34,6 +34,9 @@ class AppGraph(app: Application) {
 
     /** Ámbito de la aplicación para trabajos que no dependen de una pantalla (importaciones). */
     val appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
+    val settings = com.castrolabs.kbplaybook.settings.AppSettings(app)
+    val voiceSettings = com.castrolabs.kbplaybook.narration.VoiceSettings(app)
+    val playback by lazy { com.castrolabs.kbplaybook.narration.PlaybackManager(app, this, appScope) }
     val coverSettings = com.castrolabs.kbplaybook.covers.CoverSettings(app)
     val coverFinder = com.castrolabs.kbplaybook.covers.CoverFinder(database, com.castrolabs.kbplaybook.covers.CoverStorage(app))
     val importer = com.castrolabs.kbplaybook.library.ImportManager(appScope, library) { bookId ->

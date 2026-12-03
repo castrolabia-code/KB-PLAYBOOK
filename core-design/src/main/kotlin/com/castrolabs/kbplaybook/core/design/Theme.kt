@@ -11,9 +11,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 
-/** Temas disponibles. El tema personalizado se agrega en la fase 4. */
-enum class KbThemeMode { PREMIUM_BLACK_GOLD, DARK, LIGHT, SEPIA, FOLLOW_SYSTEM }
+/** Temas disponibles. */
+enum class KbThemeMode { PREMIUM_BLACK_GOLD, DARK, LIGHT, SEPIA, CUSTOM, FOLLOW_SYSTEM }
 
 private val PremiumScheme = darkColorScheme(
     primary = KbPalette.Gold,
@@ -76,12 +77,49 @@ private val SepiaScheme = lightColorScheme(
     error = KbPalette.ErrorDeep,
 )
 
-fun colorSchemeFor(mode: KbThemeMode, systemDark: Boolean): ColorScheme = when (mode) {
+/** Configuración del tema personalizado: acento elegido por el usuario sobre base oscura o clara. */
+data class CustomTheme(val accent: Color, val dark: Boolean)
+
+fun colorSchemeFor(mode: KbThemeMode, systemDark: Boolean, custom: CustomTheme? = null): ColorScheme = when (mode) {
     KbThemeMode.PREMIUM_BLACK_GOLD -> PremiumScheme
     KbThemeMode.DARK -> DarkScheme
     KbThemeMode.LIGHT -> LightScheme
     KbThemeMode.SEPIA -> SepiaScheme
+    KbThemeMode.CUSTOM -> customScheme(custom ?: CustomTheme(KbPalette.Gold, true))
     KbThemeMode.FOLLOW_SYSTEM -> if (systemDark) DarkScheme else LightScheme
+}
+
+/** Esquema personalizado: el acento se ajusta para mantener contraste AA sobre el fondo. */
+fun customScheme(c: CustomTheme): ColorScheme {
+    val accent = Contrast.ensure(c.accent, if (c.dark) KbPalette.Graphite else KbPalette.Ivory, 4.5)
+    val onAccent = if (Contrast.luminance(accent) > 0.4) KbPalette.DeepBlack else KbPalette.Ivory
+    return if (c.dark) PremiumScheme.copy(primary = accent, onPrimary = onAccent, secondary = accent, onPrimaryContainer = accent, onSurfaceVariant = accent.copy(alpha = 0.85f))
+    else LightScheme.copy(primary = accent, onPrimary = onAccent, secondary = accent)
+}
+
+/** Utilidades de contraste WCAG para colores derivados (temas personalizados, fondos de portada). */
+object Contrast {
+    fun luminance(c: Color): Double {
+        fun ch(v: Float) = if (v <= 0.03928f) v / 12.92 else Math.pow(((v + 0.055) / 1.055), 2.4)
+        return 0.2126 * ch(c.red) + 0.7152 * ch(c.green) + 0.0722 * ch(c.blue)
+    }
+
+    fun ratio(a: Color, b: Color): Double {
+        val la = luminance(a); val lb = luminance(b)
+        return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+    }
+
+    /** Aclara u oscurece [fg] hasta alcanzar [min] de contraste contra [bg]. */
+    fun ensure(fg: Color, bg: Color, min: Double): Color {
+        var c = fg
+        val lighten = luminance(bg) < 0.5
+        repeat(20) {
+            if (ratio(c, bg) >= min) return c
+            c = if (lighten) Color(c.red + (1 - c.red) * 0.15f, c.green + (1 - c.green) * 0.15f, c.blue + (1 - c.blue) * 0.15f)
+            else Color(c.red * 0.85f, c.green * 0.85f, c.blue * 0.85f)
+        }
+        return c
+    }
 }
 
 private val KbShapes = Shapes(
@@ -99,11 +137,12 @@ val LocalReduceMotion = staticCompositionLocalOf { false }
 fun KbTheme(
     mode: KbThemeMode = KbThemeMode.PREMIUM_BLACK_GOLD,
     reduceMotion: Boolean = false,
+    custom: CustomTheme? = null,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
         MaterialTheme(
-            colorScheme = colorSchemeFor(mode, isSystemInDarkTheme()),
+            colorScheme = colorSchemeFor(mode, isSystemInDarkTheme(), custom),
             typography = KbTypography,
             shapes = KbShapes,
             content = content,

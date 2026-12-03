@@ -1,0 +1,89 @@
+package com.castrolabs.kbplaybook.settings
+
+import android.content.Context
+import androidx.core.content.edit
+import com.castrolabs.kbplaybook.core.design.KbThemeMode
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class VisualizerStyle { WAVEFORM, SPECTRUM, BARS, CIRCULAR, RING, MINIMAL, OFF }
+
+/** Preferencias de la app. Valores por defecto pensados para la mayoría; todo es configurable en Ajustes. */
+data class Settings(
+    val theme: KbThemeMode = KbThemeMode.PREMIUM_BLACK_GOLD,
+    /** Tema personalizado: color de acento ARGB y fondo oscuro o claro. */
+    val customAccent: Long = 0xFFC9A45C,
+    val customDark: Boolean = true,
+    /** Fondos del reproductor derivados de la portada (con contraste garantizado). */
+    val dynamicCoverBackground: Boolean = true,
+    val reduceMotion: Boolean = false,
+    val rewindSeconds: Int = 15,
+    val forwardSeconds: Int = 30,
+    val resumeRewindSeconds: Int = 3,
+    val playbackSpeed: Float = 1.0f,
+    val visualizer: VisualizerStyle = VisualizerStyle.SPECTRUM,
+    val visualizerIntensity: Float = 1f,
+    val visualizerSensitivity: Float = 1f,
+    /** 0 = rápido, 0.9 = muy suave. */
+    val visualizerSmoothing: Float = 0.6f,
+    /** Color del visualizador; 0 = color de acento del tema. */
+    val visualizerColor: Long = 0,
+    val paragraphPauseMs: Int = 450,
+    val sleepFadeOut: Boolean = true,
+    /** Límite de la caché de audio, en MB. */
+    val cacheLimitMb: Int = 1024,
+)
+
+class AppSettings(context: Context) {
+    private val p = context.getSharedPreferences("kb_settings", Context.MODE_PRIVATE)
+    private val _state = MutableStateFlow(read())
+    val state: StateFlow<Settings> = _state.asStateFlow()
+    val value: Settings get() = _state.value
+
+    private fun read(): Settings {
+        val d = Settings()
+        return Settings(
+            theme = runCatching { KbThemeMode.valueOf(p.getString("theme", d.theme.name)!!) }.getOrDefault(d.theme),
+            customAccent = p.getLong("customAccent", d.customAccent),
+            customDark = p.getBoolean("customDark", d.customDark),
+            dynamicCoverBackground = p.getBoolean("dynamicBg", d.dynamicCoverBackground),
+            reduceMotion = p.getBoolean("reduceMotion", d.reduceMotion),
+            rewindSeconds = p.getInt("rewind", d.rewindSeconds),
+            forwardSeconds = p.getInt("forward", d.forwardSeconds),
+            resumeRewindSeconds = p.getInt("resumeRewind", d.resumeRewindSeconds),
+            playbackSpeed = p.getFloat("speed", d.playbackSpeed),
+            visualizer = runCatching { VisualizerStyle.valueOf(p.getString("viz", d.visualizer.name)!!) }.getOrDefault(d.visualizer),
+            visualizerIntensity = p.getFloat("vizIntensity", d.visualizerIntensity),
+            visualizerSensitivity = p.getFloat("vizSensitivity", d.visualizerSensitivity),
+            visualizerSmoothing = p.getFloat("vizSmoothing", d.visualizerSmoothing),
+            visualizerColor = p.getLong("vizColor", d.visualizerColor),
+            paragraphPauseMs = p.getInt("paragraphPause", d.paragraphPauseMs),
+            sleepFadeOut = p.getBoolean("sleepFade", d.sleepFadeOut),
+            cacheLimitMb = p.getInt("cacheMb", d.cacheLimitMb),
+        )
+    }
+
+    fun update(f: (Settings) -> Settings) {
+        val s = f(_state.value).let {
+            it.copy(
+                rewindSeconds = it.rewindSeconds.coerceIn(5, 60),
+                forwardSeconds = it.forwardSeconds.coerceIn(5, 120),
+                resumeRewindSeconds = it.resumeRewindSeconds.coerceIn(0, 30),
+                playbackSpeed = it.playbackSpeed.coerceIn(0.5f, 3f),
+                cacheLimitMb = it.cacheLimitMb.coerceIn(128, 16_384),
+                paragraphPauseMs = it.paragraphPauseMs.coerceIn(0, 2_000),
+            )
+        }
+        _state.value = s
+        p.edit {
+            putString("theme", s.theme.name); putLong("customAccent", s.customAccent); putBoolean("customDark", s.customDark)
+            putBoolean("dynamicBg", s.dynamicCoverBackground); putBoolean("reduceMotion", s.reduceMotion)
+            putInt("rewind", s.rewindSeconds); putInt("forward", s.forwardSeconds); putInt("resumeRewind", s.resumeRewindSeconds)
+            putFloat("speed", s.playbackSpeed); putString("viz", s.visualizer.name)
+            putFloat("vizIntensity", s.visualizerIntensity); putFloat("vizSensitivity", s.visualizerSensitivity)
+            putFloat("vizSmoothing", s.visualizerSmoothing); putLong("vizColor", s.visualizerColor)
+            putInt("paragraphPause", s.paragraphPauseMs); putBoolean("sleepFade", s.sleepFadeOut); putInt("cacheMb", s.cacheLimitMb)
+        }
+    }
+}

@@ -57,8 +57,9 @@ class NarrationController(
     private val scope: CoroutineScope,
     private val cache: AudioSegmentCache,
     private val positions: PositionStore,
+    tap: AudioTap? = null,
 ) {
-    private val player: ExoPlayer = ExoPlayer.Builder(context).build()
+    private val player: ExoPlayer = tap?.newPlayer(context) ?: ExoPlayer.Builder(context).build()
     private val _state = MutableStateFlow(NarrationState())
     val state: StateFlow<NarrationState> = _state.asStateFlow()
 
@@ -192,6 +193,24 @@ class NarrationController(
 
     private fun currentGlobalIndex(): Int =
         player.currentMediaItem?.mediaId?.toIntOrNull() ?: firstIndex
+
+    /** Retrocede o avanza [deltaMs] cruzando segmentos ya preparados. */
+    fun seekBy(deltaMs: Long) {
+        var item = player.currentMediaItemIndex
+        var pos = player.currentPosition + deltaMs
+        while (pos < 0 && item > 0) { item--; pos += durationsMs[itemSegment(item)] ?: 0 }
+        while (item < player.mediaItemCount - 1 && pos > (durationsMs[itemSegment(item)] ?: Long.MAX_VALUE)) {
+            pos -= durationsMs[itemSegment(item)] ?: 0; item++
+        }
+        player.seekTo(item, pos.coerceAtLeast(0))
+    }
+
+    private fun itemSegment(item: Int): Int = player.getMediaItemAt(item).mediaId.toIntOrNull() ?: item
+
+    /** Posición dentro del segmento actual (ms) y duración de los segmentos ya conocidos. */
+    fun positionInSegmentMs(): Long = player.currentPosition.coerceAtLeast(0)
+
+    fun setVolume(v: Float) { player.volume = v.coerceIn(0f, 1f) }
 
     fun togglePlayPause() {
         if (player.isPlaying) player.pause() else player.play()

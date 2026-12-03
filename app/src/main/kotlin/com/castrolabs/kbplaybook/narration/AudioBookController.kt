@@ -24,8 +24,8 @@ import java.io.File
  * (internos del M4B o un archivo por capítulo) y guarda la posición (archivo + milisegundos).
  * Expone el mismo [NarrationState] que la narración sintetizada; `currentIndex` es el capítulo.
  */
-class AudioBookController(context: Context, private val scope: CoroutineScope) {
-    private val player = ExoPlayer.Builder(context).build()
+class AudioBookController(context: Context, private val scope: CoroutineScope, tap: AudioTap? = null) {
+    private val player = tap?.newPlayer(context) ?: ExoPlayer.Builder(context).build()
     private val _state = MutableStateFlow(NarrationState())
     val state: StateFlow<NarrationState> = _state.asStateFlow()
     private var chapters: List<AudioChapterRef> = emptyList()
@@ -96,6 +96,12 @@ class AudioBookController(context: Context, private val scope: CoroutineScope) {
     }
 
     fun seekBy(deltaMs: Long) = player.seekTo((player.currentPosition + deltaMs).coerceAtLeast(0))
+
+    fun setVolume(v: Float) { player.volume = v.coerceIn(0f, 1f) }
+
+    /** Posición actual: (archivo, ms) y duración del archivo actual. */
+    fun position(): Pair<Int, Long> = player.currentMediaItemIndex to player.currentPosition.coerceAtLeast(0)
+    fun currentFileDuration(): Long = player.duration.coerceAtLeast(0)
 
     fun setPlaybackSpeed(speed: Float) { player.playbackParameters = PlaybackParameters(speed.coerceIn(0.5f, 3.0f)) }
 

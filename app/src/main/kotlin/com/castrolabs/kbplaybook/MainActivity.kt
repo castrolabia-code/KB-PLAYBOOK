@@ -4,30 +4,73 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings as SystemSettings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.castrolabs.kbplaybook.core.design.CustomTheme
 import com.castrolabs.kbplaybook.core.design.KbTheme
+import com.castrolabs.kbplaybook.core.design.LocalReduceMotion
+import com.castrolabs.kbplaybook.library.LibraryScreen
 import com.castrolabs.kbplaybook.library.LibraryViewModel
-import com.castrolabs.kbplaybook.diagnostics.DiagnosticsViewModel
+import com.castrolabs.kbplaybook.ui.HomeScreen
+import com.castrolabs.kbplaybook.ui.HomeViewModel
+import com.castrolabs.kbplaybook.ui.MiniPlayer
+import com.castrolabs.kbplaybook.ui.PlayerScreen
+import com.castrolabs.kbplaybook.ui.PlayerViewModel
+import com.castrolabs.kbplaybook.ui.SettingsScreen
+import com.castrolabs.kbplaybook.ui.SettingsViewModel
+import com.castrolabs.kbplaybook.ui.VoiceLabScreen
+import com.castrolabs.kbplaybook.ui.VoiceLabViewModel
 
 class MainActivity : ComponentActivity() {
-    private val vm: DiagnosticsViewModel by viewModels()
     private val libraryVm: LibraryViewModel by viewModels()
+    private val playerVm: PlayerViewModel by viewModels()
+    private val homeVm: HomeViewModel by viewModels()
+    private val voiceVm: VoiceLabViewModel by viewModels()
+    private val settingsVm: SettingsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Animaciones desactivadas en el sistema (accesibilidad): se respetan además del ajuste propio.
+        val systemNoAnim = SystemSettings.Global.getFloat(contentResolver, SystemSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
-            KbTheme {
-                MainScaffold(libraryVm, vm)
+            val s by settingsVm.settings.collectAsStateWithLifecycle()
+            KbTheme(mode = s.theme, reduceMotion = s.reduceMotion || systemNoAnim, custom = CustomTheme(Color(s.customAccent), s.customDark)) {
+                AppScaffold(libraryVm, playerVm, homeVm, voiceVm, settingsVm)
             }
         }
         if (savedInstanceState == null) handleIncoming(intent)
@@ -38,7 +81,7 @@ class MainActivity : ComponentActivity() {
         handleIncoming(intent)
     }
 
-    /** Libros recibidos con "Compartir" o "Abrir con": se importan como copia; el original no se toca. */
+    /** Libros recibidos con "Compartir" o "Abrir con": se importan; el original no se toca. */
     private fun handleIncoming(intent: Intent?) {
         val uris: List<Uri> = when (intent?.action) {
             Intent.ACTION_VIEW -> listOfNotNull(intent.data)
@@ -58,35 +101,56 @@ class MainActivity : ComponentActivity() {
         (if (Build.VERSION.SDK_INT >= 33) getParcelableArrayListExtra(key, Uri::class.java) else getParcelableArrayListExtra(key)).orEmpty()
 }
 
-private enum class Tab { LIBRARY, NARRATION }
+enum class Tab(val glyph: String, val label: Int) {
+    HOME("⌂", R.string.nav_home), LIBRARY("▦", R.string.nav_library), VOICES("◉", R.string.nav_voices), SETTINGS("⚙", R.string.nav_settings)
+}
 
-@androidx.compose.runtime.Composable
-private fun MainScaffold(libraryVm: LibraryViewModel, labVm: DiagnosticsViewModel) {
-    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(Tab.LIBRARY) }
-    androidx.compose.material3.Scaffold(
-        bottomBar = {
-            androidx.compose.material3.NavigationBar {
-                NavigationBarItem(
-                    selected = tab == Tab.LIBRARY, onClick = { tab = Tab.LIBRARY },
-                    icon = { androidx.compose.material3.Text("▦") },
-                    label = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.nav_library)) },
-                )
-                NavigationBarItem(
-                    selected = tab == Tab.NARRATION, onClick = { tab = Tab.NARRATION },
-                    icon = { androidx.compose.material3.Text("▶") },
-                    label = { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(R.string.nav_narration)) },
-                )
+@Composable
+private fun AppScaffold(libraryVm: LibraryViewModel, playerVm: PlayerViewModel, homeVm: HomeViewModel, voiceVm: VoiceLabViewModel, settingsVm: SettingsViewModel) {
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var playerOpen by rememberSaveable { mutableStateOf(false) }
+    val now by playerVm.now.collectAsStateWithLifecycle()
+    val reduce = LocalReduceMotion.current
+    val listen: (String) -> Unit = { id -> playerVm.play(id); playerOpen = true }
+
+    BackHandler(enabled = playerOpen) { playerOpen = false }
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            bottomBar = {
+                Column {
+                    if (now.active) MiniPlayer(now, onOpen = { playerOpen = true }, onToggle = playerVm::toggle)
+                    NavigationBar {
+                        Tab.entries.forEach { t ->
+                            NavigationBarItem(
+                                selected = tab == t, onClick = { tab = t },
+                                icon = { Text(t.glyph, style = MaterialTheme.typography.titleLarge) },
+                                label = { Text(stringResource(t.label)) },
+                            )
+                        }
+                    }
+                }
+            },
+        ) { padding ->
+            AnimatedContent(
+                targetState = tab, modifier = Modifier.padding(padding), label = "tabs",
+                transitionSpec = { if (reduce) EnterTransition.None togetherWith ExitTransition.None else fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+            ) { t ->
+                when (t) {
+                    Tab.HOME -> HomeScreen(homeVm, onPlay = listen, onOpenLibrary = { tab = Tab.LIBRARY }, onOpenCollection = { libraryVm.setCollection(it); tab = Tab.LIBRARY })
+                    Tab.LIBRARY -> LibraryScreen(libraryVm, onListen = listen)
+                    Tab.VOICES -> VoiceLabScreen(voiceVm, settingsVm)
+                    Tab.SETTINGS -> SettingsScreen(settingsVm)
+                }
             }
-        },
-    ) { padding ->
-        val modifier = androidx.compose.ui.Modifier.padding(padding)
-        when (tab) {
-            Tab.LIBRARY -> com.castrolabs.kbplaybook.library.LibraryScreen(
-                libraryVm,
-                onListen = { id -> labVm.narrateBook(id); tab = Tab.NARRATION },
-                modifier = modifier,
-            )
-            Tab.NARRATION -> androidx.compose.foundation.layout.Box(modifier) { com.castrolabs.kbplaybook.diagnostics.DiagnosticsScreen(labVm) }
+        }
+        AnimatedVisibility(
+            visible = playerOpen,
+            enter = if (reduce) EnterTransition.None else slideInVertically(tween(280)) { it } + fadeIn(),
+            exit = if (reduce) ExitTransition.None else slideOutVertically(tween(220)) { it } + fadeOut(),
+        ) {
+            Box(Modifier.fillMaxSize().padding()) {
+                PlayerScreen(playerVm, onClose = { playerOpen = false }, onOpenVoiceLab = { playerOpen = false; tab = Tab.VOICES })
+            }
         }
     }
 }
