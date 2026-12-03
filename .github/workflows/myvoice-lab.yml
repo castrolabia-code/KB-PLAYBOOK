@@ -31,7 +31,6 @@ jobs:
         run: |
           pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.8.0"
           pip install "git+https://github.com/kyutai-labs/pocket-tts@d64f7e03af12124a74219ded34dddc18e58c02ee"
-          sudo apt-get install -y ffmpeg >/dev/null
           pip list 2>/dev/null | grep -i -E "pocket|torch|tokenizers|huggingface"
       - name: Acceso a los pesos (sin mostrar el token)
         env:
@@ -52,9 +51,10 @@ jobs:
         if: always()
         run: |
           shopt -s nullglob
-          for f in out/*.wav; do ffmpeg -loglevel error -y -i "$f" -b:a 64k "${f%.wav}.mp3"; done
+          (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg) >/dev/null 2>&1 || echo "sin ffmpeg: se imprime WAV"
+          if command -v ffmpeg >/dev/null; then for f in out/*.wav; do ffmpeg -loglevel error -y -i "$f" -b:a 64k "${f%.wav}.mp3"; done; else for f in out/*.wav; do cp "$f" "${f%.wav}.mp3.wav"; done; fi
           ls -la out || true
-          for f in out/*.mp3; do echo "BEGIN-AUDIO $(basename "$f")"; base64 -w 0 "$f"; echo; echo "END-AUDIO"; done
+          for f in out/*.mp3 out/*.mp3.wav; do echo "BEGIN-AUDIO $(basename "$f")"; base64 -w 0 "$f"; echo; echo "END-AUDIO"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
