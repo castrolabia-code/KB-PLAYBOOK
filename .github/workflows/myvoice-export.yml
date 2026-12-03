@@ -60,8 +60,9 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$W/onnx"
-          PYTHONPATH=. python scripts/export_mimi_and_conditioner.py --output_dir "$W/onnx" --weights_path "$W/es_nobos.safetensors" 2>&1 | tee "$W/export1.log"
-          PYTHONPATH=. python scripts/export_flow_lm.py --output_dir "$W/onnx" --weights_path "$W/es_nobos.safetensors" 2>&1 | tee "$W/export2.log"
+          X="$GITHUB_WORKSPACE/scripts/myvoice_export.py"
+          PYTHONPATH=. python "$X" run_old scripts/export_mimi_and_conditioner.py --output_dir "$W/onnx" --weights_path "$W/es_nobos.safetensors" 2>&1 | tee "$W/export1.log"
+          PYTHONPATH=. python "$X" run_old scripts/export_flow_lm.py --output_dir "$W/onnx" --weights_path "$W/es_nobos.safetensors" 2>&1 | tee "$W/export2.log"
           # El exportador sigue con los pesos ingleses si no logra cargar los indicados: eso no se acepta.
           if grep -E "Failed to (load|reload)|not found. Using defaults" "$W"/export*.log; then echo "::error::El exportador no cargó los pesos en español"; exit 1; fi
           ls -la "$W/onnx"

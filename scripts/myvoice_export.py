@@ -4,7 +4,8 @@ Pasos (cada uno es un subcomando; el flujo .github/workflows/myvoice-export.yml 
   prepare  <dir>  descarga pesos y tokenizador fijados por revisión, separa `bos_before_voice` y convierte el
                   tokenizador (tokenizer.json, Unigram) a vocab.json + token_scores.json como espera sherpa-onnx.
   check    <dir>  (con el código del exportador en PYTHONPATH) carga los pesos españoles en la arquitectura
-                  del exportador en modo estricto: si falta o sobra un solo tensor, falla.
+                  del exportador en modo estricto: si falta o sobra un solo tensor, o cambia una forma, falla.
+  run_old  <script> <args...>  ejecuta un script del exportador con la arquitectura adaptada (ver adapt_v2).
   add_bos  <dir>  agrega al codificador ONNX la concatenación del vector BOS antes de la voz (el modelo
                   español lo necesita y el motor de la app no lo agrega): así no hace falta cambiar el motor.
   parity   <dir>  compara el ONNX con el código oficial de Kyutai (pip, commit fijo): condicionador de texto
@@ -114,12 +115,58 @@ def prepare(work: Path):
     print("preparado en", work)
 
 
+MIMI_INNER_DIM = 32  # spanish.yaml: mimi.inner_dim
+
+
+def adapt_v2(model):
+    """Adapta el modelo del exportador (Mimi v1) a Mimi v2 del modelo en español.
+
+    En v2 la convolución que baja la tasa de cuadros del codificador sale con `inner_dim` (32) canales en vez
+    de 512, y por eso la proyección de voz es 1024×32. El decodificador no cambia (`outer_dim` = 512).
+    Equivale a `ConvDownsample1d(stride, dimension, out_dimension=inner_dim)` del código actual de Kyutai.
+    """
+    import torch
+
+    conv = model.mimi.downsample.conv.conv
+    model.mimi.downsample.conv.conv = torch.nn.Conv1d(
+        conv.in_channels, MIMI_INNER_DIM, conv.kernel_size, conv.stride, dilation=conv.dilation, groups=conv.groups, bias=False
+    )
+    dim = model.flow_lm.speaker_proj_weight.shape[0]
+    model.flow_lm.speaker_proj_weight = torch.nn.Parameter(torch.zeros((dim, MIMI_INNER_DIM), dtype=torch.float32))
+    return model
+
+
+def patch_old_loader():
+    from pocket_tts.models.tts_model import TTSModel
+
+    original = TTSModel.load_model.__func__
+
+    def load_model(cls, *args, **kwargs):
+        return adapt_v2(original(cls, *args, **kwargs))
+
+    TTSModel.load_model = classmethod(load_model)
+
+
+def run_old(script: str, args: list[str]):
+    import runpy
+
+    # Igual que los scripts del exportador: desactivar beartype antes de importar pocket_tts (la traza pasa
+    # tensores donde las anotaciones esperan enteros).
+    import beartype
+
+    beartype.beartype = lambda *a, **k: (lambda f: f) if not a else a[0]
+    patch_old_loader()
+    sys.argv = [script, *args]
+    runpy.run_path(script, run_name="__main__")
+
+
 def check(work: Path):
     """Se ejecuta con el paquete pocket_tts del exportador (arquitectura del modelo inglés de enero)."""
     import safetensors.torch
     from pocket_tts.default_parameters import DEFAULT_VARIANT
     from pocket_tts.models.tts_model import TTSModel
 
+    patch_old_loader()
     model = TTSModel.load_model(DEFAULT_VARIANT)
     sd = safetensors.torch.load_file(str(work / "es_nobos.safetensors"))
     expected = model.state_dict()
@@ -184,8 +231,8 @@ def parity(work: Path):
         _, audio = scipy.io.wavfile.read(str(work / f"ref_{name}.wav"))
         x = torch.from_numpy(audio.astype(np.float32))[None, None, :]
         with torch.no_grad():
-            lat = model.mimi.encode_to_latent(x).to(torch.float32).transpose(-1, -2)
-            ref = F.linear(lat, model.flow_lm.speaker_proj_weight)
+            # Igual que TTSModel._encode_audio del código oficial: encode_to_latent ya devuelve [B, T, C].
+            ref = F.linear(model.mimi.encode_to_latent(x).to(torch.float32), model.flow_lm.speaker_proj_weight)
             ref = torch.cat([model.flow_lm.bos_before_voice, ref], dim=1).numpy()
         got = sess.run(None, {"audio": x.numpy()})[0]
         rel = float(np.abs(ref - got).max() / (np.abs(ref).max() + 1e-9))
@@ -307,7 +354,9 @@ def sherpa_all(work: Path):
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    if cmd == "sherpa_check":
+    if cmd == "run_old":
+        run_old(sys.argv[2], sys.argv[3:])
+    elif cmd == "sherpa_check":
         sherpa_check(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]),
                      sys.argv[5] if len(sys.argv) > 5 else TEXT)
     else:
