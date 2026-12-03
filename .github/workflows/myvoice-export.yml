@@ -99,6 +99,24 @@ jobs:
         if: always()
         run: |
           cd "$W/pack" 2>/dev/null && sha256sum *.onnx *.json | tee SHA256SUMS && du -sh . || true
+      - name: Archivo instalable determinista (.tar.bz2)
+        run: |
+          D="$W/dist/kb-myvoice-es"; mkdir -p "$D"
+          cp "$W"/pack/*.onnx "$W"/pack/*.json "$W"/pack/SHA256SUMS "$D/"
+          cat > "$D/README.txt" <<EOF
+          KB My Voice - modelo de clonación de voz en español para sherpa-onnx.
+          Modelo: Kyutai Pocket TTS (kyutai/pocket-tts, languages/spanish, revisión 3e82814a68665eec246ff649b14c71331f955c06).
+          Licencia de los pesos: CC-BY-4.0 - https://creativecommons.org/licenses/by/4.0/ - Atribución: Kyutai.
+          Convertido a ONNX con csukuangfj/pocket-tts-onnx-export (MIT, commit $EXPORTER_COMMIT) y cuantizado a int8 (MatMul).
+          Cambios: codificador de voz exportado para referencias de 10 s; BOS de voz incorporado al codificador.
+          No contiene voces: la voz de referencia la graba cada usuario en su teléfono, con su consentimiento.
+          EOF
+          cd "$W/dist"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=a+rX,u+w,go-w -cf - kb-myvoice-es | bzip2 -9 > kb-myvoice-es.tar.bz2
+          sha256sum kb-myvoice-es.tar.bz2 | tee kb-myvoice-es.tar.bz2.sha256
+          stat -c 'tamaño %s bytes' kb-myvoice-es.tar.bz2
+          # Verificación: se extrae y las huellas internas coinciden.
+          mkdir -p /tmp/chk && tar -xjf kb-myvoice-es.tar.bz2 -C /tmp/chk && (cd /tmp/chk/kb-myvoice-es && sha256sum -c SHA256SUMS)
       - name: Audio para escuchar (base64 en el registro)
         if: always()
         run: |
@@ -113,8 +131,8 @@ jobs:
         with:
           name: myvoice-es-pack
           path: |
-            work/pack/
-            !work/pack/ref_*.wav
+            work/dist/kb-myvoice-es.tar.bz2
+            work/dist/kb-myvoice-es.tar.bz2.sha256
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()

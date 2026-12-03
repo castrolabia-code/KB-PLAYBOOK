@@ -147,7 +147,7 @@ fun MyVoiceSection(vm: MyVoiceViewModel, previewText: String) {
             title = { Text(stringResource(R.string.myvoice_delete_title)) },
             text = { Text(stringResource(R.string.myvoice_delete_text)) },
             confirmButton = { TextButton(onClick = { confirmDelete = false; vm.delete() }) { Text(stringResource(R.string.myvoice_delete)) } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.lab_cancel)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.lib_cancel)) } },
         )
     }
 }
