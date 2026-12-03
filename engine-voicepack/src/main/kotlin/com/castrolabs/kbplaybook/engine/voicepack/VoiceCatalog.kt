@@ -196,6 +196,26 @@ object VoiceCatalog {
             modelVersion = "sherpa-tts-models/72c34723",
             approxRamMb = 350,
         ),
+        // KB My Voice: Pocket TTS español convertido en CI (myvoice-export, ejecución 47077606946).
+        // Sin URL: la publicación está pendiente del propietario (D-030); por ahora solo se instala desde un archivo,
+        // que se verifica contra este SHA-256 antes de extraerlo.
+        VoicePack(
+            id = "kb-myvoice-es",
+            family = ModelFamily.POCKET,
+            url = "",
+            sha256 = "a007360835a59257e9898a8a583975ecc729e9b09357375267aff91661152a8c",
+            sizeBytes = 80_821_164,
+            rootDir = "kb-myvoice-es",
+            modelFile = "lm_main.int8.onnx",
+            tokensFile = "vocab.json",
+            sampleRate = 24_000,
+            license = "CC-BY-4.0 (pesos de Kyutai Pocket TTS, español)",
+            licenseSource = "Ficha de kyutai/pocket-tts; README del paquete",
+            commercialUse = CommercialUse.CONDITIONAL,
+            attribution = "Pocket TTS de Kyutai (CC-BY-4.0); conversión ONNX con pocket-tts-onnx-export (MIT).",
+            modelVersion = "kb-myvoice-es/a0073608",
+            approxRamMb = 400,
+        ),
     )
 
     val voices: List<NeuralVoice> = listOf(

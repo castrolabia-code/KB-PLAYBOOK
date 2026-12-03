@@ -49,6 +49,7 @@ fun MyVoiceSection(vm: MyVoiceViewModel, previewText: String) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted && ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.startRecording()
     }
+    val pickPack = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) vm.installFromFile(uri) }
     LaunchedEffect(Unit) { vm.refresh() }
 
     Column(
@@ -63,6 +64,12 @@ fun MyVoiceSection(vm: MyVoiceViewModel, previewText: String) {
             Text(stringResource(R.string.myvoice_model_unavailable), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (!ui.modelInstalled) {
             Text(stringResource(R.string.myvoice_model_missing), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (ui.installing) {
+                Text(stringResource(R.string.myvoice_installing), style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else {
+                OutlinedButton(onClick = { pickPack.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.myvoice_install_file)) }
+            }
         }
 
         val profile = ui.profile

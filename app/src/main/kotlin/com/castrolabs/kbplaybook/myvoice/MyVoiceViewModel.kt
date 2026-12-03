@@ -2,10 +2,13 @@ package com.castrolabs.kbplaybook.myvoice
 
 import android.Manifest
 import android.app.Application
+import android.net.Uri
 import androidx.annotation.RequiresPermission
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.castrolabs.kbplaybook.KbApp
+import com.castrolabs.kbplaybook.R
+import com.castrolabs.kbplaybook.engine.voicepack.VoicePackException
 import com.castrolabs.kbplaybook.core.audio.VoiceSampleCheck
 import com.castrolabs.kbplaybook.core.audio.VoiceSampleReport
 import com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 data class MyVoiceUi(
     val profile: MyVoiceProfile? = null,
@@ -34,6 +38,8 @@ data class MyVoiceUi(
     val selected: Boolean = false,
     /** La última grabación pasó la revisión, dura al menos 10 s y puede guardarse. */
     val canSave: Boolean = false,
+    /** Instalando el modelo desde un archivo elegido por el usuario. */
+    val installing: Boolean = false,
     val error: String? = null,
 )
 
@@ -100,6 +106,33 @@ class MyVoiceViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }.onSuccess { pending = null; _ui.update { it.copy(report = null, canSave = false) }; refresh() }
                 .onFailure { e -> _ui.update { it.copy(error = e.message) } }
+        }
+    }
+
+    /**
+     * Instala el modelo desde un archivo (el `.tar.bz2` o el `.zip` del artefacto de CI). Solo se acepta si su
+     * SHA-256 coincide con el del catálogo; el archivo original del usuario no se modifica.
+     */
+    fun installFromFile(uri: Uri) {
+        val pack = VoiceCatalog.pack(MyVoiceStore.PACK_ID) ?: return
+        if (_ui.value.installing) return
+        val app = getApplication<Application>()
+        _ui.update { it.copy(installing = true, error = null) }
+        viewModelScope.launch {
+            val tmp = File(app.cacheDir, "myvoice-pack.tar.bz2")
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val input = app.contentResolver.openInputStream(uri) ?: error(app.getString(R.string.myvoice_install_unreadable))
+                    input.use { PackArchive.extract(it, tmp, pack.sizeBytes + 1) }
+                    graph.voiceInstaller.installFromArchive(pack, tmp)
+                }
+            }.onFailure { e ->
+                val msg = if (e is VoicePackException && e.message.orEmpty().startsWith("Integridad")) app.getString(R.string.myvoice_install_wrong) else e.message
+                _ui.update { it.copy(error = msg) }
+            }
+            withContext(Dispatchers.IO) { tmp.delete() }
+            _ui.update { it.copy(installing = false) }
+            refresh()
         }
     }
 

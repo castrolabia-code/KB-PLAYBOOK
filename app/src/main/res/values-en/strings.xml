@@ -384,7 +384,7 @@
     <string name="myvoice_title">My voice</string>
     <string name="myvoice_intro">Record 10 seconds of your voice and KB Playbook narrates your books with it. Everything is processed on your phone.</string>
     <string name="myvoice_model_unavailable">The voice cloning model is not available in this version yet. You can record and save your sample; you will be able to hear it once the model is available.</string>
-    <string name="myvoice_model_missing">To hear your voice, download the My voice model first.</string>
+    <string name="myvoice_model_missing">The My voice model (80 MB) is not published for download yet. If you have the kb-myvoice-es file from the test build (.tar.bz2 or the GitHub .zip), install it here: its fingerprint is checked before use.</string>
     <string name="myvoice_saved">Sample saved on %1$s · voice %2$d dB above the background</string>
     <string name="myvoice_in_use">In use</string>
     <string name="myvoice_use">Use my voice</string>
@@ -409,4 +409,8 @@
     <string name="myvoice_privacy">Your recording stays on this phone only: it is not uploaded, shared or included in backups. You can delete it at any time.</string>
     <string name="myvoice_delete_title">Delete your voice?</string>
     <string name="myvoice_delete_text">This deletes the recording, the profile and all audio already generated (including other voices, which is generated again when you listen). This cannot be undone.</string>
+    <string name="myvoice_install_file">Install model from file</string>
+    <string name="myvoice_installing">Verifying and installing the model…</string>
+    <string name="myvoice_install_wrong">That file is not the expected model (fingerprint mismatch). Nothing was installed.</string>
+    <string name="myvoice_install_unreadable">The file could not be opened.</string>
 </resources>

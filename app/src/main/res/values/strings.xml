@@ -394,7 +394,7 @@
     <string name="myvoice_title">Mi voz</string>
     <string name="myvoice_intro">Grabá 10 segundos de tu voz y KB Playbook narra tus libros con ella. Todo se procesa en el teléfono.</string>
     <string name="myvoice_model_unavailable">El modelo de clonación todavía no está disponible en esta versión. Podés grabar y guardar tu muestra; vas a poder escucharla cuando el modelo esté disponible.</string>
-    <string name="myvoice_model_missing">Para escuchar tu voz falta descargar el modelo de Mi voz.</string>
+    <string name="myvoice_model_missing">El modelo de Mi voz (80 MB) todavía no se publica para descargar. Si tenés el archivo kb-myvoice-es de la compilación de prueba (.tar.bz2 o el .zip de GitHub), instalalo desde acá: se verifica su huella antes de usarlo.</string>
     <string name="myvoice_saved">Muestra guardada el %1$s · voz %2$d dB por encima del fondo</string>
     <string name="myvoice_in_use">En uso</string>
     <string name="myvoice_use">Usar mi voz</string>
@@ -419,4 +419,8 @@
     <string name="myvoice_privacy">Tu grabación queda solo en este teléfono: no se sube, no se comparte y no entra en los respaldos. Podés borrarla cuando quieras.</string>
     <string name="myvoice_delete_title">¿Borrar tu voz?</string>
     <string name="myvoice_delete_text">Se borran la grabación, el perfil y todo el audio ya generado (también el de otras voces, que se vuelve a generar al escuchar). No se puede deshacer.</string>
+    <string name="myvoice_install_file">Instalar modelo desde archivo</string>
+    <string name="myvoice_installing">Verificando e instalando el modelo…</string>
+    <string name="myvoice_install_wrong">Ese archivo no es el modelo esperado (la huella no coincide). No se instaló nada.</string>
+    <string name="myvoice_install_unreadable">No se pudo abrir el archivo.</string>
 </resources>

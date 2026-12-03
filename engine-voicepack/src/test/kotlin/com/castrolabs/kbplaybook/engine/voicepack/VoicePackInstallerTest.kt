@@ -140,7 +140,8 @@ class VoicePackInstallerTest {
         assertEquals(VoiceCatalog.voices.size, VoiceCatalog.voices.map { it.id }.toSet().size)
         VoiceCatalog.voices.forEach { v -> assertTrue(VoiceCatalog.pack(v.packId) != null, "paquete de ${v.id}") }
         VoiceCatalog.packs.forEach {
-            assertTrue(it.url.startsWith("https://"))
+            // Sin URL solo los paquetes no publicados, que se instalan desde un archivo (kb-myvoice-es, D-030).
+            assertTrue(it.url.startsWith("https://") || (it.url.isEmpty() && it.id == "kb-myvoice-es"))
             assertEquals(64, it.sha256.length)
             assertTrue(it.sizeBytes > 0)
         }
