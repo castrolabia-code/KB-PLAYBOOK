@@ -333,7 +333,7 @@ private fun EmptyLibrary(onImport: () -> Unit) {
 private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel, coversOnly: Boolean) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(ui.coverSize.dp.dp),
-        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp).testTag("library_books"),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(if (coversOnly) 12.dp else 16.dp),
     ) {
@@ -360,7 +360,7 @@ private fun BookGrid(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: Libr
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BookList(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: LibraryViewModel) {
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    LazyColumn(Modifier.fillMaxSize().testTag("library_books"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items(books.itemCount, key = { i -> books.peek(i)?.id ?: i }) { i ->
             val book = books[i] ?: return@items
             val selected = book.id in ui.selection

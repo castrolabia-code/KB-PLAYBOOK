@@ -11,6 +11,11 @@ se indican como tales y **no** se dan por aprobadas.
 - Nuevas pruebas de emulador (resultado en CI pendiente): `LibraryManageTest` (vistas, orden, selección visible,
   borrado múltiple e individual) y `PlayerUiTest.capituloVisibleTextoEnVivoYBarraDelLibro` (tarjeta de capítulo, párrafo
   resaltado, tocar la barra al 97 % lleva al capítulo 2).
+- CI 47094256261 (c04a5fa): build/lint/unitarias verde; emulador en rojo por dos errores de las pruebas nuevas:
+  API 35 `LibraryManageTest` "Failed to inject touch input" (el libro "Zeta", último en orden por título, estaba fuera
+  de pantalla en la lista perezosa) y API 29 `capituloVisibleTextoEnVivoYBarraDelLibro` leyó `currentChapter` antes
+  del refresco de 1 s (en el reintento: capítulo 1, segmento 5/6). Corregido: la prueba filtra por búsqueda y se
+  desplaza hasta cada libro; el capítulo se deduce del fragmento actual. El resto de las 28 pruebas, en verde.
 
 ## Fase 8 — KB My Voice (2026-12-03)
 

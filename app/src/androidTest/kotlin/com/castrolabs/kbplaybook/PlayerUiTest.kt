@@ -97,10 +97,12 @@ class PlayerUiTest {
         // Tocar casi al final de la barra salta al capítulo dos (el segundo capítulo es el último ~20 % del texto).
         compose.waitUntil(15_000) { graph.playback.now.value.totalMs > 0 }
         compose.onNodeWithTag("book_seek").performTouchInput { click(percentOffset(0.97f, 0.5f)) }
-        compose.waitUntil(15_000) { graph.playback.now.value.let { it.currentChapter == 1 || it.narration.currentIndex == it.segments.lastIndex } }
+        // El capítulo se deduce del fragmento actual (el contador de tiempos se refresca una vez por segundo).
+        fun chapterNow() = graph.playback.now.value.let { it.segments.getOrNull(it.narration.currentIndex)?.position?.chapterIndex }
+        compose.waitUntil(15_000) { chapterNow() == 1 }
         Evidence.screenshot("07_barra_capitulo_dos")
         val n = graph.playback.now.value
-        Evidence.text("player_report.txt", "barra: capitulo=${n.currentChapter} segmento=${n.narration.currentIndex}/${n.segments.size}\n")
-        assertTrue("la barra llevó al capítulo dos", n.currentChapter == 1)
+        Evidence.text("player_report.txt", "barra: capitulo=${chapterNow()} segmento=${n.narration.currentIndex}/${n.segments.size}\n")
+        assertTrue("la barra llevó al capítulo dos", chapterNow() == 1)
     }
 }

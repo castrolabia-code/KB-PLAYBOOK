@@ -2,6 +2,7 @@ package com.castrolabs.kbplaybook
 
 import android.net.Uri
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
@@ -59,6 +62,10 @@ class LibraryManageTest {
         compose.onAllNodesWithText(text("Biblioteca", "Library")).onFirst().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Alfa sintético de prueba", substring = true).fetchSemanticsNodes().isNotEmpty() }
 
+        // Filtrar a los libros sintéticos de esta prueba (otras pruebas pueden dejar libros en la biblioteca).
+        compose.onNode(hasSetTextAction()).performTextInput("sintético de prueba")
+        compose.waitForIdle()
+
         // Vistas: solo portadas, cuadrícula y lista se eligen con un toque.
         compose.onNodeWithTag("view_COVERS").performClick()
         compose.onNodeWithContentDescription("Alfa sintético de prueba").assertExists()
@@ -74,7 +81,9 @@ class LibraryManageTest {
 
         // Seleccionar con el botón visible (sin pulsación larga) y borrar dos libros.
         compose.onNodeWithTag("select_mode").performClick()
+        compose.onNodeWithTag("library_books").performScrollToNode(hasText("Zeta sintético de prueba"))
         compose.onAllNodesWithText("Zeta sintético de prueba").onFirst().performClick()
+        compose.onNodeWithTag("library_books").performScrollToNode(hasText("Beta sintético de prueba"))
         compose.onAllNodesWithText("Beta sintético de prueba").onFirst().performClick()
         Evidence.screenshot("lib_seleccion")
         compose.onNodeWithTag("delete_selected").performClick()
@@ -84,6 +93,7 @@ class LibraryManageTest {
 
         // Borrar uno solo desde su ficha.
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("delete_selected").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("library_books").performScrollToNode(hasText("Alfa sintético de prueba"))
         compose.onAllNodesWithText("Alfa sintético de prueba").onFirst().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("book_detail").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("book_detail").performScrollToNode(hasTestTag("delete_book"))
