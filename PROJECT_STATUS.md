@@ -1,6 +1,6 @@
 # Estado del proyecto — KB-PLAYBOOK
 
-**Última actualización:** 2026-12-03 · **Fase activa:** 6 (modos, Android Auto y tablets) · **Rama:** `claude/serene-galileo-gxbtyp`
+**Última actualización:** 2026-12-03 · **Fase activa:** 6 (en verificación) y 7 (avanzadas, implementada) · **Rama:** `claude/serene-galileo-gxbtyp`
 
 ## Resumen
 - **Fases 0 a 3 verificadas en CI** (ejecución verde 46975284340). **Fases 4 y 5**: compilación, lint y 13 de 14 pruebas instrumentadas en verde; la 14.ª (`PlayerUiTest`) fallaba por un error de la propia prueba (hilo), corregido en la fase 6.
@@ -32,13 +32,19 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Modos | Auto, Caminata, Descanso, Estudio, Inmersivo | Implementada | Capturas 06–08 en CI (`ModesAndAutoTest`) |
 | Auto | Android Auto: biblioteca navegable, búsqueda por voz, retoma | Implementada | `ModesAndAutoTest` con `MediaBrowser` real; auto real: prueba del propietario |
 | UI | Tablets: navegación lateral y ancho de lectura | Implementada | — |
-| Resto | MP3 export, ambientales, listas, respaldos, estadísticas, Recap, My Voice, comandos de voz | Pendiente | Fases 7 y 8 |
+| Avanzadas | Estadísticas de escucha, listas manuales e inteligentes | Implementada | `StatsSummaryTest`; migración 2→3 en emulador |
+| Avanzadas | Respaldos (cifrado opcional, restauración combinada y selectiva) | **Probada** (JVM) · emulador en CI | `BackupCryptoTest`, `BackupTest` |
+| Avanzadas | Sonidos ambientales procedurales | **Probada** (JVM) | `AmbientGeneratorTest`; muestras enviadas al propietario |
+| Avanzadas | Exportar audio M4A/AAC con metadatos | Implementada · emulador en CI | `ExportAudioTest`; MP3 pendiente (D-024) |
+| Avanzadas | Órdenes de voz | Implementada | `VoiceCommandParserTest`; micrófono real: prueba del propietario |
+| Resto | Recap, resúmenes, My Voice, voces avanzadas | Pendiente | Fase 8 |
 
 ## Decisiones pendientes del propietario
 1. **Antes de publicar:** licencia del proyecto (D-001) y voces del catálogo comercial (D-008/D-012).
+2. **Exportación:** quedarse con M4A o agregar MP3 con LAME (LGPL) — D-024.
 
 ## Próxima acción
-Confirmar en CI la fase 6 (capturas de los modos y la prueba de Android Auto); aceptación del propietario; después fase 7 (exportar MP3, sonidos ambientales, listas, respaldos, estadísticas).
+Resolver por qué la narración no arranca en `MediaSessionTest`/`PlayerUiTest` (desde la fase 5) con el diagnóstico agregado; confirmar fases 6 y 7 en CI; aceptación del propietario; decisión D-024.
 
 ## Para retomar en una sesión nueva
 - Clonar `castrolabia-code/kb-playbook` y trabajar en la rama indicada arriba.

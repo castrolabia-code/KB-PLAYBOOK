@@ -96,6 +96,7 @@ fun SettingsScreen(vm: SettingsViewModel, modifier: Modifier = Modifier) {
         item { SectionTitle(stringResource(R.string.settings_modes)) }
         item { ToggleRow(stringResource(R.string.settings_drive_screen_on), s.driveKeepScreenOn) { v -> vm.update { it.copy(driveKeepScreenOn = v) } } }
         item { ToggleRow(stringResource(R.string.mode_walk_resume), s.walkAutoResume) { v -> vm.update { it.copy(walkAutoResume = v) } } }
+        item { ToggleRow(stringResource(R.string.vc_online_setting), s.voiceOnlineAllowed) { v -> vm.update { it.copy(voiceOnlineAllowed = v) } } }
 
         item { SectionTitle(stringResource(R.string.settings_visualizer)) }
         item {

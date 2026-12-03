@@ -361,4 +361,20 @@
         <item quantity="many">Listo: %1$d archivos guardados.</item>
         <item quantity="other">Listo: %1$d archivos guardados.</item>
     </plurals>
+    <string name="vc_chip">🎤 Voz</string>
+    <string name="vc_listening">Escuchando… (tocá para terminar)</string>
+    <string name="vc_play">Reproduciendo</string>
+    <string name="vc_pause">En pausa</string>
+    <string name="vc_chapter">Capítulo %1$d</string>
+    <string name="vc_no_chapter">Este libro no tiene capítulo %1$d</string>
+    <string name="vc_sleep_off">Temporizador desactivado</string>
+    <string name="vc_where">Capítulo %1$d: %2$s · %3$d %% del libro</string>
+    <string name="vc_not_understood">No entendí «%1$s». Probá: «pausa», «siguiente capítulo», «retroceder 30 segundos», «velocidad 1,5», «marcador», «temporizador 20 minutos».</string>
+    <string name="vc_nothing">No escuché nada. Tocá el micrófono y hablá.</string>
+    <string name="vc_error">El reconocimiento de voz no está disponible ahora (código %1$d).</string>
+    <string name="vc_permission">Para usar órdenes de voz, permití el micrófono. Solo se usa mientras lo tocás.</string>
+    <string name="vc_online_title">Reconocimiento en línea</string>
+    <string name="vc_online_body">Este teléfono no tiene reconocimiento de voz sin conexión. Si lo permitís, lo que digas al tocar el micrófono lo procesa el servicio de voz del sistema (por ejemplo, Google) según su propia política. KB-PLAYBOOK no envía nada más. Podés cambiarlo en Ajustes.</string>
+    <string name="vc_online_allow">Permitir</string>
+    <string name="vc_online_setting">Órdenes de voz: permitir reconocimiento en línea si no hay uno en el teléfono</string>
 </resources>

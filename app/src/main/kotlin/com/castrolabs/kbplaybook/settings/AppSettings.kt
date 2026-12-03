@@ -46,6 +46,8 @@ data class Settings(
     /** Sonido ambiental (nombre de AmbientKind) o vacío = desactivado (predeterminado, §17). */
     val ambient: String = "",
     val ambientVolume: Float = 0.3f,
+    /** Permite usar el reconocimiento de voz en línea del sistema cuando el del teléfono no está disponible. */
+    val voiceOnlineAllowed: Boolean = false,
 )
 
 class AppSettings(context: Context) {
@@ -80,6 +82,7 @@ class AppSettings(context: Context) {
             sleepDim = p.getFloat("sleepDim", d.sleepDim),
             ambient = p.getString("ambient", d.ambient).orEmpty(),
             ambientVolume = p.getFloat("ambientVol", d.ambientVolume),
+            voiceOnlineAllowed = p.getBoolean("voiceOnline", d.voiceOnlineAllowed),
         )
     }
 
@@ -109,6 +112,7 @@ class AppSettings(context: Context) {
             putString("mode", s.listeningMode.name); putBoolean("driveScreenOn", s.driveKeepScreenOn)
             putBoolean("walkResume", s.walkAutoResume); putFloat("sleepDim", s.sleepDim.coerceIn(0f, 0.9f))
             putString("ambient", s.ambient); putFloat("ambientVol", s.ambientVolume.coerceIn(0f, 1f))
+            putBoolean("voiceOnline", s.voiceOnlineAllowed)
         }
     }
 }

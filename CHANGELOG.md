@@ -1,5 +1,19 @@
 # Changelog — KB-PLAYBOOK
 
+## [0.8.0-fase7] — 2026-12-03 (en verificación)
+
+### Agregado
+- **Estadísticas de escucha**: hoy, 7 días, total, racha, mejor racha, últimos 14 días y libros más escuchados (en Inicio).
+- **Listas**: manuales (agregar desde la Biblioteca, reordenar, quitar) e **inteligentes** (guardar la búsqueda y los filtros); "Escuchar en orden".
+- **Respaldos**: crear y restaurar (completo o por partes), con o sin archivos de libros y con contraseña opcional.
+- **Sonidos ambientales**: lluvia, bosque, océano, viento, chimenea, río, noche, ruido blanco y rosa, con volumen propio.
+- **Exportar audio** de un libro a M4A (AAC): por capítulos o en un archivo, calidad 64–192 kbps, con metadatos y portada.
+- **Órdenes de voz** con el micrófono del reproductor (pausa, capítulos, retroceder/adelantar, velocidad, marcador, temporizador, "¿dónde estoy?").
+
+### Decisiones
+- D-024 (MP3 pendiente del propietario), D-025 a D-028.
+
+
 ## [0.7.0-fase6] — 2026-12-03
 
 ### Agregado

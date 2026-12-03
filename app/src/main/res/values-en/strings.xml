@@ -352,4 +352,20 @@
         <item quantity="one">Done: %1$d file saved.</item>
         <item quantity="other">Done: %1$d files saved.</item>
     </plurals>
+    <string name="vc_chip">🎤 Voice</string>
+    <string name="vc_listening">Listening… (tap to finish)</string>
+    <string name="vc_play">Playing</string>
+    <string name="vc_pause">Paused</string>
+    <string name="vc_chapter">Chapter %1$d</string>
+    <string name="vc_no_chapter">This book has no chapter %1$d</string>
+    <string name="vc_sleep_off">Sleep timer off</string>
+    <string name="vc_where">Chapter %1$d: %2$s · %3$d %% of the book</string>
+    <string name="vc_not_understood">I didn’t understand “%1$s”. Try: “pause”, “next chapter”, “rewind 30 seconds”, “speed 1.5”, “bookmark”, “timer 20 minutes”.</string>
+    <string name="vc_nothing">I didn’t hear anything. Tap the microphone and speak.</string>
+    <string name="vc_error">Speech recognition is not available right now (code %1$d).</string>
+    <string name="vc_permission">To use voice commands, allow the microphone. It is only used while you tap it.</string>
+    <string name="vc_online_title">Online recognition</string>
+    <string name="vc_online_body">This phone has no offline speech recognition. If you allow it, what you say when tapping the microphone is processed by the system speech service (for example, Google) under its own policy. KB-PLAYBOOK sends nothing else. You can change this in Settings.</string>
+    <string name="vc_online_allow">Allow</string>
+    <string name="vc_online_setting">Voice commands: allow online recognition if none is on the phone</string>
 </resources>

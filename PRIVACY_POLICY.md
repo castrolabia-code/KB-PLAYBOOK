@@ -3,7 +3,7 @@
 > Borrador que describe el comportamiento **real** de la versión actual. Se actualiza con cada función
 > nueva y se revisa antes de publicar en Google Play.
 
-**Responsable:** Castro Labs. **Versión de la app:** 0.7.0-fase6.
+**Responsable:** Castro Labs. **Versión de la app:** 0.8.0-fase7.
 
 ## Qué datos trata la app hoy
 - **Audio generado**: se guarda en una caché local de la app (borrable desde el laboratorio) y no sale del dispositivo.
@@ -38,7 +38,21 @@ los publica para la pantalla bloqueada y los dispositivos Bluetooth o del auto q
 envían a ningún servidor.
 
 ## Copias de seguridad
-La copia automática de Android está desactivada. Los respaldos futuros serán manuales y guardados donde vos elijas.
+La copia automática de Android está desactivada. Los respaldos son manuales: el archivo se guarda donde vos
+elijas (incluido Google Drive desde el selector de archivos, en cuyo caso lo trata Google según su política).
+Contiene los datos de tu biblioteca, marcadores, notas, listas, estadísticas y ajustes y, si lo elegís, los
+libros. Podés protegerlo con contraseña; sin ella, cualquiera con el archivo puede leerlo.
+
+## Estadísticas
+El tiempo de escucha se calcula y se guarda solo en tu teléfono. No hay analítica ni envío de datos.
+
+## Órdenes de voz
+El micrófono se usa solo mientras tocás el botón de voz. Si tu teléfono tiene reconocimiento sin conexión,
+todo queda en el teléfono. Si no, y solo si lo permitís, el servicio de voz del sistema (por ejemplo, Google)
+procesa lo que digas en ese momento según su propia política. KB-PLAYBOOK no graba ni guarda el audio.
+
+## Exportar audio
+Los archivos exportados se guardan en la carpeta que elijas. Exportá solo libros que tengas derecho a convertir.
 
 ## Funciones futuras (se detallarán al implementarse)
 - Búsqueda de portadas: enviará solo título, autor o ISBN a catálogos abiertos (Open Library, Google Books), nunca el contenido del libro.

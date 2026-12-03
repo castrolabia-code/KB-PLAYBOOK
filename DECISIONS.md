@@ -240,3 +240,44 @@ reproductor definitivo. Las métricas de RTF siguen medidas en las pruebas instr
   biblioteca**; otras apps pueden controlar la reproducción pero no listar títulos (privacidad).
 - **Tablets (≥ 600 dp):** navegación lateral (`NavigationRail`) y ancho de lectura máximo de 760 dp en
   Ajustes y Voice Lab; el reproductor ya usaba dos columnas en horizontal.
+
+## D-024 · Exportación de audio en M4A (AAC); MP3 **PENDIENTE DEL PROPIETARIO** (2026-12-03)
+
+La especificación pide MP3 con un codificador de licencia apta para venta. Android no trae codificador MP3 y
+los disponibles (LAME, Shine) son **LGPL**: se pueden usar en una app comercial cerrada solo como biblioteca
+dinámica (.so) que el usuario pueda reemplazar, con su aviso de licencia, y requieren compilar con el NDK.
+Mientras el propietario decide, la exportación usa **AAC en contenedor M4A** con el codificador del propio
+Android (MediaCodec): sin dependencias, calidad igual o mejor que MP3 al mismo bitrate y compatible con
+teléfonos, computadoras y la mayoría de los equipos de auto actuales. Metadatos estilo iTunes (título,
+autor, álbum, género, pista, portada, narrador) escritos por la app (`Mp4Tags`).
+- **Opción A:** quedarse con M4A.
+- **Opción B:** agregar MP3 con LAME (LGPL-2.0) como .so dinámico; unos 300 KB por arquitectura.
+
+## D-025 · Sonidos ambientales por síntesis (2026-12-03)
+
+Los nueve sonidos (lluvia, bosque, océano, viento, chimenea, río, noche, ruido blanco y rosa) se **generan
+en el teléfono** (`AmbientGenerator`), sin grabaciones: no hay licencias de terceros, no ocupan espacio, no
+tienen cortes de bucle y son deterministas para las pruebas. Nivelados a −18 dBFS de media. Desactivados por
+defecto, con volumen propio; suenan solo mientras suena la narración.
+
+## D-026 · Respaldos (2026-12-03)
+
+ZIP con `manifest.json`, `data.json` (tablas de la base y preferencias del usuario) y, opcionalmente, los
+archivos de los libros copiados y las portadas. Contraseña opcional: PBKDF2-HMAC-SHA256 (210 000 iteraciones)
+y AES-256-GCM por bloques de 1 MiB (detecta alteraciones, reordenamiento y truncado sin cargar todo en
+memoria). Restauración **combinada y selectiva**: no borra nada local; el progreso solo se reemplaza si el
+del respaldo es más reciente; etiquetas, colecciones y listas se emparejan por nombre. No se guardan voces
+ni la caché de audio. Google Drive se usa a través del selector de archivos del sistema, sin integración propia.
+
+## D-027 · Órdenes de voz (2026-12-03)
+
+Micrófono que se toca para hablar (nunca escucha en segundo plano), permiso `RECORD_AUDIO` pedido en el
+momento. Reconocimiento **en el teléfono** cuando Android lo ofrece (12+); si no, el reconocimiento en línea
+del sistema solo con consentimiento explícito (desactivado por defecto). El intérprete de órdenes es local.
+
+## D-028 · Estadísticas y listas (2026-12-03)
+
+- Estadísticas con el **tiempo real sonando** (no el estimado), por libro y día, guardadas cada minuto.
+  Se conservan si se quita el libro (copia del título). Base de datos versión 3 (migración automática 2→3).
+- Listas manuales (orden propio) e **inteligentes** (filtro de la Biblioteca guardado, se recalcula cada vez).
+  "Escuchar en orden" encadena los libros; un libro ya terminado vuelve a empezar dentro de una lista.

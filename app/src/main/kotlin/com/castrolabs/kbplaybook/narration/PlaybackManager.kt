@@ -373,7 +373,7 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     fun skipBack() = seekBy(-graph.settings.value.rewindSeconds * 1000L)
     fun skipForward() = seekBy(graph.settings.value.forwardSeconds * 1000L)
 
-    private fun seekBy(ms: Long) = if (_now.value.isAudioBook) audio.seekBy(ms) else narration.seekBy(ms)
+    fun seekBy(ms: Long) = if (_now.value.isAudioBook) audio.seekBy(ms) else narration.seekBy(ms)
 
     fun nextChapter() = jumpChapter(+1)
     fun previousChapter() = jumpChapter(-1)

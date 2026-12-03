@@ -1,4 +1,4 @@
-# Manual de usuario — KB-PLAYBOOK (versión de prueba 0.7.0-fase6)
+# Manual de usuario — KB-PLAYBOOK (versión de prueba 0.8.0-fase7)
 
 Esta versión de prueba sirve para importar tus libros, escuchar las voces neuronales y comprobar la
 narración en tu teléfono. La biblioteca completa y el reproductor definitivo llegan en las fases 3 y 4.
@@ -42,6 +42,26 @@ En el reproductor, tocá **Modo** y elegí:
 
 ## Android Auto
 Conectá el teléfono al auto: KB-PLAYBOOK aparece entre las apps de audio. Podés elegir un libro en Continuar, Biblioteca, Favoritos, Recientes o Colecciones, o decir "reproducir *título* en KB-PLAYBOOK".
+
+## Sonidos ambientales
+En el reproductor (y en los modos Descanso e Inmersivo) tocá **Ambiente**, elegí lluvia, bosque, océano, viento, chimenea, río, noche o ruido, y ajustá su volumen. Suena solo mientras escuchás.
+
+## Órdenes de voz
+Tocá **🎤 Voz** en el reproductor y decí, por ejemplo: «pausa», «seguir», «siguiente capítulo», «capítulo 5», «retroceder 30 segundos», «velocidad 1,5», «marcador», «temporizador 20 minutos», «dormir al terminar el capítulo» o «¿dónde estoy?». La primera vez Android pide permiso para el micrófono.
+
+## Listas
+- En **Inicio → Listas**, tocá **Nueva lista**. En la Biblioteca, mantené apretado un libro, seleccioná varios y usá **Agregar a lista**.
+- **Listas inteligentes**: buscá o filtrá en la Biblioteca y tocá **Guardar como lista inteligente**; se actualiza sola.
+- Abrí una lista y tocá **Escuchar en orden**: al terminar un libro sigue el siguiente.
+
+## Estadísticas
+En **Inicio**, la tarjeta **Tu escucha** muestra hoy, la semana y tu racha; tocala para ver más.
+
+## Exportar audio
+En la ficha de un libro, **Exportar…**: elegí la calidad, los capítulos y si querés un archivo por capítulo o uno solo, y después la carpeta. Se guarda en M4A (se escucha en cualquier teléfono o computadora). Se puede seguir usando la app mientras exporta.
+
+## Respaldos
+En **Ajustes → Respaldos**: **Crear respaldo** (con o sin los archivos de los libros y con contraseña opcional) y **Restaurar** (elegís qué partes). Restaurar combina con lo que ya tenés: no borra nada.
 
 ## Voice Lab
 Descargá voces, escuchalas con tu propio texto y elegí la voz global. En la ficha de cada libro podés elegir una voz distinta para ese libro.

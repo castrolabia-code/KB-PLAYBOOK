@@ -68,6 +68,35 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun consumeToast() { _toast.value = null }
     val repeatSegment: StateFlow<Boolean> = playback.repeatSegment
 
+    /** Ejecuta una orden de voz; devuelve el texto a mostrar como confirmación. */
+    fun execute(cmd: com.castrolabs.kbplaybook.extras.VoiceCommand, wasPlaying: Boolean): String {
+        val res = getApplication<Application>().resources
+        val n = now.value
+        fun resumeIfNeeded() { if (wasPlaying && !playback.player.isPlaying) playback.togglePlayPause() }
+        return when (cmd) {
+            com.castrolabs.kbplaybook.extras.VoiceCommand.Play -> { if (!playback.player.isPlaying) playback.resumeOrToggle(); res.getString(com.castrolabs.kbplaybook.R.string.vc_play) }
+            com.castrolabs.kbplaybook.extras.VoiceCommand.Pause -> { if (playback.player.isPlaying) playback.togglePlayPause(); res.getString(com.castrolabs.kbplaybook.R.string.vc_pause) }
+            com.castrolabs.kbplaybook.extras.VoiceCommand.NextChapter -> { playback.nextChapter(); resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.player_next_chapter) }
+            com.castrolabs.kbplaybook.extras.VoiceCommand.PreviousChapter -> { playback.previousChapter(); resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.player_prev_chapter) }
+            is com.castrolabs.kbplaybook.extras.VoiceCommand.GoToChapter -> {
+                val i = cmd.number - 1
+                if (i in n.chapterTitles.indices) { playback.goToChapter(i); resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.vc_chapter, cmd.number) }
+                else { resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.vc_no_chapter, cmd.number) }
+            }
+            is com.castrolabs.kbplaybook.extras.VoiceCommand.Rewind -> { playback.seekBy(-cmd.seconds * 1000L); resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.player_rewind, cmd.seconds) }
+            is com.castrolabs.kbplaybook.extras.VoiceCommand.Forward -> { playback.seekBy(cmd.seconds * 1000L); resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.player_forward, cmd.seconds) }
+            is com.castrolabs.kbplaybook.extras.VoiceCommand.Speed -> { playback.setSpeed(cmd.value); resumeIfNeeded(); "%.2f×".format(cmd.value) }
+            com.castrolabs.kbplaybook.extras.VoiceCommand.Bookmark -> { addBookmark(); resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.player_bookmark_added) }
+            is com.castrolabs.kbplaybook.extras.VoiceCommand.SleepMinutes -> { playback.setSleepMinutes(cmd.minutes.coerceIn(1, 600)); resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.player_sleep_min, cmd.minutes) }
+            com.castrolabs.kbplaybook.extras.VoiceCommand.SleepEndOfChapter -> { playback.setSleepEndOfChapter(); resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.player_sleep_chapter_on) }
+            com.castrolabs.kbplaybook.extras.VoiceCommand.CancelSleep -> { playback.cancelSleep(); resumeIfNeeded(); res.getString(com.castrolabs.kbplaybook.R.string.vc_sleep_off) }
+            com.castrolabs.kbplaybook.extras.VoiceCommand.WhereAmI -> {
+                resumeIfNeeded()
+                res.getString(com.castrolabs.kbplaybook.R.string.vc_where, n.currentChapter + 1, n.chapterTitles.getOrNull(n.currentChapter).orEmpty(), (if (n.totalMs > 0) n.elapsedMs * 100 / n.totalMs else 0).toInt())
+            }
+        }
+    }
+
     /** "Reproducir <libro>" por voz: el mejor resultado de la biblioteca; sin texto, retoma el último libro. */
     fun playFromSearch(query: String) {
         if (query.isBlank()) { playback.resumeOrToggle(); return }

@@ -33,3 +33,9 @@
 | KI-029 | En Android 10 y 11 el fondo del modo Inmersivo no se desenfoca (solo se oscurece) | Estético | — |
 | KI-030 | El modo Estudio no está disponible para audiolibros MP3/M4B (no tienen texto) | Esperado | — |
 | KI-031 | Las listas del auto muestran hasta 100 libros por sección; el resto se encuentra con la búsqueda por voz | Bibliotecas muy grandes | Paginación por letras (fase 9) |
+| KI-032 | Exportación en M4A (AAC), no MP3 | Algunos equipos viejos solo leen MP3 | D-024, decisión del propietario |
+| KI-033 | La exportación corre con WorkManager sin notificación propia; Android puede pausarla y se reanuda donde quedó | Exportaciones largas pueden tardar más | Servicio en primer plano con notificación (fase 9) |
+| KI-034 | La exportación no aplica la velocidad elegida (se exporta a 1×) ni mezcla los sonidos ambientales | Menos opciones que la especificación | Fase 9 |
+| KI-035 | En Android 10 y 11 casi nunca hay reconocimiento de voz sin conexión: las órdenes de voz piden permiso para usar el reconocimiento en línea | Privacidad: depende del consentimiento | — |
+| KI-036 | Restaurar en otro teléfono sin "incluir archivos" no recupera los libros (no tiene sus archivos): se informa cuántos faltan | Hay que volver a importarlos | — |
+| KI-037 | Los sonidos ambientales son sintéticos; su realismo depende del gusto (bosque y noche son los más simples) | Estético | Ajustar con la opinión del propietario |
