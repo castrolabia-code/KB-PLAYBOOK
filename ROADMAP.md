@@ -14,7 +14,7 @@ Las fases siguen la §28 de `docs/MASTER_PROMPT.md`. Se cierra una fase solo con
 | 6 | Modos auto, caminata, descanso, estudio, inmersivo; Android Auto; tablets | **Implementada**; CI verde |
 | 7 | Exportación MP3, sonidos ambientales, listas, respaldos, estadísticas, comandos | **Implementada** (M4A; MP3 pendiente D-024); CI verde |
 | 8 | Smart Recap, catálogo avanzado de voces, KB My Voice (experimental) | **En desarrollo**: Recap, My Voice y pronunciación hechos; voz de diálogos implementada; falta la aceptación del propietario |
-| 9 | Calidad: rendimiento, seguridad, accesibilidad, batería, estabilidad | Pendiente |
+| 9 | Calidad: rendimiento, seguridad, accesibilidad, batería, estabilidad | **En desarrollo** (D-034): accesibilidad, traducción y medición de apertura/memoria |
 | 10 | Distribución: APK/AAB firmados, manual, privacidad, Play Store | Pendiente |
 
 ## Próximo paso propuesto (fase 1)

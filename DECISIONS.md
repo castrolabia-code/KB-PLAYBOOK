@@ -389,3 +389,10 @@ propietario; él responde por sus derechos de uso). El emblema se recortó del o
 dorado anterior. El tema de la app sigue dorado: cambiarlo a cian es decisión del propietario.
 
 **Propietario (03/12):** el nombre bajo el ícono queda "KB-PLAYBOOK", con guion ("dejalo con guion").
+
+## D-034 · Inicio de la fase 9 (2026-12-03)
+Tras el resumen de lo pendiente (prueba en el teléfono, decisiones abiertas, fases 9 y 10), el propietario respondió
+"EXCELENTE, CONTINUA". Se toma como autorización para empezar la fase 9 (calidad). Las fases 1 a 8 **no** se dan por
+cerradas: falta la prueba del propietario en su teléfono y su aceptación explícita. Las decisiones D-001, D-008, D-024
+y D-030 siguen pendientes. Alcance de esta primera tanda: textos sin traducir, accesibilidad (nombres para TalkBack y
+zonas táctiles de 48 dp, auditadas en el emulador) y medición de apertura y memoria en CI.

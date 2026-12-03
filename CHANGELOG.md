@@ -24,6 +24,18 @@
   posiciones, la caché, el modo preparado y la exportación siguen funcionando igual. Desactivado por defecto.
 - **Instalar el modelo de Mi voz desde un archivo** (`.tar.bz2` o el `.zip` del artefacto de CI), verificado por SHA-256.
 
+### Fase 9 — calidad (iniciada 2026-12-03, D-034)
+- Textos que estaban fijos en el código ahora se traducen (ES/EN/PT): descripciones para TalkBack (cerrar
+  reproductor, barra del libro, gráfico de 14 días, visualizador, salir de la selección, valoración), "Capítulo N"
+  de los capítulos sin título, nombre "Voz del sistema" y marcador del temporizador. En Android 10–12 el idioma
+  elegido también vale para la notificación y Android Auto (contexto de la aplicación).
+- Zonas táctiles de 48 dp: muestras de color de Ajustes (antes 28–36 dp, ahora con nombre "Color N de M" y estado
+  seleccionado), estrellas de valoración (con nombre propio cada una) y el aviso "estás viendo parte de la biblioteca".
+- `AccessibilityTest`: recorre Inicio, Biblioteca (las cuatro vistas, el menú Ver y Filtros), Voice Lab y Ajustes y
+  falla si algún control tocable no tiene nombre para TalkBack o mide menos de 48 × 48 dp.
+- `StartupMemoryTest`: tiempo hasta ver el logo (3 aperturas), línea "Displayed" del sistema y memoria PSS en Inicio
+  y tras recorrer las secciones (valores de emulador, para detectar regresiones).
+
 ### Agregado (pedido del propietario, 2026-12-03)
 - **Interfaz en portugués** (`values-pt`, 436 textos y plurales, redacción de Brasil) además de español e inglés.
 - **Selector de idioma** en Ajustes: igual que el teléfono · Español · English · Português. Android 13+ usa

@@ -1,6 +1,6 @@
 # Estado del proyecto — KB-PLAYBOOK
 
-**Última actualización:** 2026-12-03 · **Fase activa:** 8 (Recap y My Voice, en desarrollo); 6 y 7 en verificación · **Rama:** `claude/serene-galileo-gxbtyp`
+**Última actualización:** 2026-12-03 · **Fase activa:** 9 (calidad, iniciada con autorización del propietario, D-034); 1 a 8 esperan la prueba en el teléfono · **Rama:** `claude/serene-galileo-gxbtyp`
 
 ## Resumen
 - **Fases 0 a 3 verificadas en CI** (ejecución verde 46975284340). **Fases 4 y 5**: compilación, lint y 13 de 14 pruebas instrumentadas en verde; la 14.ª (`PlayerUiTest`) fallaba por un error de la propia prueba (hilo), corregido en la fase 6.
@@ -23,6 +23,8 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Documentos | OCR de PDF escaneados (ML Kit) | **Probada** | `PdfOcrTest` API 29 y 35 |
 | Biblioteca | Base de datos (FTS, filtros, orden, paginación, colecciones, etiquetas, edición masiva) | **Probada** | 10 000 libros en emulador |
 | Interfaz | Idiomas ES, EN y PT con selector en Ajustes | Implementada | `LanguageTest` pendiente de CI |
+| Fase 9 | Accesibilidad: nombres para TalkBack y zonas táctiles de 48 dp | Implementada | `AccessibilityTest` pendiente de CI |
+| Fase 9 | Medición de apertura y memoria (emulador) | Implementada | `StartupMemoryTest` pendiente de CI |
 | Biblioteca | Pantalla Biblioteca (cuadrícula/lista, búsqueda, selección múltiple, ficha) | Implementada | Captura en CI |
 | Biblioteca | Importación de archivos, carpetas y "Compartir"; modo referencia; duplicados | **Probada** (archivos), Implementada (carpetas) | `BookImportTest` |
 | Biblioteca | Cover Finder (Open Library, Google Books, propia, tipográfica, masivo) | **Probada** (parseo y consulta real) | `CoverFinderTest` |
