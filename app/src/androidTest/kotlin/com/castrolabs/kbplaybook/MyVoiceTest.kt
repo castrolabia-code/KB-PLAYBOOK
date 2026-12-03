@@ -208,7 +208,8 @@ class MyVoiceTest {
         graph.myVoice.save(s, sr, VoiceSampleCheck.analyze(s, sr), consentAtMs = 1, nowMs = System.currentTimeMillis())
         openVoiceLab()
         compose.waitUntil(10_000) { shown(str(R.string.myvoice_delete)) }
-        compose.onAllNodesWithText(str(R.string.myvoice_delete)).onFirst().performClick()
+        // El botón queda al final de la guía: primero se desplaza hasta él.
+        compose.onAllNodesWithText(str(R.string.myvoice_delete)).onFirst().performScrollTo().performClick()
         compose.waitUntil(5_000) { shown(str(R.string.myvoice_delete_title)) }
         Evidence.screenshot("10_myvoice_borrar")
         // El botón de confirmación del diálogo es el último "Borrar mi voz".

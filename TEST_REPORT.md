@@ -12,7 +12,12 @@ se indican como tales y **no** se dan por aprobadas.
   Voice Lab); el resto de las pruebas en verde. Corregido haciendo de la fila entera el interruptor.
 - Local, Mi voz con subida de archivos: `./gradlew :core-audio:test` → código 0 (`VoiceSampleImportTest` 8 de 8;
   primer intento falló porque el límite de +24 dB no alcanzaba una toma de −30 dBFS: se subió a +30 dB).
-  `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin :app:lintDebug` → código 0. Emulador: pendiente en CI.
+  `:app:compileDebugKotlin :app:compileDebugAndroidTestKotlin :app:lintDebug` → código 0.
+- CI 47139488695 (5ab26c4): build/lint/unitarias verde. Emulador API 29 y 35: `AccessibilityTest` **0 problemas**
+  (485 y 483 controles revisados); subida de Mi voz aprobada ("wav_24bit_estereo_48k: inicio=6.0s apta=true ·
+  m4a_aac_44k: inicio=2.0s apta=true · archivo_no_audio: rechazado=true · guardado_10s=ok"). Falló
+  `MyVoiceTest.borraElPerfilDesdeLaInterfaz`: el botón Borrar quedó al final de la guía, fuera de pantalla, y el toque
+  no llegaba (espera de 5 s del diálogo). Corregido desplazando hasta el botón; pendiente de la próxima CI.
 
 ## Mejoras de UI pedidas por el propietario (2026-12-03) — local
 - `./gradlew -q :app:testDebugUnitTest :app:lintDebug :app:compileDebugAndroidTestKotlin` → código de salida 0
