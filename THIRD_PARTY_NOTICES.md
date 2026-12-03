@@ -23,6 +23,7 @@ incluido en sherpa-onnx (ver D-001), y **ML Kit**, gratuito pero de código cerr
 | AndroidX Room (runtime, ktx, paging) | 2.8.4 | Apache-2.0 | Base de datos de la biblioteca |
 | Fuente Cormorant Garamond (Medium, SemiBold) | Cormorant Project, vía @expo-google-fonts 0.4.1 | **SIL OFL 1.1** | Títulos |
 | Fuente Inter (Regular, Medium, SemiBold) | Inter Project, vía @expo-google-fonts 0.4.2 | **SIL OFL 1.1** | Texto e interfaz |
+| Fuente Montserrat (Bold) | The Montserrat Project Authors, github.com/JulietaUla/Montserrat (master, SHA-256 `bc6e8549…ec61`) | **SIL OFL 1.1** | Nombre del logo |
 | AndroidX Paging (runtime, compose) | 3.3.6 | Apache-2.0 | Listas de miles de libros |
 | jsoup | 1.23.2 | MIT | HTML/XHTML (EPUB, HTML, FB2) |
 | PdfBox-Android | 2.0.27.0 | Apache-2.0 | Texto de PDF |

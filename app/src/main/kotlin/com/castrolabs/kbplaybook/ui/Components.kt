@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.get
 import com.castrolabs.kbplaybook.R
 import com.castrolabs.kbplaybook.core.design.Contrast
@@ -58,28 +59,51 @@ fun KbEmblem(size: Dp, modifier: Modifier = Modifier) {
 }
 
 /** Colores del logo (cian del emblema y blanco azulado del nombre). */
-private val LogoCyan = androidx.compose.ui.graphics.Color(0xFF22C3EA)
-private val LogoLight = androidx.compose.ui.graphics.Color(0xFFE4F6FB)
+internal val LogoCyan = androidx.compose.ui.graphics.Color(0xFF22C3EA)
+internal val LogoLight = androidx.compose.ui.graphics.Color(0xFFE4F6FB)
 
-/** Variante horizontal del logo: emblema + «KB PLAYBOOK» (KB en cian) + subtítulo. */
+/** Nombre del logo como en el diseño del propietario: Montserrat Bold, «KB» cian y «PLAYBOOK» blanco azulado, con brillo. */
+@Composable
+fun KbWordmark(fontSize: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier) {
+    Text(
+        androidx.compose.ui.text.buildAnnotatedString {
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = LogoCyan)); append("KB "); pop()
+            pushStyle(androidx.compose.ui.text.SpanStyle(color = LogoLight)); append("PLAYBOOK"); pop()
+        },
+        style = androidx.compose.ui.text.TextStyle(
+            fontFamily = com.castrolabs.kbplaybook.core.design.LogoFont,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            fontSize = fontSize,
+            letterSpacing = androidx.compose.ui.unit.TextUnit(0.6f, androidx.compose.ui.unit.TextUnitType.Sp),
+            shadow = androidx.compose.ui.graphics.Shadow(color = LogoCyan.copy(alpha = 0.6f), blurRadius = 16f),
+        ),
+        maxLines = 1,
+        modifier = modifier.semantics { contentDescription = "KB PLAYBOOK" },
+    )
+}
+
+/** Logo completo como la imagen del propietario: emblema arriba, nombre y subtítulo centrados debajo. */
+@Composable
+fun KbStackedLogo(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        KbEmblem(112.dp)
+        KbWordmark(30.sp, Modifier.padding(top = 10.dp))
+        Text(
+            stringResource(R.string.app_subtitle).uppercase(),
+            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(3f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            color = LogoCyan.copy(alpha = 0.85f), modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+}
+
+/** Variante horizontal del logo: emblema + nombre + subtítulo. */
 @Composable
 fun KbHorizontalLogo(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         KbEmblem(60.dp)
         Column(Modifier.padding(start = 12.dp)) {
-            Text(
-                androidx.compose.ui.text.buildAnnotatedString {
-                    pushStyle(androidx.compose.ui.text.SpanStyle(color = LogoCyan)); append("KB "); pop()
-                    pushStyle(androidx.compose.ui.text.SpanStyle(color = LogoLight)); append("PLAYBOOK"); pop()
-                },
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
-                    letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp),
-                    shadow = androidx.compose.ui.graphics.Shadow(color = LogoCyan.copy(alpha = 0.55f), blurRadius = 14f),
-                ),
-                modifier = Modifier.semantics { contentDescription = "KB PLAYBOOK" },
-            )
-            Text(stringResource(R.string.app_subtitle).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            KbWordmark(26.sp)
+            Text(stringResource(R.string.app_subtitle).uppercase(), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(2f, androidx.compose.ui.unit.TextUnitType.Sp)), color = LogoCyan.copy(alpha = 0.85f))
         }
     }
 }

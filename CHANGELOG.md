@@ -46,7 +46,13 @@
   idioma, con las portadas en fila sobre una repisa dorada; respeta búsqueda, filtros y orden; tocar abre la ficha y
   mantener apretado abre el menú del libro. Hasta 3000 libros (aviso si hay más; la cuadrícula y la lista no tienen tope).
 
+- Logo como el diseño del propietario: nombre en Montserrat Bold (OFL), «KB» cian y «PLAYBOOK» blanco azulado con
+  brillo; en Inicio, logo centrado con el emblema arriba. Subtítulo: «Smart Book Reader».
+
 ### Corregido
+- **Biblioteca: los libros no se veían en el teléfono.** Arriba se acumulaban ~12 filas de controles y a la lista le
+  quedaba poco o nada de pantalla. Ahora arriba solo hay título, búsqueda y una fila de botones (Todos, Ver, Orden,
+  Filtros, Seleccionar); filtros, colecciones, importar carpeta y portadas automáticas pasaron a la hoja «Filtros».
 - Los controles externos (notificación, Android Auto, auriculares) no veían que la app estaba reproduciendo:
   el envoltorio de oyentes perdía métodos por la delegación de Kotlin (KI-040).
 - El diálogo de borrado de Mi voz mostraba "Pausar" en lugar de "Cancelar".

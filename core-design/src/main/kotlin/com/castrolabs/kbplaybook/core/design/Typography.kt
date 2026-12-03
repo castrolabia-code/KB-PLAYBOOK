@@ -17,6 +17,8 @@ val Display = FontFamily(
     Font(R.font.cormorant_garamond_medium, FontWeight.Medium),
     Font(R.font.cormorant_garamond_semibold, FontWeight.SemiBold),
 )
+/** Montserrat Bold (OFL 1.1): solo para el nombre del logo, como en el diseño del propietario (D-033). */
+val LogoFont = FontFamily(Font(R.font.montserrat_bold, FontWeight.Bold))
 val Body = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_medium, FontWeight.Medium),

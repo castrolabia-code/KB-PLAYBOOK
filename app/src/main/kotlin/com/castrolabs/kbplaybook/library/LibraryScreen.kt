@@ -31,6 +31,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AssistChip
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.FilledTonalButton
@@ -98,25 +101,17 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
     var focusSearch by remember { mutableStateOf(false) }
     LaunchedEffect(focusSearch) { if (focusSearch) { runCatching { searchFocus.requestFocus() }; focusSearch = false } }
 
+    var options by remember { mutableStateOf(false) }
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)) {
+        // Arriba, poco y fijo: título, búsqueda y una sola fila de botones. El resto de la pantalla es para los libros.
         if (ui.selecting) {
             SelectionBar(ui, vm, visibleIds = { books.itemSnapshotList.items.map { it.id } }, onDialog = { dialog = it })
         } else {
             LibraryHeader(stats?.total ?: 0, stats?.listening ?: 0, onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
-            ImportOptions(ui, vm, onFolder = { folderPicker.launch(null) })
         }
         importing?.let { ImportBanner(it, vm) }
         if (ui.coverConsentPending && (stats?.total ?: 0) > 0) CoverConsentCard(vm)
         ui.coverBatch?.let { CoverBatchBanner(it, vm) }
-        if (!ui.selecting) {
-            val filtered = ui.search.isNotBlank() || ui.quick != QuickFilter.ALL || ui.language != null || ui.collectionId != null
-            FilledTonalButton(
-                onClick = { vm.showAll(); focusSearch = true },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag("all_books"),
-            ) {
-                Text(stringResource(R.string.lib_all_books, stats?.total ?: 0) + if (filtered) " · " + stringResource(R.string.lib_all_books_clear) else "")
-            }
-        }
         OutlinedTextField(
             value = ui.search,
             onValueChange = vm::setSearch,
@@ -126,41 +121,34 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).focusRequester(searchFocus).testTag("library_search"),
             shape = RoundedCornerShape(24.dp),
         )
-        ChipsRow {
-            QuickFilter.entries.forEach { q ->
-                FilterChip(selected = ui.quick == q, onClick = { vm.setQuick(q) }, label = { Text(quickLabel(q)) })
-            }
-            languages.forEach { l ->
-                FilterChip(selected = ui.language == l, onClick = { vm.setLanguage(if (ui.language == l) null else l) }, label = { Text(l.uppercase()) })
+        val filters = (if (ui.quick != QuickFilter.ALL) 1 else 0) + (if (ui.language != null) 1 else 0) + (if (ui.collectionId != null) 1 else 0)
+        ViewControls(ui, vm, total = stats?.total ?: 0, filters = filters, onAll = { vm.showAll(); focusSearch = true }, onOptions = { options = true })
+        if (filters > 0 || ui.search.isNotBlank()) {
+            Text(
+                stringResource(R.string.lib_filtered_note),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 20.dp).clickable { vm.showAll() },
+            )
+        }
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (books.itemCount == 0 && (stats?.total ?: 0) == 0) {
+                EmptyLibrary(onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
+            } else if (ui.view == LibraryView.SHELVES) {
+                ShelvesView(vm, ui) { dialog = it }
+            } else if (ui.view == LibraryView.LIST) {
+                BookList(books, ui, vm) { dialog = it }
+            } else {
+                BookGrid(books, ui, vm, coversOnly = ui.view == LibraryView.COVERS) { dialog = it }
             }
         }
-        ChipsRow {
-            collections.forEach { c ->
-                FilterChip(
-                    selected = ui.collectionId == c.id,
-                    onClick = { vm.setCollection(if (ui.collectionId == c.id) null else c.id) },
-                    label = { Text("${c.name} · ${c.count}") },
-                )
-            }
-            TextButton(onClick = { dialog = LibraryDialog.NewCollection(addSelection = false) }) { Text(stringResource(R.string.lib_new_collection)) }
-            if (ui.search.isNotBlank() || ui.quick != QuickFilter.ALL || ui.language != null || ui.collectionId != null) {
-                TextButton(onClick = { dialog = LibraryDialog.SaveSmartList }) { Text(stringResource(R.string.list_save_smart)) }
-            }
-            ui.collectionId?.let { id ->
-                TextButton(onClick = { dialog = LibraryDialog.RenameCollection(id, collections.firstOrNull { it.id == id }?.name.orEmpty()) }) { Text(stringResource(R.string.lib_rename)) }
-                TextButton(onClick = { dialog = LibraryDialog.DeleteCollection(id) }) { Text(stringResource(R.string.lib_delete_collection)) }
-            }
-        }
-        ViewControls(ui, vm)
-        if (books.itemCount == 0 && (stats?.total ?: 0) == 0) {
-            EmptyLibrary(onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
-        } else if (ui.view == LibraryView.SHELVES) {
-            ShelvesView(vm, ui) { dialog = it }
-        } else if (ui.view == LibraryView.LIST) {
-            BookList(books, ui, vm) { dialog = it }
-        } else {
-            BookGrid(books, ui, vm, coversOnly = ui.view == LibraryView.COVERS) { dialog = it }
-        }
+    }
+    if (options) {
+        LibraryOptionsSheet(
+            ui, vm, languages, collections,
+            onFolder = { folderPicker.launch(null) },
+            onDialog = { dialog = it },
+            dismiss = { options = false },
+        )
     }
 
     if (ui.detailId != null) BookDetailSheet(vm, onListen = { id -> vm.openDetail(null); onListen(id) })
@@ -275,61 +263,122 @@ private fun ImportBanner(imp: ImportUi, vm: LibraryViewModel) {
     }
 }
 
+/**
+ * Una sola fila (desplazable) de botones: Todos, Ver, Orden, Filtros y Seleccionar. Cada uno abre su menú,
+ * así la lista de libros ocupa casi toda la pantalla.
+ */
 @Composable
-private fun ViewControls(ui: LibraryUi, vm: LibraryViewModel) {
+private fun ViewControls(ui: LibraryUi, vm: LibraryViewModel, total: Int, filters: Int, onAll: () -> Unit, onOptions: () -> Unit) {
+    var viewMenu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
-    // Fila 1: cómo ver los libros y tamaño de portada.
     ChipsRow {
-        Text(stringResource(R.string.lib_view_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        LibraryView.entries.forEach { v ->
-            FilterChip(
-                selected = ui.view == v,
-                onClick = { vm.setView(v) },
-                label = { Text(stringResource(when (v) { LibraryView.COVERS -> R.string.lib_view_covers; LibraryView.GRID -> R.string.lib_view_grid; LibraryView.LIST -> R.string.lib_view_list; LibraryView.SHELVES -> R.string.lib_view_shelves })) },
-                modifier = Modifier.testTag("view_${v.name}"),
-            )
-        }
-        if (ui.view != LibraryView.LIST) {
-            CoverSize.entries.forEach { c ->
-                FilterChip(
-                    selected = ui.coverSize == c,
-                    onClick = { vm.setCoverSize(c) },
-                    label = { Text(stringResource(when (c) { CoverSize.SMALL -> R.string.lib_size_s; CoverSize.MEDIUM -> R.string.lib_size_m; CoverSize.LARGE -> R.string.lib_size_l })) },
-                )
-            }
-        }
-    }
-    if (ui.view == LibraryView.SHELVES) {
-        ChipsRow {
-            Text(stringResource(R.string.lib_shelf_by), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            ShelfGroup.entries.forEach { g ->
-                FilterChip(selected = ui.shelfGroup == g, onClick = { vm.setShelfGroup(g) }, label = { Text(shelfGroupLabel(g)) }, modifier = Modifier.testTag("shelf_${g.name}"))
-            }
-        }
-    }
-    // Fila 2: orden (criterio + dirección), seleccionar y portadas automáticas.
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        AssistChip(onClick = onAll, label = { Text(stringResource(R.string.lib_all_books, total)) }, modifier = Modifier.testTag("all_books"))
         Box {
-            OutlinedButton(onClick = { sortMenu = true }, modifier = Modifier.testTag("sort_menu")) {
-                Text(stringResource(R.string.lib_sort_by, sortLabel(ui.sort)) + " ▾")
-            }
-            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                SortField.entries.forEach { s ->
+            AssistChip(
+                onClick = { viewMenu = true },
+                label = { Text(stringResource(R.string.lib_view_label) + " " + viewLabel(ui) + " ▾") },
+                modifier = Modifier.testTag("view_menu"),
+            )
+            DropdownMenu(expanded = viewMenu, onDismissRequest = { viewMenu = false }) {
+                listOf(LibraryView.COVERS, LibraryView.GRID, LibraryView.LIST).forEach { v ->
                     DropdownMenuItem(
-                        text = { Text((if (s == ui.sort) "✓ " else "    ") + sortLabel(s)) },
-                        onClick = { vm.setSort(s); sortMenu = false },
+                        text = { Text((if (ui.view == v) "✓ " else "    ") + stringResource(when (v) { LibraryView.COVERS -> R.string.lib_view_covers; LibraryView.GRID -> R.string.lib_view_grid; else -> R.string.lib_view_list })) },
+                        onClick = { vm.setView(v); viewMenu = false },
+                        modifier = Modifier.testTag("view_${v.name}"),
+                    )
+                }
+                ShelfGroup.entries.forEach { g ->
+                    DropdownMenuItem(
+                        text = { Text((if (ui.view == LibraryView.SHELVES && ui.shelfGroup == g) "✓ " else "    ") + stringResource(R.string.lib_shelves_by, shelfGroupLabel(g))) },
+                        onClick = { vm.setShelfGroup(g); vm.setView(LibraryView.SHELVES); viewMenu = false },
+                        modifier = Modifier.testTag("shelf_${g.name}"),
+                    )
+                }
+                androidx.compose.material3.HorizontalDivider()
+                CoverSize.entries.forEach { c ->
+                    DropdownMenuItem(
+                        text = { Text((if (ui.coverSize == c) "✓ " else "    ") + stringResource(R.string.lib_cover_size, stringResource(when (c) { CoverSize.SMALL -> R.string.lib_size_s; CoverSize.MEDIUM -> R.string.lib_size_m; CoverSize.LARGE -> R.string.lib_size_l }))) },
+                        onClick = { vm.setCoverSize(c); viewMenu = false },
                     )
                 }
             }
         }
-        TextButton(onClick = { vm.setDescending(!ui.descending) }, modifier = Modifier.testTag("sort_direction")) {
-            Text(stringResource(if (ui.descending) R.string.lib_sort_desc else R.string.lib_sort_asc))
+        Box {
+            AssistChip(
+                onClick = { sortMenu = true },
+                label = { Text(sortLabel(ui.sort) + (if (ui.descending) " ↓" else " ↑") + " ▾") },
+                modifier = Modifier.testTag("sort_menu"),
+            )
+            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                SortField.entries.forEach { s ->
+                    DropdownMenuItem(text = { Text((if (s == ui.sort) "✓ " else "    ") + sortLabel(s)) }, onClick = { vm.setSort(s); sortMenu = false })
+                }
+                androidx.compose.material3.HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(stringResource(if (ui.descending) R.string.lib_sort_asc else R.string.lib_sort_desc)) },
+                    onClick = { vm.setDescending(!ui.descending); sortMenu = false },
+                    modifier = Modifier.testTag("sort_direction"),
+                )
+            }
         }
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = vm::startSelecting, modifier = Modifier.testTag("select_mode")) { Text(stringResource(R.string.lib_select)) }
+        AssistChip(
+            onClick = onOptions,
+            label = { Text(stringResource(R.string.lib_filters) + if (filters > 0) " ($filters)" else "") },
+            modifier = Modifier.testTag("filters"),
+        )
+        AssistChip(onClick = vm::startSelecting, label = { Text(stringResource(R.string.lib_select)) }, modifier = Modifier.testTag("select_mode"))
     }
-    if (ui.coverBatch?.running != true) {
-        TextButton(onClick = vm::startCoverBatch, modifier = Modifier.padding(horizontal = 16.dp)) { Text(stringResource(R.string.cover_batch)) }
+}
+
+@Composable
+private fun viewLabel(ui: LibraryUi) = when (ui.view) {
+    LibraryView.COVERS -> stringResource(R.string.lib_view_covers)
+    LibraryView.GRID -> stringResource(R.string.lib_view_grid)
+    LibraryView.LIST -> stringResource(R.string.lib_view_list)
+    LibraryView.SHELVES -> stringResource(R.string.lib_view_shelves)
+}
+
+/** Filtros, colecciones e importación, en una hoja aparte para no tapar los libros. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LibraryOptionsSheet(
+    ui: LibraryUi, vm: LibraryViewModel, languages: List<String>, collections: List<com.castrolabs.kbplaybook.core.database.CollectionWithCount>,
+    onFolder: () -> Unit, onDialog: (LibraryDialog) -> Unit, dismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = dismiss) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Text(stringResource(R.string.lib_filters), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp))
+            ChipsRow {
+                QuickFilter.entries.forEach { q -> FilterChip(selected = ui.quick == q, onClick = { vm.setQuick(q) }, label = { Text(quickLabel(q)) }) }
+            }
+            if (languages.isNotEmpty()) ChipsRow {
+                languages.forEach { l -> FilterChip(selected = ui.language == l, onClick = { vm.setLanguage(if (ui.language == l) null else l) }, label = { Text(l.uppercase()) }) }
+            }
+            Text(stringResource(R.string.lib_collections), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
+            ChipsRow {
+                collections.forEach { c ->
+                    FilterChip(selected = ui.collectionId == c.id, onClick = { vm.setCollection(if (ui.collectionId == c.id) null else c.id) }, label = { Text("${c.name} · ${c.count}") })
+                }
+                TextButton(onClick = { onDialog(LibraryDialog.NewCollection(addSelection = false)) }) { Text(stringResource(R.string.lib_new_collection)) }
+            }
+            ui.collectionId?.let { id ->
+                Row(Modifier.padding(horizontal = 12.dp)) {
+                    TextButton(onClick = { onDialog(LibraryDialog.RenameCollection(id, collections.firstOrNull { it.id == id }?.name.orEmpty())) }) { Text(stringResource(R.string.lib_rename)) }
+                    TextButton(onClick = { onDialog(LibraryDialog.DeleteCollection(id)) }) { Text(stringResource(R.string.lib_delete_collection)) }
+                }
+            }
+            if (ui.search.isNotBlank() || ui.quick != QuickFilter.ALL || ui.language != null || ui.collectionId != null) {
+                Row(Modifier.padding(horizontal = 12.dp)) {
+                    TextButton(onClick = { onDialog(LibraryDialog.SaveSmartList) }) { Text(stringResource(R.string.list_save_smart)) }
+                    TextButton(onClick = { vm.showAll() }) { Text(stringResource(R.string.lib_all_books_clear)) }
+                }
+            }
+            Text(stringResource(R.string.lib_import_section), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
+            ImportOptions(ui, vm, onFolder = { dismiss(); onFolder() })
+            if (ui.coverBatch?.running != true) {
+                TextButton(onClick = { vm.startCoverBatch(); dismiss() }, modifier = Modifier.padding(horizontal = 12.dp)) { Text(stringResource(R.string.cover_batch)) }
+            }
+        }
     }
 }
 

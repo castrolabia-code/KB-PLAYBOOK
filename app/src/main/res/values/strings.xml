@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
     <string name="app_name" translatable="false">KB-PLAYBOOK</string>
-    <string name="app_subtitle">Smart Audiobook Player</string>
+    <string name="app_subtitle">Smart Book Reader</string>
     <string name="diag_engine_initializing">Inicializando el motor…</string>
     <string name="diag_engine_error">No se pudo inicializar el motor: %1$s</string>
     <string name="diag_no_engines">No hay ningún motor de texto a voz instalado en el dispositivo.</string>
@@ -469,4 +469,10 @@
     <string name="lib_shelf_no_genre">Sin género</string>
     <string name="lib_shelf_no_data">Sin dato</string>
     <string name="lib_shelf_limit">Se muestran los primeros %1$d libros; usá la búsqueda o los filtros para ver otros.</string>
+    <string name="lib_filters">Filtros</string>
+    <string name="lib_collections">Colecciones</string>
+    <string name="lib_import_section">Importar y portadas</string>
+    <string name="lib_shelves_by">Estantes por %1$s</string>
+    <string name="lib_cover_size">Portadas %1$s</string>
+    <string name="lib_filtered_note">Estás viendo una parte de la biblioteca · tocá para ver todos</string>
 </resources>

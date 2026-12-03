@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_subtitle">Smart Audiobook Player</string>
+    <string name="app_subtitle">Smart Book Reader</string>
     <string name="diag_engine_initializing">Initializing engine…</string>
     <string name="diag_engine_error">Could not initialize the engine: %1$s</string>
     <string name="diag_no_engines">No text-to-speech engine is installed on this device.</string>
@@ -458,4 +458,10 @@
     <string name="lib_shelf_no_genre">No genre</string>
     <string name="lib_shelf_no_data">No data</string>
     <string name="lib_shelf_limit">Showing the first %1$d books; use search or filters to see others.</string>
+    <string name="lib_filters">Filters</string>
+    <string name="lib_collections">Collections</string>
+    <string name="lib_import_section">Import and covers</string>
+    <string name="lib_shelves_by">Shelves by %1$s</string>
+    <string name="lib_cover_size">%1$s covers</string>
+    <string name="lib_filtered_note">You are seeing part of the library · tap to see all</string>
 </resources>

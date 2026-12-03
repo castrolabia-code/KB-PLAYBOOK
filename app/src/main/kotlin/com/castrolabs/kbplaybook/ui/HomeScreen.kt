@@ -61,7 +61,7 @@ fun HomeScreen(vm: HomeViewModel, onPlay: (String) -> Unit, onOpenLibrary: () ->
     var newList by remember { mutableStateOf(false) }
 
     LazyColumn(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { KbHorizontalLogo(Modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp)) }
+        item { KbStackedLogo(Modifier.padding(top = 20.dp, bottom = 16.dp)) }
         if ((stats?.total ?: 0) == 0) {
             item {
                 Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
