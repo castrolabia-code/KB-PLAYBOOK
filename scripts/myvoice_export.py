@@ -137,14 +137,20 @@ def adapt_v2(model):
 
 
 def patch_old_loader():
+    import inspect
+
     from pocket_tts.models.tts_model import TTSModel
 
-    original = TTSModel.load_model.__func__
-
-    def load_model(cls, *args, **kwargs):
-        return adapt_v2(original(cls, *args, **kwargs))
-
-    TTSModel.load_model = classmethod(load_model)
+    raw = inspect.getattr_static(TTSModel, "load_model")
+    if isinstance(raw, classmethod):
+        f = raw.__func__
+        TTSModel.load_model = classmethod(lambda cls, *a, **k: adapt_v2(f(cls, *a, **k)))
+    elif isinstance(raw, staticmethod):
+        f = raw.__func__
+        TTSModel.load_model = staticmethod(lambda *a, **k: adapt_v2(f(*a, **k)))
+    else:  # función envuelta (por ejemplo, por un decorador): se llama tal cual desde la clase
+        f = TTSModel.load_model
+        TTSModel.load_model = staticmethod(lambda *a, **k: adapt_v2(f(*a, **k)))
 
 
 def run_old(script: str, args: list[str]):

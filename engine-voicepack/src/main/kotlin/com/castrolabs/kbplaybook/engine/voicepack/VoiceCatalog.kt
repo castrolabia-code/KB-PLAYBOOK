@@ -7,6 +7,9 @@ enum class ModelFamily {
 
     /** Supertonic 3: multi-voz y multilingüe, sin espeak-ng (fonemización propia por caracteres). */
     SUPERTONIC,
+
+    /** Pocket TTS (Kyutai): clona una voz a partir de una grabación de referencia (KB My Voice, D-030). */
+    POCKET,
 }
 
 /** Situación de la licencia para uso comercial, verificada en la fuente primaria. */
@@ -62,6 +65,8 @@ data class NeuralVoice(
     val speakerId: Int = 0,
     /** Idioma que el modelo debe usar (Kokoro y Supertonic). */
     val modelLang: String? = null,
+    /** Solo Pocket: WAV de referencia (la grabación del usuario, guardada en el teléfono). */
+    val referenceAudio: String? = null,
 )
 
 /** Catálogo integrado. Solo contiene paquetes reales, con URL, hash y licencia verificados. */

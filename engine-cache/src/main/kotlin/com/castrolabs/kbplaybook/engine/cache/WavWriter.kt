@@ -46,6 +46,32 @@ object WavWriter {
         return dataBytes.toLong() * 1000 / (sampleRate.toLong() * bytesPerSample)
     }
 
+    /** Lee un WAV PCM mono de 16 bits (el formato que escribe este objeto). Devuelve muestras y frecuencia. */
+    fun readMono16(file: File): Pair<FloatArray, Int> {
+        val bytes = file.readBytes()
+        require(bytes.size >= 44 && String(bytes, 0, 4) == "RIFF" && String(bytes, 8, 4) == "WAVE") { "No es un WAV" }
+        val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        var pos = 12
+        var sampleRate = 0
+        while (pos + 8 <= bytes.size) {
+            val id = String(bytes, pos, 4)
+            val size = bb.getInt(pos + 4)
+            val body = pos + 8
+            if (id == "fmt ") {
+                require(bb.getShort(body).toInt() == 1 && bb.getShort(body + 2).toInt() == 1 && bb.getShort(body + 14).toInt() == 16) {
+                    "Solo se admite PCM mono de 16 bits"
+                }
+                sampleRate = bb.getInt(body + 4)
+            } else if (id == "data") {
+                require(sampleRate > 0) { "WAV sin formato" }
+                val n = minOf(size, bytes.size - body) / 2
+                return FloatArray(n) { i -> bb.getShort(body + 2 * i) / 32768f } to sampleRate
+            }
+            pos = body + size + (size and 1)
+        }
+        throw IllegalArgumentException("WAV sin datos")
+    }
+
     private fun header(dataBytes: Int, sampleRate: Int): ByteArray =
         ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
             put("RIFF".toByteArray()); putInt(36 + dataBytes); put("WAVE".toByteArray())

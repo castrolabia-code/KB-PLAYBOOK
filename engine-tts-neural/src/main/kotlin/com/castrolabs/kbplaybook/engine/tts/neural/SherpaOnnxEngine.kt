@@ -17,6 +17,7 @@ import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsPocketModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
@@ -114,13 +115,24 @@ class SherpaOnnxEngine(
                 val engine = ensureLoaded(v)
                 val t0 = System.nanoTime()
                 val speed = params.speechRate.coerceIn(0.5f, 3.0f)
-                val audio = if (VoiceCatalog.pack(v.packId)?.family == ModelFamily.SUPERTONIC) {
-                    engine.generateWithConfig(
+                val audio = when (pack.family) {
+                    ModelFamily.SUPERTONIC -> engine.generateWithConfig(
                         request.text,
                         GenerationConfig(sid = v.speakerId, speed = speed, numSteps = SUPERTONIC_STEPS, extra = mapOf("lang" to (v.modelLang ?: "es"))),
                     )
-                } else {
-                    engine.generate(request.text, v.speakerId, speed)
+                    ModelFamily.POCKET -> {
+                        val text = PocketText.prepare(request.text)
+                        check(text.isNotEmpty()) { "Fragmento sin texto pronunciable" }
+                        val (ref, refRate) = reference(v)
+                        engine.generateWithConfig(
+                            text,
+                            GenerationConfig(
+                                speed = speed, referenceAudio = ref, referenceSampleRate = refRate,
+                                numSteps = POCKET_STEPS, extra = mapOf("temperature" to POCKET_TEMPERATURE),
+                            ),
+                        )
+                    }
+                    else -> engine.generate(request.text, v.speakerId, speed)
                 }
                 val synthMs = (System.nanoTime() - t0) / 1_000_000
                 val samples = audio.samples
@@ -130,6 +142,21 @@ class SherpaOnnxEngine(
             }
             target
         }
+    }
+
+    private var refPath: String? = null
+    private var refStamp = 0L
+    private var refAudio: Pair<FloatArray, Int>? = null
+
+    /** Grabación de referencia de Pocket, leída una vez y reutilizada mientras el archivo no cambie. */
+    private fun reference(v: NeuralVoice): Pair<FloatArray, Int> {
+        val f = File(v.referenceAudio ?: error("La voz ${v.id} no tiene grabación de referencia"))
+        check(f.isFile) { "La grabación de referencia no existe" }
+        val cached = refAudio
+        if (cached != null && refPath == f.path && refStamp == f.lastModified()) return cached
+        val loaded = WavWriter.readMono16(f)
+        refPath = f.path; refStamp = f.lastModified(); refAudio = loaded
+        return loaded
     }
 
     /** Clave de versión del modelo para la caché de audio. */
@@ -172,6 +199,18 @@ class SherpaOnnxEngine(
                 ),
                 numThreads = numThreads, debug = false, provider = "cpu",
             )
+            ModelFamily.POCKET -> OfflineTtsModelConfig(
+                pocket = OfflineTtsPocketModelConfig(
+                    lmFlow = p("lm_flow.int8.onnx"),
+                    lmMain = p("lm_main.int8.onnx"),
+                    encoder = p("encoder.onnx"),
+                    decoder = p("decoder.int8.onnx"),
+                    textConditioner = p("text_conditioner.onnx"),
+                    vocabJson = p("vocab.json"),
+                    tokenScoresJson = p("token_scores.json"),
+                ),
+                numThreads = numThreads, debug = false, provider = "cpu",
+            )
         }
         // maxNumSentences=1: cada llamada recibe ya un segmento preparado por engine-text.
         return OfflineTtsConfig(model = model, maxNumSentences = 1)
@@ -189,6 +228,10 @@ class SherpaOnnxEngine(
     companion object {
         /** Pasos de difusión de Supertonic: 5 da buena calidad con RTF ≈ 0,12 en CPU de servidor. */
         const val SUPERTONIC_STEPS = 5
+
+        /** Pocket: 5 pasos de flujo y temperatura 0,7, como el ejemplo oficial de sherpa-onnx. */
+        const val POCKET_STEPS = 5
+        const val POCKET_TEMPERATURE = "0.7"
 
         fun defaultThreads(): Int = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
 
