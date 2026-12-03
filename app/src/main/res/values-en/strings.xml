@@ -466,4 +466,9 @@
     <string name="lib_filtered_note">You are seeing part of the library · tap to see all</string>
     <string name="settings_language">App language</string>
     <string name="lang_system">Same as the phone</string>
+    <string name="a11y_close_player">Close the player</string>
+    <string name="a11y_visualizer">Visualizer of the playing audio</string>
+    <string name="a11y_close_selection">Exit selection</string>
+    <string name="a11y_rating">Rating: %1$d of 5</string>
+    <string name="a11y_color_n">%1$s %2$d of %3$d</string>
 </resources>

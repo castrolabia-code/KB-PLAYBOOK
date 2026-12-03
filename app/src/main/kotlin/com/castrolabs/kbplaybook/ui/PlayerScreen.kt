@@ -106,7 +106,8 @@ fun PlayerScreen(vm: PlayerViewModel, onClose: () -> Unit, onOpenVoiceLab: () ->
             val landscape = maxWidth > maxHeight
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = "cerrar reproductor" }) { Text("⌄", style = MaterialTheme.typography.headlineSmall) }
+                    val closeLabel = stringResource(R.string.a11y_close_player)
+                    TextButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = closeLabel }) { Text("⌄", style = MaterialTheme.typography.headlineSmall) }
                     Text(stringResource(R.string.player_now_playing).uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                     TextButton(onClick = vm::toggleFavorite, enabled = book != null) { Text(if (book?.favorite == true) "★" else "☆", color = KbPalette.Gold, style = MaterialTheme.typography.headlineSmall) }
                 }
@@ -266,6 +267,7 @@ private fun ChapterCard(now: NowPlaying, onChapters: () -> Unit) {
  */
 @Composable
 private fun BookSeekBar(vm: PlayerViewModel, now: NowPlaying) {
+    val seekLabel = stringResource(R.string.player_book_bar)
     val current = if (now.totalMs > 0) (now.elapsedMs.toFloat() / now.totalMs).coerceIn(0f, 1f) else 0f
     var drag by remember { mutableStateOf<Float?>(null) }
     val shown = drag ?: current
@@ -279,7 +281,7 @@ private fun BookSeekBar(vm: PlayerViewModel, now: NowPlaying) {
             onValueChange = { drag = it },
             onValueChangeFinished = { drag?.let(vm::seekToFraction); drag = null },
             enabled = now.totalMs > 0,
-            modifier = Modifier.fillMaxWidth().testTag("book_seek").semantics { contentDescription = "posición en el libro" },
+            modifier = Modifier.fillMaxWidth().testTag("book_seek").semantics { contentDescription = seekLabel },
         )
         val d = drag
         if (d != null) {

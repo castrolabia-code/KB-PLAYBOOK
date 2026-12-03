@@ -1,5 +1,6 @@
 package com.castrolabs.kbplaybook.narration
 
+import com.castrolabs.kbplaybook.R
 import android.content.Context
 import com.castrolabs.kbplaybook.AppGraph
 import com.castrolabs.kbplaybook.core.audio.PcmRingBuffer
@@ -190,7 +191,7 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
             if (book.format == "MP3" || book.format == "M4B") {
                 val stored = withContext(Dispatchers.IO) { graph.library.stored(bookId) } ?: return@launch
                 val titles = withContext(Dispatchers.IO) { graph.books.chapters(bookId).map { it.title } }
-                audioChapters = stored.audioChapters.mapIndexed { i, c -> c.copy(title = titles.getOrElse(i) { "Capítulo ${i + 1}" }) }
+                audioChapters = stored.audioChapters.mapIndexed { i, c -> c.copy(title = titles.getOrElse(i) { context.getString(R.string.player_bookmark_chapter, i + 1) }) }
                 narration.stop()
                 _now.value = NowPlaying(book = book, isAudioBook = true, chapterTitles = audioChapters.map { it.title }, narrator = "", estimated = false, totalMs = stored.durationMs ?: 0)
                 audio.setPlaybackSpeed(s.playbackSpeed)
@@ -260,7 +261,7 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
 
     private fun voiceLabel(book: BookEntity): String {
         val id = book.voiceId ?: graph.voiceSettings.neuralVoiceId
-        return if (graph.voiceSettings.source == VoiceSource.SYSTEM && book.voiceId == null) "Voz del sistema"
+        return if (graph.voiceSettings.source == VoiceSource.SYSTEM && book.voiceId == null) context.getString(R.string.lab_source_system)
         else id?.let(VoiceCatalog::voice)?.let { "${it.displayName} · ${it.accentLabel}" } ?: ""
     }
 
@@ -510,7 +511,7 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     /** Al dormir: pausa, marcador automático y volumen restaurado para la próxima vez. */
     private suspend fun sleepNow() {
         if (_now.value.narration.playing) togglePlayPause()
-        addBookmark("Temporizador de descanso")
+        addBookmark(context.getString(R.string.player_sleep))
         setVolume(1f)
         _now.update { it.copy(sleep = SleepTimer.Off, sleepRemainingMs = 0) }
     }

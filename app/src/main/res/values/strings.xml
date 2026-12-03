@@ -477,4 +477,9 @@
     <string name="lib_filtered_note">Estás viendo una parte de la biblioteca · tocá para ver todos</string>
     <string name="settings_language">Idioma de la app</string>
     <string name="lang_system">Igual que el teléfono</string>
+    <string name="a11y_close_player">Cerrar el reproductor</string>
+    <string name="a11y_visualizer">Visualizador del audio que suena</string>
+    <string name="a11y_close_selection">Salir de la selección</string>
+    <string name="a11y_rating">Valoración: %1$d de 5</string>
+    <string name="a11y_color_n">%1$s %2$d de %3$d</string>
 </resources>

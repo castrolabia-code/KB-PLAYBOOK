@@ -81,7 +81,8 @@ fun ListeningStatsCard(s: StatsSummary, onOpen: () -> Unit) {
 @Composable
 fun DayBars(values: List<Long>, modifier: Modifier) {
     val max = (values.maxOrNull() ?: 0L).coerceAtLeast(1L)
-    Row(modifier.semantics { contentDescription = "minutos por día, últimos 14 días" }, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+    val chartLabel = stringResource(R.string.stats_last14)
+    Row(modifier.semantics { contentDescription = chartLabel }, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
         values.forEach { v ->
             Box(
                 Modifier.weight(1f).fillMaxHeight((v.toFloat() / max).coerceIn(0.04f, 1f))

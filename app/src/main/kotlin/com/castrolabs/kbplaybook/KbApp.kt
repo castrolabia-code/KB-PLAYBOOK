@@ -15,6 +15,11 @@ class KbApp : Application() {
     lateinit var graph: AppGraph
         private set
 
+    /** Android 10–12: el idioma elegido en Ajustes también vale para notificaciones y Android Auto. */
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(com.castrolabs.kbplaybook.settings.AppLanguage.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)

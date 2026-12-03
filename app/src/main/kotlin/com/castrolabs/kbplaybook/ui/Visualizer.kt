@@ -17,7 +17,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import com.castrolabs.kbplaybook.R
 import androidx.compose.ui.semantics.semantics
 import com.castrolabs.kbplaybook.core.audio.AudioFrame
 import com.castrolabs.kbplaybook.core.audio.PcmRingBuffer
@@ -61,7 +63,8 @@ fun AudioVisualizer(
             }
         }
     }
-    Canvas(modifier.semantics { contentDescription = "visualizador de audio" }) {
+    val vizLabel = stringResource(R.string.a11y_visualizer)
+    Canvas(modifier.semantics { contentDescription = vizLabel }) {
         val f = frame
         val k = intensity.coerceIn(0.2f, 2f)
         when (style) {

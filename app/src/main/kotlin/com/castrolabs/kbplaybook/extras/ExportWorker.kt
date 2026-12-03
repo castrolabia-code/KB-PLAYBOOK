@@ -1,5 +1,6 @@
 package com.castrolabs.kbplaybook.extras
 
+import com.castrolabs.kbplaybook.R
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -43,7 +44,7 @@ class ExportWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val renderer = SegmentRenderer(graph.audioCache, graph.neuralSynth(voice), SynthesisParams(), pause, bookId)
         val units: List<Pair<String, List<Int>>> = if (single) {
             listOf(book.title to plan.indices.filter { plan[it].position.chapterIndex in from..to })
-        } else (from..to).map { c -> chapters[c].title.ifBlank { "Capítulo ${c + 1}" } to plan.indices.filter { plan[it].position.chapterIndex == c } }
+        } else (from..to).map { c -> chapters[c].title.ifBlank { applicationContext.getString(R.string.player_bookmark_chapter, c + 1) } to plan.indices.filter { plan[it].position.chapterIndex == c } }
         val total = units.sumOf { it.second.size }.coerceAtLeast(1)
 
         // Espacio: el audio intermedio (WAV) más el archivo final, con margen.

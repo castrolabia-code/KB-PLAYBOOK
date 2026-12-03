@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
@@ -127,7 +130,7 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
             Text(
                 stringResource(R.string.lib_filtered_note),
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 20.dp).clickable { vm.showAll() },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { vm.showAll() }.padding(horizontal = 20.dp).wrapContentHeight(Alignment.CenterVertically),
             )
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -618,7 +621,8 @@ private fun SelectionBar(ui: LibraryUi, vm: LibraryViewModel, visibleIds: () -> 
     var more by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 8.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = vm::clearSelection, modifier = Modifier.semantics { contentDescription = "cerrar selección" }) { Text("✕") }
+            val closeSelLabel = stringResource(R.string.a11y_close_selection)
+            TextButton(onClick = vm::clearSelection, modifier = Modifier.semantics { contentDescription = closeSelLabel }) { Text("✕") }
             Text(
                 if (ui.selection.isEmpty()) stringResource(R.string.lib_select_hint) else pluralStringResource(R.plurals.lib_selected, ui.selection.size, ui.selection.size),
                 style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
@@ -784,12 +788,15 @@ private fun BookDetailSheet(vm: LibraryViewModel, onListen: (String) -> Unit) {
                     OutlinedButton(onClick = { vm.saveDetail(b.copy(favorite = !b.favorite), "favorite") }) {
                         Text(if (b.favorite) "★ " + stringResource(R.string.lib_filter_favorites) else "☆ " + stringResource(R.string.lib_filter_favorites))
                     }
-                    Row(Modifier.semantics { contentDescription = "valoración ${b.rating} de 5" }) {
+                    val ratingLabel = stringResource(R.string.a11y_rating, b.rating)
+                    Row(Modifier.semantics { contentDescription = ratingLabel }) {
                         (1..5).forEach { n ->
-                            Text(
-                                if (n <= b.rating) "★" else "☆", fontSize = 24.sp, color = KbPalette.Gold,
-                                modifier = Modifier.padding(2.dp).combinedClickableCompat { vm.saveDetail(b.copy(rating = if (b.rating == n) 0 else n), "rating") },
-                            )
+                            val starLabel = stringResource(R.string.a11y_rating, n)
+                            Box(
+                                Modifier.size(44.dp, 48.dp).combinedClickableCompat { vm.saveDetail(b.copy(rating = if (b.rating == n) 0 else n), "rating") }
+                                    .semantics { contentDescription = starLabel; selected = n <= b.rating },
+                                contentAlignment = Alignment.Center,
+                            ) { Text(if (n <= b.rating) "★" else "☆", fontSize = 24.sp, color = KbPalette.Gold) }
                         }
                     }
                 }

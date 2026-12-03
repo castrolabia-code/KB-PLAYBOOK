@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,13 +77,10 @@ fun SettingsScreen(vm: SettingsViewModel, modifier: Modifier = Modifier) {
             item {
                 Column(Modifier.padding(horizontal = 20.dp)) {
                     Text(stringResource(R.string.settings_accent), style = MaterialTheme.typography.bodyMedium)
-                    Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ACCENTS.forEach { a ->
-                            Box(
-                                Modifier.size(36.dp).background(Color(a), CircleShape)
-                                    .border(if (s.customAccent == a) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
-                                    .clickable { vm.update { it.copy(customAccent = a) } }.semantics { contentDescription = "color de acento" },
-                            )
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+                        val accentLabel = stringResource(R.string.settings_accent)
+                        ACCENTS.forEachIndexed { i, a ->
+                            ColorDot(Color(a), 36.dp, s.customAccent == a, stringResource(R.string.a11y_color_n, accentLabel, i + 1, ACCENTS.size)) { vm.update { it.copy(customAccent = a) } }
                         }
                     }
                     ToggleRow(stringResource(R.string.settings_custom_dark), s.customDark) { v -> vm.update { it.copy(customDark = v) } }
@@ -120,14 +118,12 @@ fun SettingsScreen(vm: SettingsViewModel, modifier: Modifier = Modifier) {
             item { SliderRow(stringResource(R.string.settings_viz_sensitivity, s.visualizerSensitivity), s.visualizerSensitivity, 0.5f..3f, 0) { v -> vm.update { it.copy(visualizerSensitivity = v) } } }
             item { SliderRow(stringResource(R.string.settings_viz_smoothing, s.visualizerSmoothing), s.visualizerSmoothing, 0f..0.9f, 0) { v -> vm.update { it.copy(visualizerSmoothing = v) } } }
             item {
-                Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.settings_viz_color), Modifier.padding(end = 4.dp))
-                    (listOf(0L) + ACCENTS).forEach { a ->
-                        Box(
-                            Modifier.size(28.dp).background(if (a == 0L) MaterialTheme.colorScheme.primary else Color(a), CircleShape)
-                                .border(if (s.visualizerColor == a) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
-                                .clickable { vm.update { it.copy(visualizerColor = a) } },
-                        )
+                    val vizColors = listOf(0L) + ACCENTS
+                    val vizLabel = stringResource(R.string.settings_viz_color)
+                    vizColors.forEachIndexed { i, a ->
+                        ColorDot(if (a == 0L) MaterialTheme.colorScheme.primary else Color(a), 30.dp, s.visualizerColor == a, stringResource(R.string.a11y_color_n, vizLabel, i + 1, vizColors.size)) { vm.update { it.copy(visualizerColor = a) } }
                     }
                 }
             }
@@ -195,5 +191,17 @@ private fun LanguageRow() {
                 modifier = Modifier.testTag("lang_" + tag.ifEmpty { "system" }),
             )
         }
+    }
+}
+
+/** Muestra de color tocable: el círculo se ve chico pero la zona táctil mide 48 dp y el lector de pantalla la nombra. */
+@Composable
+private fun ColorDot(color: Color, dot: androidx.compose.ui.unit.Dp, selected: Boolean, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clickable(role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label; this.selected = selected },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(dot).background(color, CircleShape).border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape))
     }
 }
