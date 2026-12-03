@@ -1,6 +1,6 @@
 # Avisos de terceros — KB-PLAYBOOK
 
-Dependencias incluidas en la compilación actual (fase 3). Todas son de código abierto con licencias
+Dependencias incluidas en la compilación actual (fase 4). Todas son de código abierto con licencias
 compatibles con la distribución comercial. Excepciones a tener en cuenta: **espeak-ng (GPL-3.0)**,
 incluido en sherpa-onnx (ver D-001), y **ML Kit**, gratuito pero de código cerrado (ver D-013).
 
@@ -21,6 +21,8 @@ incluido en sherpa-onnx (ver D-001), y **ML Kit**, gratuito pero de código cerr
 | Apache Commons IO / Lang3 / Codec (transitivas) | 2.20.0 / 3.18.0 / 1.19.0 | Apache-2.0 | Dependencias de Commons Compress |
 | AndroidX WorkManager | 2.10.5 | Apache-2.0 | Modo preparado y búsqueda masiva de portadas |
 | AndroidX Room (runtime, ktx, paging) | 2.8.4 | Apache-2.0 | Base de datos de la biblioteca |
+| Fuente Cormorant Garamond (Medium, SemiBold) | Cormorant Project, vía @expo-google-fonts 0.4.1 | **SIL OFL 1.1** | Títulos |
+| Fuente Inter (Regular, Medium, SemiBold) | Inter Project, vía @expo-google-fonts 0.4.2 | **SIL OFL 1.1** | Texto e interfaz |
 | AndroidX Paging (runtime, compose) | 3.3.6 | Apache-2.0 | Listas de miles de libros |
 | jsoup | 1.23.2 | MIT | HTML/XHTML (EPUB, HTML, FB2) |
 | PdfBox-Android | 2.0.27.0 | Apache-2.0 | Texto de PDF |

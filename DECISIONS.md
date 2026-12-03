@@ -181,3 +181,25 @@ tokenizador unicode61, que ignora acentos. Las consultas dinámicas siempre usan
   revincular solo si el contenido es idéntico (mismo SHA-256).
 - **Audiolibros:** en modo automático se mantienen en su lugar cuando hay permiso persistente (pesan mucho);
   si el archivo llega por "Compartir" (permiso temporal), se copia.
+
+## D-019 · Arquitectura de reproducción y visualizadores (2026-12-03)
+
+- **PlaybackManager** a nivel de aplicación es el único dueño de la reproducción: el mini reproductor
+  sigue al cambiar de pantalla y la fase 5 lo envolverá en un `MediaSessionService`.
+- **Visualizadores con audio real:** un `TeeAudioProcessor` de Media3 deriva el PCM que se reproduce
+  (voz sintetizada o audiolibro) hacia un buffer circular; la FFT (`core-audio`) calcula espectro,
+  forma de onda y nivel. No usa micrófono ni la API `Visualizer` (que pediría el permiso RECORD_AUDIO).
+  La derivación solo se activa con el visualizador en pantalla y reproduciendo; sin audio, todo cae a cero.
+
+## D-020 · Tipografía de marca (2026-12-03; reemplaza D-006)
+
+**Cormorant Garamond** (títulos) e **Inter** (texto), ambas bajo **SIL Open Font License 1.1**, que
+permite incluirlas en una app comercial. Se toman los TTF del paquete npm `@expo-google-fonts` (copia
+fiel de Google Fonts, MIT + OFL), porque el repositorio `google/fonts` no es accesible desde el entorno
+de desarrollo. Las licencias se distribuyen en `core-design/src/main/assets/licenses/`. Se incluyen 5
+pesos, unos 2,4 MB.
+
+## D-021 · Diagnóstico de narración retirado de la interfaz (2026-12-03)
+
+El laboratorio de la fase 1 se reemplaza por **Voice Lab** (gestión y vista previa de voces) y por el
+reproductor definitivo. Las métricas de RTF siguen medidas en las pruebas instrumentadas de CI.

@@ -9,6 +9,8 @@ gratuita no implica permiso de uso comercial.
 | Recurso | Licencia | Fuente |
 |---|---|---|
 | Emblema e iconos de KB-PLAYBOOK | Original de Castro Labs | Vectores propios de este repositorio |
+| Portadas tipográficas generadas | Original de Castro Labs | Generadas por la app a partir del título y el autor |
+| Fuentes Cormorant Garamond e Inter | SIL OFL 1.1 | `LICENSE_FONT` de los paquetes @expo-google-fonts; copiadas en `core-design/src/main/assets/licenses/` |
 | sherpa-onnx 1.13.6 (bibliotecas nativas y API Kotlin) | Apache-2.0 | https://github.com/k2-fsa/sherpa-onnx |
 | ONNX Runtime (incluido en el AAR de sherpa-onnx) | MIT | https://github.com/microsoft/onnxruntime |
 | espeak-ng (enlazado en sherpa-onnx para fonemizar) | **GPL-3.0** | https://github.com/espeak-ng/espeak-ng · ver D-001 |

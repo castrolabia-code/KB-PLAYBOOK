@@ -1,5 +1,20 @@
 # Changelog — KB-PLAYBOOK
 
+## [0.5.0-fase4] — 2026-12-03
+
+### Agregado
+- **Diseño premium**: navegación Inicio / Biblioteca / Voice Lab / Ajustes, **mini reproductor** persistente y **reproductor completo** que se desliza desde abajo.
+- **Inicio**: continuar escuchando destacado, estadísticas, recomendaciones de tu propia biblioteca, recientes, favoritos, terminados y colecciones.
+- **Reproductor**: portada grande, fondo derivado de la portada con contraste garantizado, capítulo y narrador, tiempos reales (audiolibro) o estimados (≈), progreso de capítulo y libro, retroceso y avance configurables, capítulos, velocidad, **temporizador de descanso** (minutos o fin de capítulo, bajada de volumen y marcador automático), **marcadores** y adaptación vertical u horizontal.
+- **Visualizadores con audio real** (espectro, onda, barras, circular, anillo, mínimo o desactivado), configurables en intensidad, sensibilidad, suavidad y color.
+- **Voice Lab**: catálogo, descargas, vista previa con texto propio, voz del sistema, tono y pausas entre párrafos. **Voz por libro** desde la ficha.
+- **Ajustes**: 5 temas (negro y dorado, oscuro, claro, sepia, personalizado) más "según el sistema", acento propio con contraste AA, reducir animaciones (también respeta el ajuste del sistema), saltos, visualizador, límite de caché y portadas.
+- Tipografía de marca **Cormorant Garamond + Inter** (SIL OFL 1.1).
+
+### Cambiado
+- El laboratorio de diagnóstico se reemplaza por Voice Lab y el reproductor (D-021).
+
+
 ## [0.4.0-fase3] — 2026-12-02
 
 ### Agregado

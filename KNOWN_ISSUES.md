@@ -21,4 +21,7 @@
 | KI-017 | Capítulos de MP3 (ID3 CHAP) no se leen; los MP3 de una carpeta sí se tratan como capítulos | Un MP3 único con capítulos internos se reproduce como un solo capítulo | Lector ID3 CHAP (fase 7) |
 | KI-018 | La importación masiva corre en el ámbito de la app, sin servicio en primer plano | Si Android cierra la app en segundo plano, una importación muy grande se corta | Servicio en primer plano o WorkManager (fase 5) |
 | KI-019 | El recorte de portadas es automático (centro, 2:3); no hay recorte manual | Algunas imágenes propias pueden recortarse de más | Editor de recorte (fase 4) |
-| KI-020 | La interfaz de Biblioteca es funcional pero todavía no es el diseño premium final (Home, estanterías, mini reproductor) | Estética provisoria | Fase 4 |
+| KI-020 | Sin vista de "estanterías virtuales" en la Biblioteca (sí cuadrícula, lista y 3 tamaños) | Falta una vista de la especificación | Fase 9 (pulido) |
+| KI-021 | Los iconos de navegación y controles son glifos tipográficos (⌂ ▦ ◉ ⚙ ⏮ ⏭), no un set de iconos vectoriales propio | Estética menos refinada que el resto | Set de iconos vectoriales originales (fase 9) |
+| KI-022 | La reproducción todavía depende de la app en primer plano: sin notificación ni controles de pantalla bloqueada | Se corta si Android cierra la app | Fase 5 (MediaSessionService) |
+| KI-023 | En la voz sintetizada, tiempos y duración son estimados (~15 caracteres por segundo) y se marcan con "≈" | El tiempo restante puede no ser exacto | Medir la duración real del audio en caché (fase 9) |

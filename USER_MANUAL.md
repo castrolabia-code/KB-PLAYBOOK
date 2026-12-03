@@ -1,4 +1,4 @@
-# Manual de usuario — KB-PLAYBOOK (versión de prueba 0.4.0-fase3)
+# Manual de usuario — KB-PLAYBOOK (versión de prueba 0.5.0-fase4)
 
 Esta versión de prueba sirve para importar tus libros, escuchar las voces neuronales y comprobar la
 narración en tu teléfono. La biblioteca completa y el reproductor definitivo llegan en las fases 3 y 4.
@@ -16,6 +16,18 @@ narración en tu teléfono. La biblioteca completa y el reproductor definitivo l
 5. Si salís y volvés, la narración retoma donde quedó, unos segundos antes para recuperar el contexto. **Desde el principio** reinicia.
 
 Cada voz indica su licencia: "Uso comercial permitido" o "Solo uso personal y pruebas". Para escucharla vos, cualquiera sirve.
+
+## Navegación
+Abajo están **Inicio**, **Biblioteca**, **Voice Lab** y **Ajustes**. Mientras escuchás, aparece el **mini reproductor**: tocalo para abrir el reproductor completo; el botón dorado pausa o reanuda.
+
+## Reproductor
+- **‹‹ y ››** cambian de capítulo; **↺15 y 30↻** retroceden o avanzan los segundos elegidos en Ajustes.
+- **Velocidad**, **Temporizador** (minutos o al terminar el capítulo; baja el volumen al final y deja un marcador), **+ Marcador**, **Marcadores**, **Capítulos** y **Voz**.
+- Con voz sintetizada los tiempos son estimados (≈); con audiolibros son reales.
+- El visualizador reacciona al sonido real; cambiá su estilo en Ajustes o desactivalo.
+
+## Voice Lab
+Descargá voces, escuchalas con tu propio texto y elegí la voz global. En la ficha de cada libro podés elegir una voz distinta para ese libro.
 
 ## Biblioteca
 - La app abre en **Biblioteca**. Arriba: **Importar libro**, **Importar carpeta** (todos los libros de una carpeta; los audios de una misma carpeta se agrupan como un audiolibro) y el modo de guardado: **Guardar copia en la app** (por defecto) o **Mantener archivos en su lugar** (no ocupa espacio extra).
