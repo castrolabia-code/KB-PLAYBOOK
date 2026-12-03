@@ -33,6 +33,10 @@
   seleccionado), estrellas de valoración (con nombre propio cada una) y el aviso "estás viendo parte de la biblioteca".
 - `AccessibilityTest`: recorre Inicio, Biblioteca (las cuatro vistas, el menú Ver y Filtros), Voice Lab y Ajustes y
   falla si algún control tocable no tiene nombre para TalkBack o mide menos de 48 × 48 dp.
+- **Perfiles de rendimiento** (Ajustes → Rendimiento, §25): Automático · Ahorro · Equilibrado · Alta calidad.
+  Cambian de verdad los hilos de la voz neuronal (1–2 / hasta 4 / hasta 6), el audio preparado por delante
+  (25 / 45 / 120 s) y, en Ahorro, reducen las animaciones. Automático elige Ahorro con menos de 3,5 GB de RAM o en
+  teléfonos "low RAM", Alta calidad con 6 GB y 8 núcleos, y Equilibrado en el resto. `PerformancePlanTest` (3, JVM).
 - `StartupMemoryTest`: tiempo hasta ver el logo (3 aperturas), línea "Displayed" del sistema y memoria PSS en Inicio
   y tras recorrer las secciones (valores de emulador, para detectar regresiones).
 

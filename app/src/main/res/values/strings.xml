@@ -482,4 +482,11 @@
     <string name="a11y_close_selection">Salir de la selección</string>
     <string name="a11y_rating">Valoración: %1$d de 5</string>
     <string name="a11y_color_n">%1$s %2$d de %3$d</string>
+    <string name="perf_title">Rendimiento</string>
+    <string name="perf_auto">Automático (%1$s)</string>
+    <string name="perf_saver">Ahorro</string>
+    <string name="perf_balanced">Equilibrado</string>
+    <string name="perf_quality">Alta calidad</string>
+    <string name="perf_summary">Voz con %1$d hilos · %2$d s de audio preparado por delante</string>
+    <string name="perf_less_motion">menos animaciones</string>
 </resources>

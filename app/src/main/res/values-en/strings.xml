@@ -471,4 +471,11 @@
     <string name="a11y_close_selection">Exit selection</string>
     <string name="a11y_rating">Rating: %1$d of 5</string>
     <string name="a11y_color_n">%1$s %2$d of %3$d</string>
+    <string name="perf_title">Performance</string>
+    <string name="perf_auto">Automatic (%1$s)</string>
+    <string name="perf_saver">Battery saver</string>
+    <string name="perf_balanced">Balanced</string>
+    <string name="perf_quality">High quality</string>
+    <string name="perf_summary">Voice with %1$d threads · %2$d s of audio prepared ahead</string>
+    <string name="perf_less_motion">fewer animations</string>
 </resources>

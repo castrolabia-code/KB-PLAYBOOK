@@ -24,6 +24,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Biblioteca | Base de datos (FTS, filtros, orden, paginación, colecciones, etiquetas, edición masiva) | **Probada** | 10 000 libros en emulador |
 | Interfaz | Idiomas ES, EN y PT con selector en Ajustes | Implementada | `LanguageTest` pendiente de CI |
 | Fase 9 | Accesibilidad: nombres para TalkBack y zonas táctiles de 48 dp | Implementada | `AccessibilityTest` pendiente de CI |
+| Fase 9 | Perfiles de rendimiento (automático, ahorro, equilibrado, alta calidad) | **Probada** (JVM) | `PerformancePlanTest` (3) |
 | Fase 9 | Medición de apertura y memoria (emulador) | Implementada | `StartupMemoryTest` pendiente de CI |
 | Biblioteca | Pantalla Biblioteca (cuadrícula/lista, búsqueda, selección múltiple, ficha) | Implementada | Captura en CI |
 | Biblioteca | Importación de archivos, carpetas y "Compartir"; modo referencia; duplicados | **Probada** (archivos), Implementada (carpetas) | `BookImportTest` |

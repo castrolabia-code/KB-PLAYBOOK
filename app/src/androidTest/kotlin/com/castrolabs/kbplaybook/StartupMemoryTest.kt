@@ -64,6 +64,8 @@ class StartupMemoryTest {
             appendLine("api=${android.os.Build.VERSION.SDK_INT}")
             appendLine("apertura_hasta_logo_ms=${times.joinToString(",")} mediana=${times.sorted()[1]}")
             displayed.forEach { appendLine("sistema: $it") }
+            val plan = (instr.targetContext.applicationContext as KbApp).graph.performance.value
+            appendLine("perfil_auto=${plan.profile} hilos=${plan.synthesisThreads} bufer_ms=${plan.bufferAheadMs}")
             appendLine("pss_inicio_mb=${pssHome / 1024} pss_tras_secciones_mb=${pssAll / 1024}")
         }
         android.util.Log.i("KbPerf", report.replace('\n', ' '))

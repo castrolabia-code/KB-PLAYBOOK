@@ -87,6 +87,11 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     }
     val narration = NarrationController(context, scope, graph.audioCache, graph.positions, tap, player)
     val audio = AudioBookController(context, scope, tap, player)
+
+    init {
+        // Perfil de rendimiento: cuánto audio se prepara por delante (ahorro: menos; alta calidad: más margen).
+        scope.launch { graph.performance.collect { narration.targetAheadMs = it.bufferAheadMs } }
+    }
     private var systemEngine: AndroidSystemTtsEngine? = null
 
     private val _now = MutableStateFlow(NowPlaying())

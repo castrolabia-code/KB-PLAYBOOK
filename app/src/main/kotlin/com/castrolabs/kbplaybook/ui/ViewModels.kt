@@ -365,6 +365,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     val cacheBytes: StateFlow<Long> = _cacheBytes.asStateFlow()
     val coverAuto = MutableStateFlow(graph.coverSettings.autoOnImport)
     val coverWifiOnly = MutableStateFlow(graph.coverSettings.batchWifiOnly)
+    val performance: StateFlow<com.castrolabs.kbplaybook.settings.PerformancePlan> = graph.performance
 
     init { refreshCache() }
 

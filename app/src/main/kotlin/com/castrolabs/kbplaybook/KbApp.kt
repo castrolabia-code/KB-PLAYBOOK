@@ -81,7 +81,24 @@ class AppGraph(app: Application) {
 
     private val pinPrefs = app.getSharedPreferences("kb_cache_pins", Context.MODE_PRIVATE)
 
+    /** Datos del teléfono para el perfil automático. */
+    private val device: Triple<Long, Int, Boolean> = run {
+        val am = app.getSystemService(android.app.ActivityManager::class.java)
+        val mi = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        Triple(mi.totalMem / (1024 * 1024), Runtime.getRuntime().availableProcessors(), am.isLowRamDevice)
+    }
+
+    /** Perfil de rendimiento efectivo (§25): se recalcula al cambiarlo en Ajustes. */
+    val performance: kotlinx.coroutines.flow.StateFlow<com.castrolabs.kbplaybook.settings.PerformancePlan> =
+        kotlinx.coroutines.flow.MutableStateFlow(planFor(settings.value.performance)).also { flow ->
+            appScope.launch { settings.state.collect { flow.value = planFor(it.performance) } }
+        }
+
+    fun planFor(p: com.castrolabs.kbplaybook.settings.PerformanceProfile) =
+        com.castrolabs.kbplaybook.settings.PerformancePlan.resolve(p, device.first, device.second, device.third)
+
     init {
+        appScope.launch { performance.collect { neural.setThreads(it.synthesisThreads) } }
         pinPrefs.getStringSet("pinned", emptySet()).orEmpty().forEach(audioCache::pin)
     }
 

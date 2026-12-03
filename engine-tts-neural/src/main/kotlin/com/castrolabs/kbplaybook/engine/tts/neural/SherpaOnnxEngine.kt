@@ -42,7 +42,7 @@ data class SynthesisStats(val synthesisMs: Long, val audioMs: Long) {
  */
 class SherpaOnnxEngine(
     private val installer: VoicePackInstaller,
-    private val numThreads: Int = defaultThreads(),
+    numThreads: Int = defaultThreads(),
 ) : TtsEngine {
 
     override val engineId = "sherpa-onnx"
@@ -58,6 +58,20 @@ class SherpaOnnxEngine(
 
     private val mutex = Mutex()
     private var loadedPackId: String? = null
+
+    /** Hilos de inferencia (perfil de rendimiento). Un cambio se aplica al cargar el modelo la próxima vez. */
+    @Volatile var numThreads: Int = numThreads.coerceIn(1, 8)
+        private set
+
+    /** Cambia los hilos; si había un modelo cargado con otro valor, se libera para recargarlo (sin cortar una síntesis). */
+    suspend fun setThreads(n: Int) {
+        val v = n.coerceIn(1, 8)
+        if (v == numThreads) return
+        mutex.withLock {
+            numThreads = v
+            tts?.release(); tts = null; loadedPackId = null
+        }
+    }
     private var tts: OfflineTts? = null
     private var voice: NeuralVoice? = null
 

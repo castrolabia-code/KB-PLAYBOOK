@@ -42,6 +42,7 @@ import com.castrolabs.kbplaybook.BuildConfig
 import com.castrolabs.kbplaybook.R
 import com.castrolabs.kbplaybook.core.design.KbThemeMode
 import com.castrolabs.kbplaybook.settings.AppLanguage
+import com.castrolabs.kbplaybook.settings.PerformanceProfile
 import com.castrolabs.kbplaybook.settings.VisualizerStyle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,6 +90,9 @@ fun SettingsScreen(vm: SettingsViewModel, modifier: Modifier = Modifier) {
         }
         item { ToggleRow(stringResource(R.string.settings_dynamic_bg), s.dynamicCoverBackground) { v -> vm.update { it.copy(dynamicCoverBackground = v) } } }
         item { ToggleRow(stringResource(R.string.settings_reduce_motion), s.reduceMotion) { v -> vm.update { it.copy(reduceMotion = v) } } }
+
+        item { SectionTitle(stringResource(R.string.perf_title)) }
+        item { PerformanceRow(vm) }
 
         item { SectionTitle(stringResource(R.string.settings_playback)) }
         item { SliderRow(stringResource(R.string.settings_rewind, s.rewindSeconds), s.rewindSeconds.toFloat(), 5f..60f, 10) { v -> vm.update { it.copy(rewindSeconds = v.toInt()) } } }
@@ -203,5 +207,31 @@ private fun ColorDot(color: Color, dot: androidx.compose.ui.unit.Dp, selected: B
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(dot).background(color, CircleShape).border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape))
+    }
+}
+
+/** Perfil de rendimiento (§25): automático, ahorro, equilibrado o alta calidad, con lo que realmente cambia. */
+@Composable
+private fun PerformanceRow(vm: SettingsViewModel) {
+    val s by vm.settings.collectAsStateWithLifecycle()
+    val plan by vm.performance.collectAsStateWithLifecycle()
+    val names = mapOf(
+        PerformanceProfile.SAVER to stringResource(R.string.perf_saver),
+        PerformanceProfile.BALANCED to stringResource(R.string.perf_balanced),
+        PerformanceProfile.QUALITY to stringResource(R.string.perf_quality),
+    )
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PerformanceProfile.entries.forEach { p ->
+                val label = if (p == PerformanceProfile.AUTO) stringResource(R.string.perf_auto, names.getValue(plan.profile)) else names.getValue(p)
+                FilterChip(s.performance == p, onClick = { vm.update { it.copy(performance = p) } }, label = { Text(label) }, modifier = Modifier.testTag("perf_" + p.name))
+            }
+        }
+        Text(
+            stringResource(R.string.perf_summary, plan.synthesisThreads, (plan.bufferAheadMs / 1000).toInt()) +
+                if (plan.reduceMotion) " · " + stringResource(R.string.perf_less_motion) else "",
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline,
+            modifier = Modifier.padding(start = 4.dp, top = 4.dp).testTag("perf_summary"),
+        )
     }
 }

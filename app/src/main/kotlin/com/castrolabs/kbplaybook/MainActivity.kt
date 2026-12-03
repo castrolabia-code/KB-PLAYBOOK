@@ -86,7 +86,8 @@ class MainActivity : ComponentActivity() {
         val systemNoAnim = SystemSettings.Global.getFloat(contentResolver, SystemSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
         setContent {
             val s by settingsVm.settings.collectAsStateWithLifecycle()
-            KbTheme(mode = s.theme, reduceMotion = s.reduceMotion || systemNoAnim, custom = CustomTheme(Color(s.customAccent), s.customDark)) {
+            val perf by (application as KbApp).graph.performance.collectAsStateWithLifecycle()
+            KbTheme(mode = s.theme, reduceMotion = s.reduceMotion || systemNoAnim || perf.reduceMotion, custom = CustomTheme(Color(s.customAccent), s.customDark)) {
                 AppScaffold(libraryVm, playerVm, homeVm, voiceVm, settingsVm)
             }
         }
