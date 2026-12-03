@@ -358,7 +358,7 @@ Decisión:
 - Desactivada por defecto ("Misma voz").
 
 
-## D-032 · Voz argentina masculina (2026-12-03) — **PENDIENTE DEL PROPIETARIO**
+## D-032 · Voz argentina masculina (2026-12-03) — **POSPUESTA por el propietario**
 
 Pedido: una voz de hombre con acento argentino, de la calidad de Daniela.
 
@@ -375,3 +375,5 @@ Opciones (decide el propietario):
    (los runners gratuitos de GitHub no tienen GPU) y no debe hacerse sin autorización del propietario.
 3. **Mi voz con una muestra de un hablante masculino de OpenSLR 61:** técnicamente posible, pero es clonar a un
    tercero; los voluntarios grabaron para síntesis de voz bajo CC BY-SA 4.0, aun así requiere decisión explícita.
+
+**Propietario (03/12):** "dejemos lo de la voz y sigamos": queda pospuesta, sin elegir opción.

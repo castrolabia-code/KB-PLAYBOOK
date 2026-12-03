@@ -30,6 +30,7 @@ class LibraryRepository(private val db: KbDatabase, private val store: BookStore
         }.flow
 
     fun observeStats() = dao.observeStats()
+    suspend fun list(query: LibraryQuery, limit: Int): List<BookEntity> = dao.query(query.toSql(limit))
     fun observeCollections() = dao.observeCollections()
     fun observeContinue(limit: Int = 10) = dao.observeContinue(limit)
     fun observeRecent(limit: Int = 10) = dao.observeRecent(limit)

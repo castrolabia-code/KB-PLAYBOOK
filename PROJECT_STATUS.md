@@ -42,13 +42,13 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Fase 8 | KB My Voice: modelo español (Pocket TTS) convertido a ONNX y verificado | **Probada** (CI) · **no publicado** | `myvoice-export` 47076865031: paridad 5×10⁻⁷, tokens idénticos; D-030 |
 | Fase 8 | KB My Voice: escuchar y narrar con tu voz | **Probada** (emulador, paquete real) · descarga automática bloqueada | `myvoice-device` 47081356221 (RTF 0,84, 1 hilo); se instala desde archivo; publicación: D-030 |
 | Fase 8 | Diccionario de pronunciación | Implementada · emulador en CI | `PronunciationDictionaryTest` (5), `PronunciationStoreTest` (2), `PronunciationUiTest` |
-| UI | Mejoras del propietario (2026-12-03): logo más grande; biblioteca con vistas/tamaño/orden explícitos, «Seleccionar», «Borrar» uno o varios; reproductor con barra del libro, tarjeta de capítulo y texto en vivo | Implementada · emulador en CI | `SeekMathTest` (4, JVM), `LibraryManageTest`, `PlayerUiTest.capituloVisibleTextoEnVivoYBarraDelLibro` |
+| UI | Mejoras del propietario (2026-12-03): logo más grande; biblioteca con vistas (portadas, cuadrícula, lista, estantes)/tamaño/orden explícitos, menú al mantener apretada la portada, «Todos mis libros», «Seleccionar», «Borrar» uno o varios; reproductor con barra del libro, tarjeta de capítulo y texto en vivo | Implementada · emulador en CI | `SeekMathTest` (4, JVM), `LibraryManageTest`, `PlayerUiTest.capituloVisibleTextoEnVivoYBarraDelLibro` |
 | Fase 8 | Voz distinta para los diálogos (mismo paquete) | Implementada | `DialogueSplitterTest` (6), `DialogueSynthesizerTest` (3); escucha real: prueba del propietario |
 
 ## Decisiones pendientes del propietario
 1. **Antes de publicar:** licencia del proyecto (D-001) y voces del catálogo comercial (D-008/D-012).
 2. **Exportación:** quedarse con M4A o agregar MP3 con LAME (LGPL) — D-024.
-3. **Voz argentina masculina** (D-032): Mi voz con grabación autorizada, entrenar una voz Piper con OpenSLR 61, u otra opción.
+3. **Voz argentina masculina** (D-032): pospuesta por el propietario.
 4. **My Voice:** dónde publicar el paquete del modelo (el repositorio es público) y si los términos de acceso de
    Kyutai permiten redistribuirlo — D-030. Opcional: modelo grande (24 capas) en lugar del estándar.
 

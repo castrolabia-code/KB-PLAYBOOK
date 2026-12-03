@@ -154,6 +154,8 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
         ViewControls(ui, vm)
         if (books.itemCount == 0 && (stats?.total ?: 0) == 0) {
             EmptyLibrary(onImport = { picker.launch(BookStore.IMPORT_MIME_TYPES) })
+        } else if (ui.view == LibraryView.SHELVES) {
+            ShelvesView(vm, ui) { dialog = it }
         } else if (ui.view == LibraryView.LIST) {
             BookList(books, ui, vm) { dialog = it }
         } else {
@@ -283,7 +285,7 @@ private fun ViewControls(ui: LibraryUi, vm: LibraryViewModel) {
             FilterChip(
                 selected = ui.view == v,
                 onClick = { vm.setView(v) },
-                label = { Text(stringResource(when (v) { LibraryView.COVERS -> R.string.lib_view_covers; LibraryView.GRID -> R.string.lib_view_grid; LibraryView.LIST -> R.string.lib_view_list })) },
+                label = { Text(stringResource(when (v) { LibraryView.COVERS -> R.string.lib_view_covers; LibraryView.GRID -> R.string.lib_view_grid; LibraryView.LIST -> R.string.lib_view_list; LibraryView.SHELVES -> R.string.lib_view_shelves })) },
                 modifier = Modifier.testTag("view_${v.name}"),
             )
         }
@@ -294,6 +296,14 @@ private fun ViewControls(ui: LibraryUi, vm: LibraryViewModel) {
                     onClick = { vm.setCoverSize(c) },
                     label = { Text(stringResource(when (c) { CoverSize.SMALL -> R.string.lib_size_s; CoverSize.MEDIUM -> R.string.lib_size_m; CoverSize.LARGE -> R.string.lib_size_l })) },
                 )
+            }
+        }
+    }
+    if (ui.view == LibraryView.SHELVES) {
+        ChipsRow {
+            Text(stringResource(R.string.lib_shelf_by), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            ShelfGroup.entries.forEach { g ->
+                FilterChip(selected = ui.shelfGroup == g, onClick = { vm.setShelfGroup(g) }, label = { Text(shelfGroupLabel(g)) }, modifier = Modifier.testTag("shelf_${g.name}"))
             }
         }
     }
@@ -410,6 +420,71 @@ private fun BookList(books: LazyPagingItems<BookEntity>, ui: LibraryUi, vm: Libr
                     )
                     if (book.progress > 0f) LinearProgressIndicator(progress = { book.progress }, Modifier.fillMaxWidth().padding(top = 4.dp))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun shelfGroupLabel(g: ShelfGroup) = stringResource(
+    when (g) { ShelfGroup.AUTHOR -> R.string.lib_sort_author; ShelfGroup.GENRE -> R.string.lib_sort_genre; ShelfGroup.STATE -> R.string.lib_shelf_state; ShelfGroup.LANGUAGE -> R.string.lib_sort_language },
+)
+
+/**
+ * Estantes virtuales: un estante por autor, género, estado o idioma, con las portadas en fila sobre una repisa.
+ * Tocar abre la ficha; mantener apretado abre el menú del libro.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShelvesView(vm: LibraryViewModel, ui: LibraryUi, onDialog: (LibraryDialog) -> Unit) {
+    val books by vm.shelfBooks.collectAsStateWithLifecycle()
+    val unknown = stringResource(
+        when (ui.shelfGroup) { ShelfGroup.AUTHOR -> R.string.lib_shelf_no_author; ShelfGroup.GENRE -> R.string.lib_shelf_no_genre; else -> R.string.lib_shelf_no_data },
+    )
+    val listening = stringResource(R.string.lib_filter_listening)
+    val pending = stringResource(R.string.lib_filter_pending)
+    val finished = stringResource(R.string.lib_filter_finished)
+    val shelves = remember(books, ui.shelfGroup, unknown) {
+        Shelves.group(books, ui.shelfGroup, unknown) { when (it) { ReadingState.LISTENING -> listening; ReadingState.PENDING -> pending; ReadingState.FINISHED -> finished } }
+    }
+    val coverW = (ui.coverSize.dp * 0.8f).dp
+    LazyColumn(Modifier.fillMaxSize().testTag("library_shelves"), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+        if (books.size >= LibraryViewModel.SHELF_LIMIT) {
+            item { Text(stringResource(R.string.lib_shelf_limit, LibraryViewModel.SHELF_LIMIT), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 16.dp)) }
+        }
+        items(shelves.size, key = { shelves[it].title }) { si ->
+            val shelf = shelves[si]
+            Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                Text(
+                    shelf.title + "  ·  " + shelf.books.size,
+                    style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+                androidx.compose.foundation.lazy.LazyRow(
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    items(shelf.books.size, key = { shelf.books[it].id }) { i ->
+                        val book = shelf.books[i]
+                        val selected = book.id in ui.selection
+                        var menu by remember { mutableStateOf(false) }
+                        Box(
+                            Modifier.width(coverW).combinedClickable(
+                                onClick = { if (ui.selecting) vm.toggleSelect(book.id) else vm.openDetail(book.id) },
+                                onLongClick = { if (ui.selecting) vm.toggleSelect(book.id) else menu = true },
+                            ),
+                        ) {
+                            BookCover(book, Modifier.fillMaxWidth().aspectRatio(2f / 3f).semantics { contentDescription = book.title }, selected)
+                            BookMenu(book, menu, { menu = false }, vm, onDialog)
+                        }
+                    }
+                }
+                // Repisa: tabla dorada con sombra bajo las portadas.
+                Box(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(8.dp)
+                        .background(Brush.verticalGradient(listOf(KbPalette.Gold.copy(alpha = 0.55f), KbPalette.Gold.copy(alpha = 0.15f), Color.Transparent)), RoundedCornerShape(2.dp)),
+                )
             }
         }
     }

@@ -451,4 +451,11 @@
     <string name="lib_no_collections">You have no collections yet: create a new one.</string>
     <string name="lib_all_books">📚 All my books (%1$d)</string>
     <string name="lib_all_books_clear">clear filters</string>
+    <string name="lib_view_shelves">Shelves</string>
+    <string name="lib_shelf_by">Shelves by:</string>
+    <string name="lib_shelf_state">Status</string>
+    <string name="lib_shelf_no_author">No author</string>
+    <string name="lib_shelf_no_genre">No genre</string>
+    <string name="lib_shelf_no_data">No data</string>
+    <string name="lib_shelf_limit">Showing the first %1$d books; use search or filters to see others.</string>
 </resources>

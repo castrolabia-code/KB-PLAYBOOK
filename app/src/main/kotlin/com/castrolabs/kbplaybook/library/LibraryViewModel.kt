@@ -22,6 +22,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -30,7 +34,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Formas de ver la biblioteca: solo portadas, portadas con título, o lista detallada. */
-enum class LibraryView { COVERS, GRID, LIST }
+enum class LibraryView { COVERS, GRID, LIST, SHELVES }
 enum class CoverSize(val dp: Int) { SMALL(100), MEDIUM(140), LARGE(190) }
 
 /** Filtro rápido (chips). */
@@ -57,6 +61,7 @@ data class LibraryUi(
     val descending: Boolean = true,
     val view: LibraryView = LibraryView.GRID,
     val coverSize: CoverSize = CoverSize.MEDIUM,
+    val shelfGroup: ShelfGroup = ShelfGroup.AUTHOR,
     val selection: Set<String> = emptySet(),
     /** Modo selección abierto con el botón «Seleccionar» (aunque todavía no haya libros marcados). */
     val selectMode: Boolean = false,
@@ -99,6 +104,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
             coverSize = runCatching { CoverSize.valueOf(prefs.getString("size", "MEDIUM")!!) }.getOrDefault(CoverSize.MEDIUM),
             sort = runCatching { SortField.valueOf(prefs.getString("sort", "ADDED")!!) }.getOrDefault(SortField.ADDED),
             descending = prefs.getBoolean("desc", true),
+            shelfGroup = runCatching { ShelfGroup.valueOf(prefs.getString("shelf", "AUTHOR")!!) }.getOrDefault(ShelfGroup.AUTHOR),
         ),
     )
     val ui: StateFlow<LibraryUi> = _ui.asStateFlow()
@@ -109,6 +115,15 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     val books: Flow<PagingData<BookEntity>> = query.debounce(150).flatMapLatest { repo.paged(it) }.cachedIn(viewModelScope)
 
     val stats: StateFlow<LibraryStats?> = repo.observeStats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Libros de la vista Estantes (con los mismos filtros y orden), hasta [SHELF_LIMIT]. Se recargan al cambiar la
+     * consulta o la biblioteca (importar, borrar, editar). El agrupado lo hace la pantalla con textos localizados.
+     */
+    val shelfBooks: StateFlow<List<BookEntity>> = combine(query, _ui.map { it.view == LibraryView.SHELVES }.distinctUntilChanged(), stats) { q, on, _ -> q to on }
+        .debounce(150)
+        .mapLatest { (q, on) -> if (on) repo.list(q, SHELF_LIMIT) else emptyList() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val collections: StateFlow<List<CollectionWithCount>> = repo.observeCollections().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val languages: StateFlow<List<String>> = repo.observeLanguages().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val importing = graph.importer.state
@@ -252,6 +267,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit {
             putString("view", _ui.value.view.name); putString("size", _ui.value.coverSize.name)
             putString("sort", _ui.value.sort.name); putBoolean("desc", _ui.value.descending)
+            putString("shelf", _ui.value.shelfGroup.name)
         }
     }
 
@@ -264,6 +280,7 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun setDescending(d: Boolean) = change { it.copy(descending = d) }
     fun setView(v: LibraryView) = change { it.copy(view = v) }
     fun setCoverSize(s: CoverSize) = change { it.copy(coverSize = s) }
+    fun setShelfGroup(g: ShelfGroup) = change { it.copy(shelfGroup = g) }
 
     // --- Selección múltiple y edición masiva ---
     fun toggleSelect(id: String) = _ui.update { it.copy(selection = if (id in it.selection) it.selection - id else it.selection + id) }
@@ -378,4 +395,9 @@ class LibraryViewModel(app: Application) : AndroidViewModel(app) {
     fun clearRelinkResult() = _ui.update { it.copy(relinkResult = null) }
     fun retryOcr() = graph.importer.retryWithOcr()
     fun dismissImport() = graph.importer.dismiss()
+
+    companion object {
+        /** Tope de libros en la vista Estantes (la cuadrícula y la lista paginan sin tope). */
+        const val SHELF_LIMIT = 3000
+    }
 }

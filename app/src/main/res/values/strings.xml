@@ -462,4 +462,11 @@
     <string name="lib_no_collections">Todavía no tenés colecciones: creá una nueva.</string>
     <string name="lib_all_books">📚 Todos mis libros (%1$d)</string>
     <string name="lib_all_books_clear">quitar filtros</string>
+    <string name="lib_view_shelves">Estantes</string>
+    <string name="lib_shelf_by">Estantes por:</string>
+    <string name="lib_shelf_state">Estado</string>
+    <string name="lib_shelf_no_author">Sin autor</string>
+    <string name="lib_shelf_no_genre">Sin género</string>
+    <string name="lib_shelf_no_data">Sin dato</string>
+    <string name="lib_shelf_limit">Se muestran los primeros %1$d libros; usá la búsqueda o los filtros para ver otros.</string>
 </resources>

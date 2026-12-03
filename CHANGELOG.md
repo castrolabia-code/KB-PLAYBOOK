@@ -40,6 +40,10 @@
   «Corregir título», «Borrar» y «Seleccionar varios». Botón **«📚 Todos mis libros (N)»** que quita búsqueda, filtros y
   colección y deja el cursor en el buscador; el buscador tiene ✕ para limpiar.
 
+- Biblioteca: vista **Estantes** (estanterías virtuales de la especificación §6): un estante por autor, género, estado o
+  idioma, con las portadas en fila sobre una repisa dorada; respeta búsqueda, filtros y orden; tocar abre la ficha y
+  mantener apretado abre el menú del libro. Hasta 3000 libros (aviso si hay más; la cuadrícula y la lista no tienen tope).
+
 ### Corregido
 - Los controles externos (notificación, Android Auto, auriculares) no veían que la app estaba reproduciendo:
   el envoltorio de oyentes perdía métodos por la delegación de Kotlin (KI-040).

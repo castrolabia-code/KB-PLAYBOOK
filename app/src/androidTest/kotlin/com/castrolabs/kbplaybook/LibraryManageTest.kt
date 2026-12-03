@@ -73,6 +73,12 @@ class LibraryManageTest {
         compose.onNodeWithTag("view_COVERS").performClick()
         compose.onNodeWithContentDescription("Alfa sintético de prueba").assertExists()
         Evidence.screenshot("lib_portadas")
+        // Estantes por autor: un estante con los tres libros sintéticos.
+        compose.onNodeWithTag("view_SHELVES").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Castro Labs Pruebas", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("shelf_AUTHOR").performClick()
+        compose.onAllNodesWithText("Castro Labs Pruebas  ·  3").onFirst().assertExists()
+        Evidence.screenshot("lib_estantes")
         compose.onNodeWithTag("view_LIST").performClick()
         compose.waitForIdle()
         Evidence.screenshot("lib_lista")
