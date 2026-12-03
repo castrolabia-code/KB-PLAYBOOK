@@ -43,6 +43,9 @@ En el reproductor, tocá **Modo** y elegí:
 ## Android Auto
 Conectá el teléfono al auto: KB-PLAYBOOK aparece entre las apps de audio. Podés elegir un libro en Continuar, Biblioteca, Favoritos, Recientes o Colecciones, o decir "reproducir *título* en KB-PLAYBOOK".
 
+## Resumen (KB Smart Recap)
+En el reproductor tocá **Resumen**: verás las frases más importantes de lo que ya escuchaste, por capítulo, tomadas textualmente del libro (no es un texto inventado). Tocá una frase para ir ahí o **Escuchar resumen y seguir**. Si volvés a un libro después de unos días, la app te lo ofrece sola.
+
 ## Sonidos ambientales
 En el reproductor (y en los modos Descanso e Inmersivo) tocá **Ambiente**, elegí lluvia, bosque, océano, viento, chimenea, río, noche o ruido, y ajustá su volumen. Suena solo mientras escuchás.
 

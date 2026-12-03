@@ -1,5 +1,14 @@
 # Changelog — KB-PLAYBOOK
 
+## [Sin publicar] — fase 8 en curso
+
+### Agregado
+- **KB Smart Recap**: resumen local de lo escuchado (o del capítulo), con frases textuales del libro, sin spoilers por defecto; se puede escuchar y luego seguir. Aviso al retomar un libro tras varios días.
+
+### Decisiones
+- D-029 (resumen extractivo) y D-030 (My Voice: viabilidad, pendiente del propietario).
+
+
 ## [0.8.0-fase7] — 2026-12-03 (en verificación)
 
 ### Agregado

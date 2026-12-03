@@ -39,3 +39,5 @@
 | KI-035 | En Android 10 y 11 casi nunca hay reconocimiento de voz sin conexión: las órdenes de voz piden permiso para usar el reconocimiento en línea | Privacidad: depende del consentimiento | — |
 | KI-036 | Restaurar en otro teléfono sin "incluir archivos" no recupera los libros (no tiene sus archivos): se informa cuántos faltan | Hay que volver a importarlos | — |
 | KI-037 | Los sonidos ambientales son sintéticos; su realismo depende del gusto (bosque y noche son los más simples) | Estético | Ajustar con la opinión del propietario |
+| KI-038 | El resumen es extractivo: con diálogos muy fragmentados o libros técnicos puede elegir frases poco representativas | Calidad variable | Evaluar modelos generativos locales (D-029) |
+| KI-039 | KB My Voice no disponible: falta el modelo de clonación en español para el motor | Función ausente | D-030, decisión del propietario |

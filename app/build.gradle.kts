@@ -76,6 +76,7 @@ dependencies {
     implementation(project(":core-database"))
     implementation(project(":engine-metadata"))
     implementation(project(":core-audio"))
+    implementation(project(":engine-summarization"))
     implementation(libs.paging.compose)
     // Descargado y verificado por :engine-tts-neural (ver su build.gradle.kts).
     implementation(files(rootProject.file("third_party/sherpa-onnx/sherpa-onnx-1.13.6.aar")))

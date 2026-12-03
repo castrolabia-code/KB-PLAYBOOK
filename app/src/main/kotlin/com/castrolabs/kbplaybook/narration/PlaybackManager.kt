@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -50,6 +51,8 @@ data class NowPlaying(
     val chapterTotalMs: Long = 0,
     val sleep: SleepTimer = SleepTimer.Off,
     val sleepRemainingMs: Long = 0,
+    /** Tiempo desde la última escucha del libro al abrirlo (para ofrecer un resumen al retomar). */
+    val resumeGapMs: Long = 0,
 ) {
     val active: Boolean get() = book != null
 }
@@ -203,10 +206,20 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
                 _now.value = NowPlaying(
                     book = book, isAudioBook = false, chapterTitles = chapters.map { it.title }, segments = plan,
                     narrator = voiceLabel(book), estimated = true, totalMs = estimateMs(book.totalChars),
+                    resumeGapMs = found.lastPlayedAt?.let { System.currentTimeMillis() - it }?.takeIf { found.progress > 0f } ?: 0L,
                 )
                 startNarration(bookId, book.textVersion, plan, book.voiceId, (chapter ?: if (restart) 0 else null)?.let { c -> plan.firstOrNull { it.position.chapterIndex == c }?.position })
             }
             startTicker()
+        }
+    }
+
+    /** Narra el resumen y, al terminar, vuelve al libro donde estaba (la posición está guardada). */
+    fun playRecapThenResume(text: String, bookId: String, voice: String?) {
+        playText(text, voice)
+        scope.launch {
+            now.first { it.book == null && (it.narration.finished || it.narration.error != null) }
+            if (_now.value.book == null) play(bookId)
         }
     }
 

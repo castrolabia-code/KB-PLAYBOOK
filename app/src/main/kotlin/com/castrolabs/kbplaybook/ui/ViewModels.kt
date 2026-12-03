@@ -68,6 +68,33 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun consumeToast() { _toast.value = null }
     val repeatSegment: StateFlow<Boolean> = playback.repeatSegment
 
+    // ---- KB Smart Recap ----
+    private val _recap = MutableStateFlow<Pair<com.castrolabs.kbplaybook.engine.summary.RecapScope, List<com.castrolabs.kbplaybook.engine.summary.RecapSection>>?>(null)
+    val recap: StateFlow<Pair<com.castrolabs.kbplaybook.engine.summary.RecapScope, List<com.castrolabs.kbplaybook.engine.summary.RecapSection>>?> = _recap.asStateFlow()
+
+    fun buildRecap(scope: com.castrolabs.kbplaybook.engine.summary.RecapScope) {
+        val n = now.value
+        if (n.segments.isEmpty() || n.book == null) return
+        viewModelScope.launch {
+            val sections = withContext(Dispatchers.Default) {
+                val sentences = n.segments.mapIndexed { i, s -> com.castrolabs.kbplaybook.engine.summary.SourceSentence(i, s.position.chapterIndex, s.text) }
+                com.castrolabs.kbplaybook.engine.summary.RecapBuilder.build(sentences, n.chapterTitles, n.narration.currentIndex.coerceAtLeast(0), scope)
+            }
+            _recap.value = scope to sections
+        }
+    }
+
+    fun closeRecap() { _recap.value = null }
+
+    fun listenRecap() {
+        val (_, sections) = _recap.value ?: return
+        val book = now.value.book ?: return
+        val text = sections.joinToString("\n\n") { s -> (if (s.title.isNotBlank()) s.title + ".\n" else "") + s.picks.joinToString(" ") { it.sentence.text } }
+        if (text.isBlank()) return
+        _recap.value = null
+        playback.playRecapThenResume(text, book.id, book.voiceId)
+    }
+
     /** Ejecuta una orden de voz; devuelve el texto a mostrar como confirmación. */
     fun execute(cmd: com.castrolabs.kbplaybook.extras.VoiceCommand, wasPlaying: Boolean): String {
         val res = getApplication<Application>().resources

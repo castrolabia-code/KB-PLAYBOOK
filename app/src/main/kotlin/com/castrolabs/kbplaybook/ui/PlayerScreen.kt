@@ -70,6 +70,7 @@ fun PlayerScreen(vm: PlayerViewModel, onClose: () -> Unit, onOpenVoiceLab: () ->
     val toast by vm.toast.collectAsStateWithLifecycle()
     val book = now.book
     var sheet by remember { mutableStateOf<PlayerSheet?>(null) }
+    var recapDismissed by remember(book?.id) { mutableStateOf(false) }
     val tint = rememberCoverTint(book?.coverPath, settings.dynamicCoverBackground, MaterialTheme.colorScheme.surfaceVariant)
     val context = LocalContext.current
     LaunchedEffect(toast) {
@@ -103,6 +104,7 @@ fun PlayerScreen(vm: PlayerViewModel, onClose: () -> Unit, onOpenVoiceLab: () ->
                     return@Column
                 }
                 val controls: @Composable () -> Unit = {
+                    if (!recapDismissed) ResumeRecapBanner(now, onRecap = { recapDismissed = true; vm.buildRecap(com.castrolabs.kbplaybook.engine.summary.RecapScope.LISTENED) }) { recapDismissed = true }
                     Controls(vm, now, settings.rewindSeconds, settings.forwardSeconds, onOpenVoiceLab) { sheet = it }
                     when (mode) {
                         ListeningMode.WALK -> WalkBanner(settings) { v -> vm.updateSettings { it.copy(walkAutoResume = v) } }
@@ -140,6 +142,7 @@ fun PlayerScreen(vm: PlayerViewModel, onClose: () -> Unit, onOpenVoiceLab: () ->
             }
         }
     }
+    RecapSheet(vm)
     when (sheet) {
         PlayerSheet.CHAPTERS -> ChaptersSheet(now, onPick = { vm.goToChapter(it); sheet = null }) { sheet = null }
         PlayerSheet.BOOKMARKS -> BookmarksSheet(vm) { sheet = null }
@@ -240,6 +243,7 @@ private fun Controls(vm: PlayerViewModel, now: NowPlaying, rewind: Int, forward:
         AssistChip(onClick = vm::addBookmark, enabled = now.book != null, label = { Text(stringResource(R.string.player_add_bookmark)) })
         AssistChip(onClick = { onSheet(PlayerSheet.BOOKMARKS) }, enabled = now.book != null, label = { Text(stringResource(R.string.player_bookmarks)) })
         AssistChip(onClick = { onSheet(PlayerSheet.CHAPTERS) }, enabled = now.chapterTitles.isNotEmpty(), label = { Text(stringResource(R.string.player_chapters)) })
+        if (!now.isAudioBook && now.book != null) AssistChip(onClick = { vm.buildRecap(com.castrolabs.kbplaybook.engine.summary.RecapScope.LISTENED) }, label = { Text(stringResource(R.string.recap_short)) })
         ModeChip(settings.listeningMode, vm::setMode)
         AmbientChip(settings, vm::updateSettings)
         VoiceCommandChip(vm, settings)

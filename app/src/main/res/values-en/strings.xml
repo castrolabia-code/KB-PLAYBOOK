@@ -368,4 +368,17 @@
     <string name="vc_online_body">This phone has no offline speech recognition. If you allow it, what you say when tapping the microphone is processed by the system speech service (for example, Google) under its own policy. KB-PLAYBOOK sends nothing else. You can change this in Settings.</string>
     <string name="vc_online_allow">Allow</string>
     <string name="vc_online_setting">Voice commands: allow online recognition if none is on the phone</string>
+    <string name="recap_short">Recap</string>
+    <string name="recap_title">KB Smart Recap</string>
+    <string name="recap_disclaimer">Verbatim sentences from the book, chosen automatically on your phone. Not generated text or an opinion. Tap a sentence to go there.</string>
+    <string name="recap_listened">So far</string>
+    <string name="recap_chapter_so_far">This chapter</string>
+    <string name="recap_full_chapter">Whole chapter</string>
+    <string name="recap_spoiler">Includes parts of the chapter you have not heard yet.</string>
+    <string name="recap_empty">Not enough listened text to recap yet.</string>
+    <string name="recap_listen">Listen to recap, then continue</string>
+    <plurals name="recap_resume_hint">
+        <item quantity="one">You haven’t listened to this book for %1$d day. Want a recap?</item>
+        <item quantity="other">You haven’t listened to this book for %1$d days. Want a recap?</item>
+    </plurals>
 </resources>

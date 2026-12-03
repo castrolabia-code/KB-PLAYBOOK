@@ -281,3 +281,29 @@ del sistema solo con consentimiento explícito (desactivado por defecto). El int
   Se conservan si se quita el libro (copia del título). Base de datos versión 3 (migración automática 2→3).
 - Listas manuales (orden propio) e **inteligentes** (filtro de la Biblioteca guardado, se recalcula cada vez).
   "Escuchar en orden" encadena los libros; un libro ya terminado vuelve a empezar dentro de una lista.
+
+## D-029 · KB Smart Recap extractivo y local (2026-12-03)
+
+Módulo `engine-summarization` (Kotlin puro, sin dependencias): TextRank sobre similitud TF-IDF con selección MMR.
+Elige **frases textuales** del libro; no genera texto, así que no puede inventar hechos ni personajes. Por defecto
+resume **solo lo escuchado** (sin spoilers por construcción); "Capítulo completo" avisa que adelanta contenido.
+Cada frase lleva al punto del libro. Al retomar un libro después de 3 días o más, el reproductor ofrece el
+resumen. "Escuchar resumen y seguir" lo narra con la voz del libro y vuelve a la posición guardada.
+Resúmenes generativos (locales u online) quedan para evaluar: ninguno se activa sin decisión del propietario.
+
+## D-030 · KB My Voice: viabilidad (2026-12-03) — **PENDIENTE DEL PROPIETARIO**
+
+Hallazgos verificados:
+- El motor ya integrado (sherpa-onnx 1.13.6) incluye **Pocket TTS** (Kyutai): clonación con unos segundos de
+  audio de referencia, sin transcribir la muestra (`GenerationConfig.referenceAudio`), en CPU.
+- Licencia de los pesos: **CC-BY-4.0** (uso comercial con atribución; corrección registrada en el CHANGELOG de
+  sherpa-onnx, #4250). Kyutai pide no clonar voces sin consentimiento.
+- El modelo listo para sherpa-onnx (`sherpa-onnx-pocket-tts-int8-2026-01-26`, 98 MB) es **solo inglés**.
+  Kyutai publicó español, pero hay que convertirlo a ONNX nosotros (script público `pocket-tts-onnx-export`)
+  y descargar los pesos exige aceptar sus términos en Hugging Face con una cuenta.
+- Rendimiento en teléfonos con Android 10 y 4 GB: sin medir.
+
+Propuesta (requiere al propietario): crear una cuenta de Hugging Face, aceptar los términos de Kyutai y guardar
+un token como secreto de GitHub Actions; un job de CI exporta el modelo español, lo verifica y lo publica como
+paquete descargable con SHA-256. Recién entonces se construye la pantalla (grabación con consentimiento,
+control de ruido, perfil, vista previa, borrado). Hasta entonces, My Voice no aparece en la app.

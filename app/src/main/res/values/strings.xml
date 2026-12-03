@@ -377,4 +377,18 @@
     <string name="vc_online_body">Este teléfono no tiene reconocimiento de voz sin conexión. Si lo permitís, lo que digas al tocar el micrófono lo procesa el servicio de voz del sistema (por ejemplo, Google) según su propia política. KB-PLAYBOOK no envía nada más. Podés cambiarlo en Ajustes.</string>
     <string name="vc_online_allow">Permitir</string>
     <string name="vc_online_setting">Órdenes de voz: permitir reconocimiento en línea si no hay uno en el teléfono</string>
+    <string name="recap_short">Resumen</string>
+    <string name="recap_title">KB Smart Recap</string>
+    <string name="recap_disclaimer">Frases textuales del libro elegidas automáticamente en tu teléfono. No es un texto generado ni una opinión. Tocá una frase para ir a ese punto.</string>
+    <string name="recap_listened">Lo escuchado</string>
+    <string name="recap_chapter_so_far">Este capítulo</string>
+    <string name="recap_full_chapter">Capítulo completo</string>
+    <string name="recap_spoiler">Incluye partes del capítulo que todavía no escuchaste.</string>
+    <string name="recap_empty">Todavía no hay suficiente texto escuchado para resumir.</string>
+    <string name="recap_listen">Escuchar resumen y seguir</string>
+    <plurals name="recap_resume_hint">
+        <item quantity="one">Hace %1$d día que no escuchás este libro. ¿Un resumen de lo anterior?</item>
+        <item quantity="many">Hace %1$d días que no escuchás este libro. ¿Un resumen de lo anterior?</item>
+        <item quantity="other">Hace %1$d días que no escuchás este libro. ¿Un resumen de lo anterior?</item>
+    </plurals>
 </resources>
