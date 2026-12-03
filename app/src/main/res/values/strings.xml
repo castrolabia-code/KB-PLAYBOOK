@@ -475,4 +475,6 @@
     <string name="lib_shelves_by">Estantes por %1$s</string>
     <string name="lib_cover_size">Portadas %1$s</string>
     <string name="lib_filtered_note">Estás viendo una parte de la biblioteca · tocá para ver todos</string>
+    <string name="settings_language">Idioma de la app</string>
+    <string name="lang_system">Igual que el teléfono</string>
 </resources>

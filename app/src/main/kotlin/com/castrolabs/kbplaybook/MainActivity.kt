@@ -74,6 +74,10 @@ class MainActivity : ComponentActivity() {
     private val voiceVm: VoiceLabViewModel by viewModels()
     private val settingsVm: SettingsViewModel by viewModels()
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.castrolabs.kbplaybook.settings.AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)

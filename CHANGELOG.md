@@ -24,6 +24,14 @@
   posiciones, la caché, el modo preparado y la exportación siguen funcionando igual. Desactivado por defecto.
 - **Instalar el modelo de Mi voz desde un archivo** (`.tar.bz2` o el `.zip` del artefacto de CI), verificado por SHA-256.
 
+### Agregado (pedido del propietario, 2026-12-03)
+- **Interfaz en portugués** (`values-pt`, 436 textos y plurales, redacción de Brasil) además de español e inglés.
+- **Selector de idioma** en Ajustes: igual que el teléfono · Español · English · Português. Android 13+ usa
+  `LocaleManager` (y el idioma aparece en Ajustes del sistema por `locales_config.xml`); Android 10–12 lo guarda en
+  preferencias y la Activity se recrea con ese idioma. Prueba instrumentada `LanguageTest` (pt → en → es).
+  Limitación: el texto de la notificación de reproducción sigue el idioma del teléfono en Android 10–12, y no hay voz
+  neuronal en portugués en el catálogo (se puede narrar con la voz del sistema).
+
 ### Cambiado (pedido del propietario, 2026-12-03)
 - **Logo e ícono nuevos** con el diseño aportado por el propietario (oído + libro + play en cian): ícono de la app,
   ícono monocromo, pantalla de inicio y logo "KB PLAYBOOK" en Inicio y Ajustes (D-033).

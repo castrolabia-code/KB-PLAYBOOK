@@ -22,6 +22,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Documentos | EPUB, PDF, TXT, DOCX, HTML, FB2; DRM rechazado; limpieza de PDF | **Probada** | 22 pruebas JVM + PDF en emulador |
 | Documentos | OCR de PDF escaneados (ML Kit) | **Probada** | `PdfOcrTest` API 29 y 35 |
 | Biblioteca | Base de datos (FTS, filtros, orden, paginación, colecciones, etiquetas, edición masiva) | **Probada** | 10 000 libros en emulador |
+| Interfaz | Idiomas ES, EN y PT con selector en Ajustes | Implementada | `LanguageTest` pendiente de CI |
 | Biblioteca | Pantalla Biblioteca (cuadrícula/lista, búsqueda, selección múltiple, ficha) | Implementada | Captura en CI |
 | Biblioteca | Importación de archivos, carpetas y "Compartir"; modo referencia; duplicados | **Probada** (archivos), Implementada (carpetas) | `BookImportTest` |
 | Biblioteca | Cover Finder (Open Library, Google Books, propia, tipográfica, masivo) | **Probada** (parseo y consulta real) | `CoverFinderTest` |

@@ -40,7 +40,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.castrolabs.kbplaybook.BuildConfig
 import com.castrolabs.kbplaybook.R
 import com.castrolabs.kbplaybook.core.design.KbThemeMode
+import com.castrolabs.kbplaybook.settings.AppLanguage
 import com.castrolabs.kbplaybook.settings.VisualizerStyle
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 
 private val ACCENTS = listOf(0xFFC9A45C, 0xFFE9D4A1, 0xFF7FB3D5, 0xFF8BC34A, 0xFFE57373, 0xFFBA68C8, 0xFFFFB74D, 0xFF4DB6AC)
 
@@ -54,6 +59,9 @@ fun SettingsScreen(vm: SettingsViewModel, modifier: Modifier = Modifier) {
 
     LazyColumn(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars), contentPadding = PaddingValues(bottom = 32.dp)) {
         item { Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 8.dp)) }
+
+        item { SectionTitle(stringResource(R.string.settings_language)) }
+        item { LanguageRow() }
 
         item { SectionTitle(stringResource(R.string.settings_appearance)) }
         item {
@@ -164,5 +172,28 @@ private fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRan
     Column(Modifier.padding(horizontal = 20.dp)) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         Slider(value, onChange, valueRange = range, steps = steps)
+    }
+}
+
+/** Idioma de la interfaz: el del teléfono, español, inglés o portugués. */
+@Composable
+private fun LanguageRow() {
+    val ctx = LocalContext.current
+    var current by remember { mutableStateOf(AppLanguage.current(ctx)) }
+    val options = listOf("" to stringResource(R.string.lang_system)) + AppLanguage.OPTIONS
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (tag, label) ->
+            FilterChip(
+                selected = current == tag,
+                onClick = {
+                    if (current != tag) {
+                        current = tag
+                        if (AppLanguage.set(ctx, tag)) (ctx as? android.app.Activity)?.recreate()
+                    }
+                },
+                label = { Text(label) },
+                modifier = Modifier.testTag("lang_" + tag.ifEmpty { "system" }),
+            )
+        }
     }
 }

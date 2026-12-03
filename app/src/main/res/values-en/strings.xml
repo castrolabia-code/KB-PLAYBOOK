@@ -464,4 +464,6 @@
     <string name="lib_shelves_by">Shelves by %1$s</string>
     <string name="lib_cover_size">%1$s covers</string>
     <string name="lib_filtered_note">You are seeing part of the library · tap to see all</string>
+    <string name="settings_language">App language</string>
+    <string name="lang_system">Same as the phone</string>
 </resources>
