@@ -21,6 +21,8 @@ se indican como tales y **no** se dan por aprobadas.
 - Menú al mantener apretada la portada y «Todos mis libros»: local `testDebugUnitTest lintDebug
   compileDebugAndroidTestKotlin` → código 0; `LibraryManageTest` ampliada (menú, corregir título, todos los libros +
   búsqueda); resultado de emulador en CI pendiente.
+- CI 47101163834 (8f9359e, menú de portada y «Todos mis libros»): **verde completo**; API 29 y 35, 28 pruebas cada uno
+  (menú, corregir título, todos los libros + búsqueda, borrado múltiple 2 e individual 1).
 - Estantes virtuales: `ShelvesTest` 3 de 3 (autor sin acentos y "sin dato" al final, género, estado, vacía);
   `LibraryManageTest` verifica el estante "Castro Labs Pruebas · 3". Local: unitarias + lint + compilación de pruebas,
   código 0. Emulador: pendiente en CI.
