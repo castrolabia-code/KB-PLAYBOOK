@@ -338,3 +338,6 @@ con su SHA-256. Publicarlo exige decidir:
 Hasta entonces la app muestra "el modelo todavía no está disponible": se puede grabar, revisar, guardar y borrar la
 muestra, pero no hay botones de escuchar ni usar.
 
+**Opinión del propietario (03/12):** tras recibir la app, el modelo y las muestras, respondió "perfecto, se escucha muy
+bien". Queda registrado como aprobación de la calidad del modelo estándar; no es la aceptación de la fase 8 ni la decisión
+sobre la publicación.
