@@ -27,10 +27,10 @@ class LanguageTest {
     }
 
     private fun waitText(text: String) =
-        compose.waitUntil(15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil("aparece \"$text\"", 15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
     private fun pick(tag: String) {
-        compose.waitUntil(15_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil("aparece $tag", 15_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(tag).performClick()
     }
 

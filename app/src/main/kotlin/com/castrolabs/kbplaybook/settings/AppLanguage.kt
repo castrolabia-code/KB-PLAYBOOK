@@ -37,14 +37,28 @@ object AppLanguage {
         return true
     }
 
-    /** Para Android < 13: contexto con el idioma elegido (sin cambios si se sigue al teléfono). */
+    private fun savedTag(base: Context): String =
+        if (Build.VERSION.SDK_INT >= 33) "" else base.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "").orEmpty()
+
+    /** Para Android < 13: contexto con el idioma elegido (para la Application y servicios). */
     fun wrap(base: Context): Context {
-        if (Build.VERSION.SDK_INT >= 33) return base
-        val tag = base.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "").orEmpty()
-        if (tag.isEmpty()) return base
+        val config = overrideFor(base) ?: return base
+        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocales(config.locales) })
+    }
+
+    /**
+     * Para Android < 13: configuración a aplicar con `applyOverrideConfiguration` en la Activity (la forma que
+     * Android respeta también al recrear). null = seguir al teléfono; en ese caso se restaura el idioma por defecto.
+     */
+    fun overrideFor(base: Context): Configuration? {
+        if (Build.VERSION.SDK_INT >= 33) return null
+        val tag = savedTag(base)
+        if (tag.isEmpty()) {
+            Locale.setDefault(android.content.res.Resources.getSystem().configuration.locales[0])
+            return null
+        }
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
-        val config = Configuration(base.resources.configuration).apply { setLocales(LocaleList(locale)) }
-        return base.createConfigurationContext(config)
+        return Configuration().apply { setLocales(LocaleList(locale)) }
     }
 }

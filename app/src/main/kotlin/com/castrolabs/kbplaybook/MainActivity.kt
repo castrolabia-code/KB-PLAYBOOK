@@ -75,7 +75,8 @@ class MainActivity : ComponentActivity() {
     private val settingsVm: SettingsViewModel by viewModels()
 
     override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(com.castrolabs.kbplaybook.settings.AppLanguage.wrap(newBase))
+        super.attachBaseContext(newBase)
+        com.castrolabs.kbplaybook.settings.AppLanguage.overrideFor(newBase)?.let { applyOverrideConfiguration(it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -70,28 +71,28 @@ class LibraryManageTest {
         compose.waitForIdle()
 
         // Vistas: solo portadas, cuadrícula y lista se eligen con un toque.
-        compose.onNodeWithTag("view_menu").performClick()
+        compose.onNodeWithTag("view_menu").performScrollTo().performClick()
         compose.onNodeWithTag("view_COVERS").performClick()
         compose.onNodeWithContentDescription("Alfa sintético de prueba").assertExists()
         Evidence.screenshot("lib_portadas")
         // Estantes por autor: un estante con los tres libros sintéticos.
-        compose.onNodeWithTag("view_menu").performClick()
+        compose.onNodeWithTag("view_menu").performScrollTo().performClick()
         compose.onNodeWithTag("shelf_AUTHOR").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Castro Labs Pruebas", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText("Castro Labs Pruebas  ·  3").onFirst().assertExists()
         Evidence.screenshot("lib_estantes")
-        compose.onNodeWithTag("view_menu").performClick()
+        compose.onNodeWithTag("view_menu").performScrollTo().performClick()
         compose.onNodeWithTag("view_LIST").performClick()
         compose.waitForIdle()
         Evidence.screenshot("lib_lista")
 
         // Orden: por título y dirección explícita.
-        compose.onNodeWithTag("sort_menu").performClick()
+        compose.onNodeWithTag("sort_menu").performScrollTo().performClick()
         compose.onAllNodesWithText(text("Título", "Title"), substring = true).onFirst().performClick()
         compose.waitForIdle()
 
         // Seleccionar con el botón visible (sin pulsación larga) y borrar dos libros.
-        compose.onNodeWithTag("select_mode").performClick()
+        compose.onNodeWithTag("select_mode").performScrollTo().performClick()
         compose.onNodeWithTag("library_books").performScrollToNode(hasText("Zeta sintético de prueba"))
         compose.onAllNodesWithText("Zeta sintético de prueba").onFirst().performClick()
         compose.onNodeWithTag("library_books").performScrollToNode(hasText("Beta sintético de prueba"))
@@ -115,7 +116,7 @@ class LibraryManageTest {
         compose.waitUntil(10_000) { runBlocking { graph.library.book(ids[1]) }?.title == "Alfa sintético corregido" }
 
         // «Todos mis libros» quita filtros y deja buscar.
-        compose.onNodeWithTag("all_books").performClick()
+        compose.onNodeWithTag("all_books").performScrollTo().performClick()
         compose.onNodeWithTag("library_search").performTextInput("corregido")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Alfa sintético corregido").fetchSemanticsNodes().isNotEmpty() }
 
