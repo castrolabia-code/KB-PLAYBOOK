@@ -37,6 +37,9 @@ el paquete se instaló con el instalador de la app en 40,1 s (huella verificada)
 una referencia sintética: RTF 1,60 (primera, incluye la carga), 1,12 y 1,17 → **RTF 1,14** sin la primera; RMS 0,06–0,07.
 El job quedó en rojo solo porque el filtro de clase se aplicó también a los módulos de biblioteca (corregido: se ejecuta
 `:app:connectedDebugAndroidTest`).
+Repetición con la corrección (`myvoice-device` 47081356221, 2e3e245): ✅ **success**, 1 de 1. Instalación en 30,8 s;
+RTF 1,27 (primera frase), 0,84 y 0,84 → **RTF 0,84** sin la primera (también con 1 hilo). Entre corridas el RTF varía
+entre 0,84 y 1,14 según la carga del emulador.
 
 `MyVoiceSynthesisTest` (paquete real + referencia sintética, RTF en Android) corre solo en el workflow
 `myvoice-device`; en la CI general queda **omitida** porque no hay paquete en el emulador.
