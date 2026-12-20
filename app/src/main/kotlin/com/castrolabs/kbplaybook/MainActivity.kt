@@ -98,6 +98,13 @@ class MainActivity : ComponentActivity() {
     private var controller: com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.MediaController>? = null
 
     /** Conecta la app con el servicio multimedia: la sesión existe mientras la app está abierta o reproduce. */
+    /** En el lector, las teclas de volumen pueden pasar páginas (opción del lector). */
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        com.castrolabs.kbplaybook.reader.ReaderKeys.dispatch(event) || super.onKeyDown(keyCode, event)
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        com.castrolabs.kbplaybook.reader.ReaderKeys.dispatch(event) || super.onKeyUp(keyCode, event)
+
     override fun onStart() {
         super.onStart()
         val token = androidx.media3.session.SessionToken(this, android.content.ComponentName(this, com.castrolabs.kbplaybook.service.PlaybackService::class.java))

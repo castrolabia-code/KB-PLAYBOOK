@@ -84,6 +84,14 @@ Descargá voces, escuchalas con tu propio texto y elegí la voz global. En la fi
   centro para mostrar u ocultar el menú.
 - **Menú:** índice, búsqueda, ajustes (letra, fuente, tema día/sepia/noche, interlineado, márgenes, justificado,
   pantalla encendida), marcador 🔖 de la página, barra para saltar a cualquier parte y **▶ Escuchar** desde esta página.
+- **Ajustes (Aa):** vista previa arriba y secciones:
+  - *Letra:* tamaño, fuente (con serifa, sin serifa, clásica, sistema, máquina de escribir), letra más gruesa, espacio entre letras.
+  - *Página:* interlineado, espacio entre párrafos, márgenes, justificado, sangría.
+  - *Colores y luz:* 8 fondos (blanco, crema, sepia, verde, gris, noche, noche cálida, negro); modo noche automático
+    con el modo oscuro del teléfono; brillo propio del lector; luz cálida; en PDF, invertir colores en fondos oscuros.
+  - *Pasar páginas:* qué hace el borde izquierdo (volver, avanzar con una mano o nada), teclas de volumen, animación.
+  - *Pantalla:* orientación, pantalla encendida, hora y porcentaje abajo.
+  - **Restablecer** vuelve todo a como venía.
 - **Resaltar y anotar:** mantené apretada una oración; elegí un color, **Nota**, **Extender**, copiar, compartir o
   escuchar desde ahí. Tocá un resaltado para cambiarle el color, editar la nota o borrarlo. Todo aparece en
   Índice → **Marcadores y notas**.

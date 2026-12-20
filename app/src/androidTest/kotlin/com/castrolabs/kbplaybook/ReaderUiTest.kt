@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -89,7 +90,12 @@ class ReaderUiTest {
                 val page = PDPage(); doc.addPage(page)
                 PDPageContentStream(doc, page).use { cs ->
                     cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.setLeading(16f); cs.newLineAtOffset(60f, 740f)
-                    listOf("Pagina $n del documento sintetico.", "Este texto existe solo para probar el lector de PDF.", "No describe hechos reales.")
+                    // Texto distinto en cada página: las líneas repetidas en todas se limpian como encabezados.
+                    listOf(
+                        listOf("La primera hoja presenta a una lectora inventada.", "Ella abre un archivo para probar el visor."),
+                        listOf("En la segunda hoja la lectora marca una pagina.", "Luego cambia al texto adaptable."),
+                        listOf("La tercera hoja cierra esta historia de prueba.", "Ningun hecho de este documento es real."),
+                    )[n - 1]
                         .forEach { cs.showText(it); cs.newLine() }
                     cs.endText()
                 }
@@ -289,5 +295,84 @@ class ReaderUiTest {
         compose.onNodeWithTag("reader_pdf_pages").performClick()
         waitTag("reader_pdf_pager", 10_000)
         log.append("pdf_texto_adaptable=ok\n")
+    }
+
+    @Test
+    fun ajustesDeLectura() {
+        name = "ajustes"
+        val book = runBlocking { graph.library.import(Uri.fromFile(epub()), false, null) {} }
+        ids += book.id
+        openFromLibrary("Lector sintético de prueba")
+        waitPages()
+        val (_, total) = pageNumber()
+
+        // Fondo, letra, espacios y luz desde el panel de ajustes (se desplaza para llegar a cada opción).
+        showChrome()
+        compose.onNodeWithTag("reader_settings").performClick()
+        waitTag("reader_settings_sheet", 5_000)
+        compose.onNodeWithTag("reader_theme_NIGHT_WARM").performScrollTo().performClick()
+        compose.onNodeWithTag("reader_bold").performScrollTo().performClick()
+        compose.onNodeWithTag("reader_font_4").performScrollTo().performClick()
+        compose.onNodeWithTag("reader_margin_3").performScrollTo().performClick()
+        compose.onNodeWithTag("reader_brightness_system").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("reader_brightness").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("reader_warmth").performScrollTo().performTouchInput { click(percentOffset(0.5f, 0.5f)) }
+        compose.onNodeWithTag("reader_tap_1").performScrollTo().performClick()
+        compose.onNodeWithTag("reader_volume_keys").performScrollTo().performClick()
+        compose.onNodeWithTag("reader_show_clock").performScrollTo().performClick()
+        val p = graph.readerPrefs.state.value
+        assertEquals(com.castrolabs.kbplaybook.reader.ReaderTheme.NIGHT_WARM, p.theme)
+        assertTrue("negrita", p.bold)
+        assertEquals(com.castrolabs.kbplaybook.reader.ReaderFont.MONO, p.font)
+        assertEquals(40, p.marginDp)
+        assertTrue("brillo propio", p.brightness in 0.02f..1f)
+        assertTrue("luz cálida", p.warmth > 0.1f)
+        assertEquals(com.castrolabs.kbplaybook.reader.TapMode.FORWARD_BOTH, p.tapMode)
+        assertTrue("teclas de volumen", p.volumeKeys)
+        assertTrue("sin hora", !p.showClock)
+        // El brillo elegido se aplica a la ventana mientras el lector está abierto.
+        var windowBrightness = -1f
+        compose.runOnUiThread { windowBrightness = compose.activity.window.attributes.screenBrightness }
+        assertEquals(p.brightness, windowBrightness, 0.01f)
+        Evidence.screenshot("lector_ajustes_nuevos")
+        back()
+        waitPages()
+        Evidence.screenshot("lector_noche_calida")
+        log.append("ajustes: tema=${p.theme} letra=${p.font} negrita=${p.bold} margen=${p.marginDp} brillo=${p.brightness} calida=${p.warmth}\n")
+
+        // Con letra de máquina de escribir, negrita y márgenes anchos hay más páginas.
+        compose.waitUntil(20_000) { pageNumber().second > total }
+        assertEquals(1, pageNumber().first)
+
+        // Teclas de volumen: bajar avanza, subir vuelve.
+        val inst = InstrumentationRegistry.getInstrumentation()
+        inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
+        compose.waitUntil(5_000) { pageNumber().first == 2 }
+        inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
+        compose.waitUntil(5_000) { pageNumber().first == 3 }
+        inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_VOLUME_UP)
+        compose.waitUntil(5_000) { pageNumber().first == 2 }
+        log.append("teclas_volumen=ok\n")
+
+        // Modo una mano: el borde izquierdo también avanza.
+        compose.onNodeWithTag("reader_pager").performTouchInput { click(percentOffset(0.06f, 0.5f)) }
+        compose.waitUntil(5_000) { pageNumber().first == 3 }
+        log.append("toque_una_mano=ok\n")
+
+        // Restablecer: vuelve todo a los valores de fábrica.
+        showChrome()
+        compose.onNodeWithTag("reader_settings").performClick()
+        waitTag("reader_settings_sheet", 5_000)
+        compose.onNodeWithTag("reader_reset").performScrollTo().performClick()
+        assertEquals(com.castrolabs.kbplaybook.reader.ReaderPrefs(), graph.readerPrefs.state.value)
+        back()
+        // Al cerrar el lector, la ventana vuelve al brillo del sistema.
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("reader_settings_sheet").fetchSemanticsNodes().isEmpty() }
+        showChrome()
+        compose.onNodeWithTag("reader_close").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("reader").fetchSemanticsNodes().isEmpty() }
+        compose.runOnUiThread { windowBrightness = compose.activity.window.attributes.screenBrightness }
+        assertTrue("brillo restaurado ($windowBrightness)", windowBrightness < 0f)
+        log.append("restablecer=ok brillo_restaurado=ok\n")
     }
 }

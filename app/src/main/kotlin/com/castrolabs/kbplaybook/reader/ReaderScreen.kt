@@ -65,6 +65,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -88,6 +89,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -124,8 +128,9 @@ fun ReaderScreen(vm: ReaderViewModel, bookId: String, onClose: () -> Unit, onLis
     LaunchedEffect(bookId) { vm.open(bookId) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
-    val colors = readerColors(prefs.theme)
+    val colors = readerColors(prefs.effectiveTheme(androidx.compose.foundation.isSystemInDarkTheme()))
     val view = LocalView.current
+    ReaderWindowEffects(prefs)
     DisposableEffect(prefs.keepScreenOn) {
         view.keepScreenOn = prefs.keepScreenOn
         onDispose { view.keepScreenOn = false }
@@ -140,6 +145,8 @@ fun ReaderScreen(vm: ReaderViewModel, bookId: String, onClose: () -> Unit, onLis
             ui.pdf != null && ui.pdfPagesMode -> PdfPagesView(vm, ui, colors, onClose, onListen)
             else -> TextReader(vm, ui, doc, prefs, colors, onClose, onListen)
         }
+        // Filtro de luz cálida por encima de todo (no recibe toques).
+        if (prefs.warmth > 0f) Box(Modifier.fillMaxSize().background(Color(0xFFFF8F00).copy(alpha = prefs.warmth * 0.45f)))
     }
 }
 
@@ -178,8 +185,9 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
             val topPx = with(density) { 20.dp.roundToPx() }
             val widthPx = constraints.maxWidth - 2 * marginPx
             val heightPx = (constraints.maxHeight - 2 * topPx).toFloat()
-            val gapPx = with(density) { (prefs.fontSizeSp * 0.45f).dp.toPx() }
-            val key = "$widthPx|$heightPx|${prefs.fontSizeSp}|${prefs.lineSpacing}|${prefs.font}|${density.density}|${density.fontScale}"
+            val gapPx = with(density) { styles.paragraphGapDp.dp.toPx() }
+            val key = "$widthPx|$heightPx|${prefs.fontSizeSp}|${prefs.lineSpacing}|${prefs.font}|${prefs.bold}|${prefs.letterSpacing}|" +
+                "${prefs.paragraphSpacing}|${prefs.indent}|${density.density}|${density.fontScale}"
             LaunchedEffect(key, doc) {
                 if (widthPx > 0 && heightPx > 0) {
                     vm.paginate(key, ComposeTextLayouter(measurer, styles, widthPx, with(density) { 28.dp.toPx() }), heightPx, gapPx)
@@ -202,6 +210,16 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
                     val pager = rememberPagerState(initialPage = ReaderPaginator.pageOf(pages, ui.position).coerceIn(0, pages.lastIndex)) { pages.size }
                     LaunchedEffect(pager) { pagerRef = pager }
                     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { vm.onPage(it) } }
+                    val turn: (Int) -> Boolean = remember(pager, prefs.animatePages) {
+                        { delta ->
+                            val target = pager.currentPage + delta
+                            if (selection == null && target in pages.indices) {
+                                scope.launch { if (prefs.animatePages) pager.animateScrollToPage(target) else pager.scrollToPage(target) }
+                                true
+                            } else selection == null
+                        }
+                    }
+                    VolumeKeysEffect(prefs.volumeKeys && sheet == null, turn)
                     HorizontalPager(pager, Modifier.fillMaxSize().testTag("reader_pager"), beyondViewportPageCount = 1) { index ->
                         PageView(
                             page = pages[index], doc = doc, styles = styles, colors = colors, marks = marks, selection = selection,
@@ -209,9 +227,9 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
                             onTapZone = { zone ->
                                 when {
                                     selection != null -> selection = null
-                                    zone < 0 -> scope.launch { if (pager.currentPage > 0) pager.animateScrollToPage(pager.currentPage - 1) }
-                                    zone > 0 -> scope.launch { if (pager.currentPage < pages.lastIndex) pager.animateScrollToPage(pager.currentPage + 1) }
-                                    else -> chrome = !chrome
+                                    zone == 0 || prefs.tapMode == TapMode.OFF -> chrome = !chrome
+                                    zone < 0 && prefs.tapMode == TapMode.BOOK -> turn(-1)
+                                    else -> turn(1)
                                 }
                             },
                             onTapMark = { editing = it },
@@ -236,9 +254,11 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
         val chapter = doc.chapters.getOrNull(ui.position.chapter)
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(chapter?.title.orEmpty(), color = colors.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (prefs.showClock) Text(clockText(), color = colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 10.dp))
             if (pages.isNotEmpty()) {
                 Text(
-                    stringResource(R.string.reader_page, pageIndex + 1, pages.size) + " · " + stringResource(R.string.reader_percent, (doc.fraction(ui.position) * 100).roundToInt()),
+                    stringResource(R.string.reader_page, pageIndex + 1, pages.size) +
+                        (if (prefs.showProgress) " · " + stringResource(R.string.reader_percent, (doc.fraction(ui.position) * 100).roundToInt()) else ""),
                     color = colors.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.testTag("reader_page_number"),
                 )
             }
@@ -348,7 +368,7 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
         ReaderSheet.SEARCH -> ModalBottomSheet(onDismissRequest = { sheet = null }) {
             SearchSheet(vm, onGo = { pos -> sheet = null; chrome = false; goTo(vm, ui, pos, scope, pagerRef) })
         }
-        ReaderSheet.SETTINGS -> ModalBottomSheet(onDismissRequest = { sheet = null }) { SettingsSheet(prefs, vm::updatePrefs) }
+        ReaderSheet.SETTINGS -> ModalBottomSheet(onDismissRequest = { sheet = null }) { SettingsSheet(prefs, ui.pdf != null, vm::updatePrefs) }
         null -> Unit
     }
 }
@@ -409,6 +429,9 @@ private fun PageView(
     marginPx: Int, topPx: Int, onTapZone: (Int) -> Unit, onTapMark: (ReaderMarkEntity) -> Unit, onLongPress: (paragraph: Int, char: Int) -> Unit,
 ) {
     val density = LocalDensity.current
+    val onTap by rememberUpdatedState(onTapZone)
+    val onMark by rememberUpdatedState(onTapMark)
+    val onLong by rememberUpdatedState(onLongPress)
     val chapter = doc.chapters[page.chapter]
     val hits = remember(page) { page.slices.map { SliceHit(it.paragraph, it.start) } }
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -433,13 +456,13 @@ private fun PageView(
                         val hit = hitTest(o)
                         val mark = hit?.let { (h, c) -> highlights.firstOrNull { it.paragraph == h.paragraph && c >= it.startChar && c < it.endChar } }
                         when {
-                            mark != null -> onTapMark(mark)
-                            o.x < widthPx * 0.28f -> onTapZone(-1)
-                            o.x > widthPx * 0.72f -> onTapZone(1)
-                            else -> onTapZone(0)
+                            mark != null -> onMark(mark)
+                            o.x < widthPx * 0.28f -> onTap(-1)
+                            o.x > widthPx * 0.72f -> onTap(1)
+                            else -> onTap(0)
                         }
                     },
-                    onLongPress = { o -> hitTest(o)?.let { (h, c) -> onLongPress(h.paragraph, c) } },
+                    onLongPress = { o -> hitTest(o)?.let { (h, c) -> onLong(h.paragraph, c) } },
                 )
             }
             .padding(horizontal = with(density) { marginPx.toDp() }, vertical = with(density) { topPx.toDp() }),
@@ -449,7 +472,7 @@ private fun PageView(
                 Text(chapter.title, style = styles.title, modifier = Modifier.fillMaxWidth().padding(bottom = 28.dp))
             }
             page.slices.forEachIndexed { i, s ->
-                if (i > 0) Spacer(Modifier.height(with(density) { (styles.paragraph.fontSize.value * 0.45f).dp }))
+                if (i > 0) Spacer(Modifier.height(styles.paragraphGapDp.dp))
                 val text = chapter.paragraphs[s.paragraph].text
                 val annotated = remember(text, s, highlights, selection, colors) {
                     buildAnnotatedString {
@@ -553,58 +576,161 @@ private fun SearchSheet(vm: ReaderViewModel, onGo: (ReaderPosition) -> Unit) {
 }
 
 @Composable
-private fun SettingsSheet(prefs: ReaderPrefs, update: ((ReaderPrefs) -> ReaderPrefs) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.reader_font_size), style = MaterialTheme.typography.titleMedium)
+private fun SettingsSheet(prefs: ReaderPrefs, isPdf: Boolean, update: ((ReaderPrefs) -> ReaderPrefs) -> Unit) {
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val colors = readerColors(prefs.effectiveTheme(systemDark))
+    val styles = remember(prefs, colors) { ReaderStyles(prefs, colors) }
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp).testTag("reader_settings_sheet"),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Vista previa con los ajustes actuales.
+        Box(Modifier.fillMaxWidth().background(colors.background, RoundedCornerShape(14.dp)).border(1.dp, Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(stringResource(R.string.reader_preview_text), style = styles.paragraph, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        }
+
+        Section(R.string.reader_section_text)
+        Text(stringResource(R.string.reader_font_size) + " · ${prefs.fontSizeSp}", style = MaterialTheme.typography.titleSmall)
+        val sizeLabel = stringResource(R.string.reader_font_size)
         Row(verticalAlignment = Alignment.CenterVertically) {
             ChromeButton("A−", stringResource(R.string.reader_smaller), { update { it.copy(fontSizeSp = it.fontSizeSp - 1) } }, Modifier.testTag("reader_smaller"))
             Slider(
                 prefs.fontSizeSp.toFloat(), { v -> update { it.copy(fontSizeSp = v.roundToInt()) } },
                 valueRange = ReaderPrefs.MIN_SIZE.toFloat()..ReaderPrefs.MAX_SIZE.toFloat(), steps = ReaderPrefs.MAX_SIZE - ReaderPrefs.MIN_SIZE - 1,
-                modifier = Modifier.weight(1f).semantics { stateDescription = "${prefs.fontSizeSp}" },
+                modifier = Modifier.weight(1f).semantics { contentDescription = sizeLabel; stateDescription = "${prefs.fontSizeSp}" },
             )
             ChromeButton("A+", stringResource(R.string.reader_bigger), { update { it.copy(fontSizeSp = it.fontSizeSp + 1) } }, Modifier.testTag("reader_bigger"))
         }
-        Text(stringResource(R.string.reader_font), style = MaterialTheme.typography.titleMedium)
-        ChipRow(listOf(R.string.reader_font_serif, R.string.reader_font_sans, R.string.reader_font_classic), ReaderFont.entries.indexOf(prefs.font)) { i -> update { it.copy(font = ReaderFont.entries[i]) } }
-        Text(stringResource(R.string.reader_theme), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ReaderTheme.entries.forEachIndexed { i, t ->
-                val c = readerColors(t)
-                val label = stringResource(listOf(R.string.reader_theme_day, R.string.reader_theme_sepia, R.string.reader_theme_night)[i])
-                Column(
-                    Modifier.clickable(role = Role.RadioButton) { update { it.copy(theme = t) } }.semantics { contentDescription = label; stateDescription = if (prefs.theme == t) "✓" else "" }.testTag("reader_theme_$t"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        Modifier.size(52.dp).background(c.background, CircleShape)
-                            .border(if (prefs.theme == t) 3.dp else 1.dp, if (prefs.theme == t) MaterialTheme.colorScheme.primary else Color.Gray, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) { Text("Aa", color = c.text) }
-                    Text(label, style = MaterialTheme.typography.labelSmall)
-                }
+        Text(stringResource(R.string.reader_font), style = MaterialTheme.typography.titleSmall)
+        ChipRow(
+            listOf(R.string.reader_font_serif, R.string.reader_font_sans, R.string.reader_font_classic, R.string.reader_font_system, R.string.reader_font_mono),
+            ReaderFont.entries.indexOf(prefs.font), tag = "reader_font",
+        ) { i -> update { it.copy(font = ReaderFont.entries[i]) } }
+        ToggleLine(stringResource(R.string.reader_bold), prefs.bold, "reader_bold") { v -> update { it.copy(bold = v) } }
+        Text(stringResource(R.string.reader_letter_spacing), style = MaterialTheme.typography.titleSmall)
+        ChipRow(listOf(R.string.reader_ls_1, R.string.reader_ls_2, R.string.reader_ls_3, R.string.reader_ls_4), ReaderPrefs.LETTER_SPACINGS.indexOf(prefs.letterSpacing)) { i ->
+            update { it.copy(letterSpacing = ReaderPrefs.LETTER_SPACINGS[i]) }
+        }
+
+        Section(R.string.reader_section_page)
+        Text(stringResource(R.string.reader_spacing), style = MaterialTheme.typography.titleSmall)
+        ChipRow(listOf(R.string.reader_spacing_1, R.string.reader_spacing_2, R.string.reader_spacing_3, R.string.reader_spacing_4), ReaderPrefs.SPACINGS.indexOf(prefs.lineSpacing), tag = "reader_spacing") { i ->
+            update { it.copy(lineSpacing = ReaderPrefs.SPACINGS[i]) }
+        }
+        Text(stringResource(R.string.reader_paragraph_spacing), style = MaterialTheme.typography.titleSmall)
+        ChipRow(listOf(R.string.reader_ps_1, R.string.reader_ps_2, R.string.reader_ps_3, R.string.reader_ps_4), ReaderPrefs.PARAGRAPH_SPACINGS.indexOf(prefs.paragraphSpacing)) { i ->
+            update { it.copy(paragraphSpacing = ReaderPrefs.PARAGRAPH_SPACINGS[i]) }
+        }
+        Text(stringResource(R.string.reader_margins), style = MaterialTheme.typography.titleSmall)
+        ChipRow(listOf(R.string.reader_margin_1, R.string.reader_margin_2, R.string.reader_margin_3, R.string.reader_margin_4), ReaderPrefs.MARGINS.indexOf(prefs.marginDp), tag = "reader_margin") { i ->
+            update { it.copy(marginDp = ReaderPrefs.MARGINS[i]) }
+        }
+        ToggleLine(stringResource(R.string.reader_justify), prefs.justify, "reader_justify") { v -> update { it.copy(justify = v) } }
+        ToggleLine(stringResource(R.string.reader_indent), prefs.indent, "reader_indent") { v -> update { it.copy(indent = v) } }
+
+        Section(R.string.reader_section_light)
+        Text(stringResource(R.string.reader_theme), style = MaterialTheme.typography.titleSmall)
+        ThemeRow(prefs.theme, "reader_theme_") { t -> update { it.copy(theme = t) } }
+        ToggleLine(stringResource(R.string.reader_auto_night), prefs.autoNight, "reader_auto_night") { v -> update { it.copy(autoNight = v) } }
+        if (prefs.autoNight) {
+            Text(stringResource(R.string.reader_night_theme), style = MaterialTheme.typography.titleSmall)
+            ThemeRow(prefs.nightTheme, "reader_night_theme_", ReaderTheme.entries.filter { it.dark }) { t -> update { it.copy(nightTheme = t) } }
+        }
+        val systemBrightness = prefs.brightness < 0f
+        ToggleLine(stringResource(R.string.reader_brightness_system), systemBrightness, "reader_brightness_system") { v ->
+            update { it.copy(brightness = if (v) -1f else 0.5f) }
+        }
+        if (!systemBrightness) {
+            val label = stringResource(R.string.reader_brightness)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("☼", Modifier.padding(end = 8.dp))
+                Slider(
+                    prefs.brightness, { v -> update { it.copy(brightness = v) } }, valueRange = 0.02f..1f,
+                    modifier = Modifier.weight(1f).semantics { contentDescription = label; stateDescription = "${(prefs.brightness * 100).roundToInt()} %" }.testTag("reader_brightness"),
+                )
             }
         }
-        Text(stringResource(R.string.reader_spacing), style = MaterialTheme.typography.titleMedium)
-        ChipRow(listOf(R.string.reader_spacing_1, R.string.reader_spacing_2, R.string.reader_spacing_3), ReaderPrefs.SPACINGS.indexOf(prefs.lineSpacing)) { i -> update { it.copy(lineSpacing = ReaderPrefs.SPACINGS[i]) } }
-        Text(stringResource(R.string.reader_margins), style = MaterialTheme.typography.titleMedium)
-        ChipRow(listOf(R.string.reader_margin_1, R.string.reader_margin_2, R.string.reader_margin_3), ReaderPrefs.MARGINS.indexOf(prefs.marginDp)) { i -> update { it.copy(marginDp = ReaderPrefs.MARGINS[i]) } }
-        ToggleLine(stringResource(R.string.reader_justify), prefs.justify) { v -> update { it.copy(justify = v) } }
-        ToggleLine(stringResource(R.string.reader_screen_on), prefs.keepScreenOn) { v -> update { it.copy(keepScreenOn = v) } }
+        val warmLabel = stringResource(R.string.reader_warmth)
+        Text(warmLabel + if (prefs.warmth > 0f) " · ${(prefs.warmth / 0.6f * 100).roundToInt()} %" else "", style = MaterialTheme.typography.titleSmall)
+        Slider(
+            prefs.warmth, { v -> update { it.copy(warmth = if (v < 0.02f) 0f else v) } }, valueRange = 0f..0.6f,
+            modifier = Modifier.semantics { contentDescription = warmLabel }.testTag("reader_warmth"),
+        )
+        if (isPdf) ToggleLine(stringResource(R.string.reader_invert_pdf), prefs.invertPdf, "reader_invert_pdf") { v -> update { it.copy(invertPdf = v) } }
+
+        Section(R.string.reader_section_turning)
+        Text(stringResource(R.string.reader_tap_mode), style = MaterialTheme.typography.titleSmall)
+        ChipRow(listOf(R.string.reader_tap_book, R.string.reader_tap_forward, R.string.reader_tap_off), TapMode.entries.indexOf(prefs.tapMode), tag = "reader_tap") { i ->
+            update { it.copy(tapMode = TapMode.entries[i]) }
+        }
+        ToggleLine(stringResource(R.string.reader_volume_keys), prefs.volumeKeys, "reader_volume_keys") { v -> update { it.copy(volumeKeys = v) } }
+        ToggleLine(stringResource(R.string.reader_animate), prefs.animatePages, "reader_animate") { v -> update { it.copy(animatePages = v) } }
+
+        Section(R.string.reader_section_screen)
+        Text(stringResource(R.string.reader_orientation), style = MaterialTheme.typography.titleSmall)
+        ChipRow(listOf(R.string.reader_orientation_auto, R.string.reader_orientation_portrait, R.string.reader_orientation_landscape), ReaderOrientation.entries.indexOf(prefs.orientation), tag = "reader_orientation") { i ->
+            update { it.copy(orientation = ReaderOrientation.entries[i]) }
+        }
+        ToggleLine(stringResource(R.string.reader_screen_on), prefs.keepScreenOn, "reader_screen_on") { v -> update { it.copy(keepScreenOn = v) } }
+        ToggleLine(stringResource(R.string.reader_show_clock), prefs.showClock, "reader_show_clock") { v -> update { it.copy(showClock = v) } }
+        ToggleLine(stringResource(R.string.reader_show_progress), prefs.showProgress, "reader_show_progress") { v -> update { it.copy(showProgress = v) } }
+
+        OutlinedButton(onClick = { update { ReaderPrefs() } }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("reader_reset")) {
+            Text(stringResource(R.string.reader_reset))
+        }
     }
 }
 
 @Composable
-private fun ChipRow(labels: List<Int>, selected: Int, onSelect: (Int) -> Unit) {
+private fun Section(title: Int) {
+    Text(
+        stringResource(title).uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 10.dp).semantics { heading() },
+    )
+}
+
+private val THEME_NAMES = mapOf(
+    ReaderTheme.DAY to R.string.reader_theme_day, ReaderTheme.CREAM to R.string.reader_theme_cream,
+    ReaderTheme.SEPIA to R.string.reader_theme_sepia, ReaderTheme.GREEN to R.string.reader_theme_green,
+    ReaderTheme.GRAY to R.string.reader_theme_gray, ReaderTheme.NIGHT to R.string.reader_theme_night,
+    ReaderTheme.NIGHT_WARM to R.string.reader_theme_night_warm, ReaderTheme.BLACK to R.string.reader_theme_black,
+)
+
+@Composable
+private fun ThemeRow(selected: ReaderTheme, tag: String, themes: List<ReaderTheme> = ReaderTheme.entries, onSelect: (ReaderTheme) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        themes.forEach { t ->
+            val c = readerColors(t)
+            val label = stringResource(THEME_NAMES.getValue(t))
+            Column(
+                Modifier.width(64.dp).clickable(role = Role.RadioButton) { onSelect(t) }
+                    .semantics { contentDescription = label; stateDescription = if (selected == t) "✓" else "" }.testTag("$tag$t"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier.size(52.dp).background(c.background, CircleShape)
+                        .border(if (selected == t) 3.dp else 1.dp, if (selected == t) MaterialTheme.colorScheme.primary else Color.Gray, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Text("Aa", color = c.text) }
+                Text(label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChipRow(labels: List<Int>, selected: Int, tag: String? = null, onSelect: (Int) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        labels.forEachIndexed { i, l -> FilterChip(i == selected, { onSelect(i) }, label = { Text(stringResource(l)) }) }
+        labels.forEachIndexed { i, l ->
+            FilterChip(i == selected, { onSelect(i) }, label = { Text(stringResource(l)) }, modifier = if (tag != null) Modifier.testTag("${tag}_$i") else Modifier)
+        }
     }
 }
 
 @Composable
-private fun ToggleLine(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleLine(label: String, value: Boolean, tag: String? = null, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value, role = Role.Switch, onValueChange = onChange),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value, role = Role.Switch, onValueChange = onChange).then(if (tag != null) Modifier.testTag(tag) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)

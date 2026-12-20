@@ -43,6 +43,27 @@
   y solo en controles enteros en pantalla. Los interruptores de Ajustes y "mostrar todos los idiomas" de Voice Lab
   ahora son la fila entera (nombre para TalkBack, rol Interruptor y 48 dp).
 
+### Agregado (pedido del propietario, 2026-12-20) — Más ajustes de lectura
+- **8 fondos**: blanco, crema, sepia, verde, gris, noche, noche cálida (ámbar, menos luz azul) y negro puro (OLED).
+  **Modo noche automático** con el modo oscuro del teléfono y fondo nocturno a elección.
+- **Brillo propio del lector** (o el del teléfono) y **filtro de luz cálida** regulable; al cerrar el lector todo vuelve
+  como estaba.
+- Letra: tamaño 12–40, cinco fuentes (con serifa, sin serifa, clásica, del sistema, máquina de escribir), **letra más
+  gruesa** y espacio entre letras. Página: interlineado, espacio entre párrafos, márgenes (4 opciones cada uno),
+  justificado y sangría.
+- Pasar páginas: **teclas de volumen** (KI-047 resuelto), tocar el borde izquierdo para volver, para avanzar (lectura
+  con una mano) o que no pase páginas, y animación opcional.
+- Pantalla: orientación (automática, vertical u horizontal), pantalla encendida, hora y porcentaje en el pie.
+- PDF: en fondos oscuros las páginas originales se ven con los colores invertidos (desactivable).
+- Panel de ajustes por secciones, con **vista previa** y **Restablecer**.
+- Prueba de emulador `ReaderUiTest.ajustesDeLectura`.
+
+### Corregido
+- Visor de PDF: cerraba el archivo apenas lo abría y las páginas originales no se llegaban a dibujar (lo encontró la
+  prueba de emulador).
+- El espacio entre párrafos al dibujar no coincidía con el usado al paginar con la fuente clásica.
+- Si un libro no tiene texto, el lector lo avisa en lugar de quedarse preparando páginas.
+
 ### Agregado (pedido del propietario, 2026-12-20) — Lector tipo libro (D-035)
 - **Leer** en el menú de cada libro (mantener apretada la portada) y en su ficha. Páginas que se pasan tocando los bordes
   o deslizando, número de página y porcentaje, minutos que faltan del capítulo.

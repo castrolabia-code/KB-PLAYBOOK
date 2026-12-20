@@ -48,7 +48,8 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Fase 8 | KB My Voice: escuchar y narrar con tu voz | **Probada** (emulador, paquete real) · descarga automática bloqueada | `myvoice-device` 47081356221 (RTF 0,84, 1 hilo); se instala desde archivo; publicación: D-030 |
 | Fase 8 | Diccionario de pronunciación | Implementada · emulador en CI | `PronunciationDictionaryTest` (5), `PronunciationStoreTest` (2), `PronunciationUiTest` |
 | UI | Mejoras del propietario (2026-12-03): logo más grande; biblioteca con vistas (portadas, cuadrícula, lista, estantes)/tamaño/orden explícitos, menú al mantener apretada la portada, «Todos mis libros», «Seleccionar», «Borrar» uno o varios; reproductor con barra del libro, tarjeta de capítulo y texto en vivo | Implementada · emulador en CI | `SeekMathTest` (4, JVM), `LibraryManageTest`, `PlayerUiTest.capituloVisibleTextoEnVivoYBarraDelLibro` |
-| Lector | Lector tipo libro EPUB/PDF: páginas, ajustes, marcadores, resaltados, notas, búsqueda, escuchar desde aquí, PDF original (D-035) | Implementada · emulador en CI | `ReaderTest` (6, JVM), `MigrationTest.migra3a4`, `ReaderUiTest` |
+| Lector | Lector tipo libro EPUB/PDF: páginas, marcadores, resaltados, notas, búsqueda, escuchar desde aquí, PDF original (D-035) | EPUB **probado** en emulador (CI 50652767797, API 29); PDF corregido, CI pendiente | `ReaderTest` (6, JVM), `MigrationTest.migra3a4`, `ReaderUiTest` |
+| Lector | Ajustes de lectura: 8 fondos, noche automática, brillo, luz cálida, fuentes, espacios, teclas de volumen, toque, orientación | Implementada · emulador en CI | `ReaderUiTest.ajustesDeLectura` |
 | Fase 8 | Voz distinta para los diálogos (mismo paquete) | Implementada | `DialogueSplitterTest` (6), `DialogueSynthesizerTest` (3); escucha real: prueba del propietario |
 
 ## Decisiones pendientes del propietario

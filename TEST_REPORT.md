@@ -4,7 +4,20 @@ Toda cifra de este informe sale de una ejecución registrada. Las pruebas que re
 se indican como tales y **no** se dan por aprobadas.
 
 
-## Lector tipo libro (2026-12-20) — local, CI pendiente
+## Lector: ejecuciones de CI (2026-12-20)
+- **50649410647** (0813cc5): build, lint y unitarias en verde; emulador API 29 y 35 en rojo, 2 fallas de `ReaderUiTest`:
+  - `lectorEpubComoLibro`: la prueba miraba el capítulo del reproductor un instante antes de que la narración lo
+    informara (`expected 1 but was 0`). Error de la prueba: ahora espera hasta 20 s.
+  - `lectorPdfConPaginasOriginales`: tiempo agotado al pasar a texto adaptable. Se agregó diagnóstico.
+- **50652767797** (df6a1b8): `lectorEpubComoLibro` **aprobada** en API 29 (pasar hojas, marcador, resaltado con nota,
+  búsqueda → página 10, letra grande 10 → 18 páginas, reabrir, escuchar desde aquí). El PDF falló otra vez y el
+  diagnóstico mostró dos causas: (1) **error del producto**: el visor cerraba el PDF apenas lo abría ("no se pudo abrir
+  el PDF original" en la captura), corregido; (2) el PDF de prueba repetía casi las mismas líneas en las 3 páginas y la
+  limpieza las quitó como encabezados (0 capítulos), así que se cambió el texto de prueba y el lector ahora avisa
+  "no tiene texto" en vez de quedarse esperando.
+- Siguiente ejecución: correcciones + ajustes de lectura nuevos (`ajustesDeLectura`). Resultado pendiente.
+
+## Lector tipo libro (2026-12-20) — local
 - `./gradlew :engine-text:test --offline` → EXIT 0. `ReaderTest` 6/6: segmentos idénticos al plan de narración (ida y
   vuelta posición ↔ segmento), paginación sin perder ni repetir texto y sin páginas más altas que la pantalla, títulos
   de capítulo en página nueva, letra enorme sin colgarse, búsqueda (2 resultados esperados) y selección por oraciones.

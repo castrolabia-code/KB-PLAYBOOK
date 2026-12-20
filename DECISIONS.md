@@ -414,3 +414,8 @@ Kindle, por si no quiero escuchar el libro y solo lo quiero leer". Diseño elegi
 - **Limitaciones aceptadas en esta versión** (KI-045 a KI-047): el texto del EPUB se muestra sin imágenes ni cursivas;
   la selección es por oraciones (se puede extender), no letra por letra; no hay paso de página con las teclas de volumen.
 - La fase 9 sigue abierta y las fases 1–9 siguen esperando la prueba y aceptación del propietario.
+
+**Propietario (20/12):** pidió "configurar más la parte de lectura, como color nocturno, sepia, tamaño y algunas cosas
+más". Se agregaron fondos (8), modo noche automático, brillo propio, luz cálida, más fuentes y espacios, teclas de
+volumen, modos de toque, orientación y opciones del pie. Sin dependencias nuevas: las fuentes extra son las del sistema
+(no se agregó, por ejemplo, una fuente para dislexia, que requeriría registrar su licencia).

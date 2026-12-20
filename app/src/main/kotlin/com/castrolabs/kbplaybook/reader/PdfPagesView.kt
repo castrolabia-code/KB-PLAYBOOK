@@ -129,10 +129,13 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
     val ctx = LocalContext.current
     val source = ui.pdf ?: return
     val marks by vm.marks.collectAsStateWithLifecycle()
+    val prefs by vm.prefs.collectAsStateWithLifecycle()
     val pdf by produceState<Result<PdfPages>?>(null, source) {
         value = withContext(Dispatchers.IO) { runCatching { PdfPages.open(ctx, source) } }
     }
-    DisposableEffect(pdf) { onDispose { pdf?.getOrNull()?.close() } }
+    // Se captura el valor: el delegado `pdf` leería el renderizador nuevo y lo cerraría apenas abierto.
+    val opened = pdf
+    DisposableEffect(opened) { onDispose { opened?.getOrNull()?.close() } }
     val doc = ui.doc
     val scope = rememberCoroutineScope()
     var chrome by remember { mutableStateOf(false) }
@@ -151,6 +154,19 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
             var zoom by remember { mutableFloatStateOf(1f) }
             var pan by remember { mutableStateOf(Offset.Zero) }
             LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { vm.onPdfPage(it); zoom = 1f; pan = Offset.Zero } }
+            val turn: (Int) -> Boolean = remember(pager, prefs.animatePages) {
+                { delta ->
+                    val target = pager.currentPage + delta
+                    if (target in 0 until pages.count) scope.launch { if (prefs.animatePages) pager.animateScrollToPage(target) else pager.scrollToPage(target) }
+                    true
+                }
+            }
+            VolumeKeysEffect(prefs.volumeKeys && !marksSheet, turn)
+            // Fondo oscuro: la hoja blanca del PDF se ve invertida (texto claro sobre negro) si así se eligió.
+            val invert = colors.dark && prefs.invertPdf
+            val inverted = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+                -1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f,
+            ))) }
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val widthPx = constraints.maxWidth
@@ -162,14 +178,14 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
                         }
                         Box(
                             Modifier.fillMaxSize()
-                                .pointerInput(index) {
+                                .pointerInput(index, prefs.tapMode, turn, pages.count) {
                                     detectTapGestures(
                                         onDoubleTap = { zoom = if (zoom > 1.01f) 1f else 2.5f; pan = Offset.Zero },
                                         onTap = { o ->
                                             when {
-                                                zoom > 1.01f -> chrome = !chrome
-                                                o.x < size.width * 0.28f -> scope.launch { if (pager.currentPage > 0) pager.animateScrollToPage(pager.currentPage - 1) }
-                                                o.x > size.width * 0.72f -> scope.launch { if (pager.currentPage < pages.count - 1) pager.animateScrollToPage(pager.currentPage + 1) }
+                                                zoom > 1.01f || prefs.tapMode == TapMode.OFF -> chrome = !chrome
+                                                o.x < size.width * 0.28f -> turn(if (prefs.tapMode == TapMode.BOOK) -1 else 1)
+                                                o.x > size.width * 0.72f -> turn(1)
                                                 else -> chrome = !chrome
                                             }
                                         },
@@ -192,6 +208,7 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
                             else Image(
                                 b.asImageBitmap(), contentDescription = stringResource(R.string.reader_pdf_page, index + 1, pages.count),
                                 contentScale = ContentScale.Fit,
+                                colorFilter = if (invert) inverted else null,
                                 modifier = Modifier.fillMaxSize().graphicsLayer {
                                     val active = index == pager.currentPage
                                     scaleX = if (active) zoom else 1f; scaleY = scaleX
