@@ -4,7 +4,19 @@ Toda cifra de este informe sale de una ejecución registrada. Las pruebas que re
 se indican como tales y **no** se dan por aprobadas.
 
 
-## Fase 9 y Mi voz (2026-12-03)
+## Lector tipo libro (2026-12-20) — local, CI pendiente
+- `./gradlew :engine-text:test --offline` → EXIT 0. `ReaderTest` 6/6: segmentos idénticos al plan de narración (ida y
+  vuelta posición ↔ segmento), paginación sin perder ni repetir texto y sin páginas más altas que la pantalla, títulos
+  de capítulo en página nueva, letra enorme sin colgarse, búsqueda (2 resultados esperados) y selección por oraciones.
+  Un primer intento falló porque la prueba esperaba 1 resultado de búsqueda donde había 2 (uno por capítulo): se
+  corrigió la expectativa de la prueba, no el código.
+- `./gradlew -q :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin :app:lintDebug :app:testDebugUnitTest --offline`
+  → EXIT 0 (lint sin errores).
+- Esquema Room 4 generado; `MigrationTest.migra3a4` (borrado en cascada de marcas y posición) y `ReaderUiTest`
+  (EPUB: pasar hojas, marcador, resaltado con nota, índice, búsqueda, letra más grande, tema sepia, reabrir en el mismo
+  lugar, escuchar desde aquí; PDF: 3 páginas originales, marcador de página, texto adaptable) **compilan pero todavía no
+  se ejecutaron**: el contenedor no tiene KVM; se ejecutan en el job de emulador de CI.
+
 - CI 47107166040, 47118617733, 47122985257: build, lint y unitarias en verde; emulador en rojo mientras se ajustaban
   las pruebas nuevas (cambio de idioma en API 29, títulos en mayúsculas, efectos entre pruebas, y la auditoría medía
   el tamaño dibujado: 97 "problemas" que eran botones de 40 dp y chips de 32 dp con zona táctil real de 48 dp).

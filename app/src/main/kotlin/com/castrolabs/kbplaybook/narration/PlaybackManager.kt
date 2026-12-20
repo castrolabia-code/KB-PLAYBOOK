@@ -184,7 +184,7 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     }
 
     /** Reproduce un libro de la biblioteca; con [chapter] empieza ese capítulo, si no retoma donde quedó. */
-    fun play(bookId: String, chapter: Int? = null, fromQueue: Boolean = false) {
+    fun play(bookId: String, chapter: Int? = null, fromQueue: Boolean = false, segment: Int? = null) {
         if (!fromQueue) _queue.value = null
         scope.launch {
             val found = graph.library.book(bookId) ?: return@launch
@@ -214,7 +214,10 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
                     narrator = voiceLabel(book), estimated = true, totalMs = estimateMs(book.totalChars),
                     resumeGapMs = found.lastPlayedAt?.let { System.currentTimeMillis() - it }?.takeIf { found.progress > 0f } ?: 0L,
                 )
-                startNarration(bookId, book.textVersion, plan, book.voiceId, (chapter ?: if (restart) 0 else null)?.let { c -> plan.firstOrNull { it.position.chapterIndex == c }?.position })
+                startNarration(bookId, book.textVersion, plan, book.voiceId, (chapter ?: if (restart) 0 else null)?.let { c ->
+                    // Desde el lector: la oración exacta; si no, el principio del capítulo.
+                    (segment?.let { sg -> plan.firstOrNull { it.position.chapterIndex == c && it.position.segmentIndex == sg } } ?: plan.firstOrNull { it.position.chapterIndex == c })?.position
+                })
             }
             startTicker()
         }

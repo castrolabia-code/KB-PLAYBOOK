@@ -289,6 +289,26 @@ class BackupManager(private val context: Context, private val db: KbDatabase, pr
                     if (dup) continue
                     w.insert("bookmarks", SQLiteDatabase.CONFLICT_IGNORE, values(o, columns("bookmarks") - "id")); marks++
                 }
+                // Lector (respaldos desde la base v4): marcas sin duplicar y la posición de lectura más reciente.
+                val rm = t.optJSONArray("reader_marks") ?: JSONArray()
+                for (i in 0 until rm.length()) {
+                    val o = rm.getJSONObject(i)
+                    if (!hasBook(o.getString("book_id"))) continue
+                    val dup = w.query(
+                        "SELECT 1 FROM reader_marks WHERE book_id = ? AND kind = ? AND chapter = ? AND paragraph = ? AND start_char = ? AND pdf_page = ? AND created_at = ?",
+                        arrayOf(o.getString("book_id"), o.getString("kind"), o.getLong("chapter"), o.getLong("paragraph"), o.getLong("start_char"), o.optLong("pdf_page", -1), o.getLong("created_at")),
+                    ).use { it.moveToFirst() }
+                    if (dup) continue
+                    w.insert("reader_marks", SQLiteDatabase.CONFLICT_IGNORE, values(o, columns("reader_marks") - "id")); marks++
+                }
+                val rp = t.optJSONArray("reading_positions") ?: JSONArray()
+                for (i in 0 until rp.length()) {
+                    val o = rp.getJSONObject(i)
+                    val id = o.getString("book_id")
+                    if (!hasBook(id)) continue
+                    val local = w.query("SELECT updated_at FROM reading_positions WHERE book_id = ?", arrayOf(id)).use { if (it.moveToFirst()) it.getLong(0) else -1L }
+                    if (o.getLong("updated_at") > local) w.insert("reading_positions", SQLiteDatabase.CONFLICT_REPLACE, values(o, columns("reading_positions")))
+                }
             }
             if (BackupPart.PLAYLISTS in parts) {
                 val pl = t.optJSONArray("playlists") ?: JSONArray()
@@ -378,9 +398,9 @@ class BackupManager(private val context: Context, private val db: KbDatabase, pr
 
     companion object {
         const val FORMAT = "kbplaybook-backup"
-        val TABLES = listOf("books", "tags", "book_tags", "collections", "book_collections", "bookmarks", "playlists", "playlist_items", "listening_sessions")
+        val TABLES = listOf("books", "tags", "book_tags", "collections", "book_collections", "bookmarks", "playlists", "playlist_items", "listening_sessions", "reader_marks", "reading_positions")
         /** Preferencias del usuario (no las de interfaz interna ni descargas en curso). */
-        val PREFS = listOf("kb_settings", "kb_lab", "kb_covers")
+        val PREFS = listOf("kb_settings", "kb_lab", "kb_covers", "kb_reader")
         val FILE_DIRS = listOf("library", "covers")
         val PROGRESS_COLS = listOf("progress", "pos_chapter", "pos_segment", "pos_offset_ms", "last_played_at", "reading_state")
         const val MAX_JSON = 64 * 1024 * 1024

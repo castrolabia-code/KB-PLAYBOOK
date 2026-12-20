@@ -90,7 +90,8 @@ import com.castrolabs.kbplaybook.core.design.KbPalette
 import kotlin.math.absoluteValue
 
 @Composable
-fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Modifier = Modifier) {
+fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Modifier = Modifier, onRead: (String) -> Unit = {}) {
+  androidx.compose.runtime.CompositionLocalProvider(LocalReadBook provides onRead) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val stats by vm.stats.collectAsStateWithLifecycle()
     val collections by vm.collections.collectAsStateWithLifecycle()
@@ -157,7 +158,14 @@ fun LibraryScreen(vm: LibraryViewModel, onListen: (String) -> Unit, modifier: Mo
     if (ui.detailId != null) BookDetailSheet(vm, onListen = { id -> vm.openDetail(null); onListen(id) })
     ui.coverSearch?.let { CoverSearchDialog(it, vm) }
     dialog?.let { d -> LibraryDialogs(d, vm, collections.map { it.id to it.name }) { dialog = null } }
+  }
 }
+
+/** Abrir un libro en el lector (lo da la pantalla principal). */
+val LocalReadBook = androidx.compose.runtime.staticCompositionLocalOf<(String) -> Unit> { {} }
+
+/** Los audiolibros no tienen texto para leer. */
+fun readable(b: BookEntity) = b.format != "MP3" && b.format != "M4B"
 
 sealed interface LibraryDialog {
     data class NewCollection(val addSelection: Boolean) : LibraryDialog
@@ -547,6 +555,8 @@ private fun ShelvesView(vm: LibraryViewModel, ui: LibraryUi, onDialog: (LibraryD
 private fun BookMenu(book: BookEntity, expanded: Boolean, dismiss: () -> Unit, vm: LibraryViewModel, onDialog: (LibraryDialog) -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = dismiss, modifier = Modifier.testTag("book_menu")) {
         Text(book.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).widthIn(max = 260.dp))
+        val read = LocalReadBook.current
+        if (readable(book)) DropdownMenuItem(text = { Text(stringResource(R.string.reader_open)) }, onClick = { dismiss(); read(book.id) }, modifier = Modifier.testTag("menu_read"))
         DropdownMenuItem(text = { Text(stringResource(R.string.lib_add_to_collection)) }, onClick = { dismiss(); onDialog(LibraryDialog.BookToCollection(book.id)) }, modifier = Modifier.testTag("menu_collection"))
         DropdownMenuItem(text = { Text(stringResource(R.string.lib_book_rename)) }, onClick = { dismiss(); onDialog(LibraryDialog.RenameBook(book.id, book.title)) }, modifier = Modifier.testTag("menu_rename"))
         DropdownMenuItem(text = { Text(stringResource(R.string.books_delete), color = MaterialTheme.colorScheme.error) }, onClick = { dismiss(); onDialog(LibraryDialog.RemoveBook(book.id, book.title)) }, modifier = Modifier.testTag("menu_delete"))
@@ -780,6 +790,8 @@ private fun BookDetailSheet(vm: LibraryViewModel, onListen: (String) -> Unit) {
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline,
                         )
                         Button(onClick = { onListen(b.id) }) { Text(stringResource(if (b.progress > 0f) R.string.lib_continue else R.string.books_listen)) }
+                        val read = LocalReadBook.current
+                        if (readable(b)) OutlinedButton(onClick = { vm.openDetail(null); read(b.id) }, modifier = Modifier.testTag("detail_read")) { Text("📖 " + stringResource(R.string.reader_open)) }
                     }
                 }
             }

@@ -77,6 +77,21 @@ Descargá voces, escuchalas con tu propio texto y elegí la voz global. En la fi
 - **Portadas**: la primera vez la app pregunta si querés buscarlas automáticamente en Open Library (solo envía título, autor o ISBN). También podés usar **Buscar portadas** para toda la biblioteca, elegir una **imagen propia** o crear una **portada tipográfica**.
 - **Audiolibros MP3/M4B**: se escuchan tal cual, con sus capítulos, sin voz sintetizada.
 
+## Leer (lector tipo libro)
+- Mantené apretada la portada y elegí **Leer**, o tocá **📖 Leer** en la ficha del libro. Funciona con EPUB, PDF, TXT,
+  DOCX, HTML y FB2 (los audiolibros MP3/M4B no tienen texto).
+- **Pasar la hoja:** tocá el borde derecho (o deslizá hacia la izquierda); el borde izquierdo vuelve atrás. Tocá el
+  centro para mostrar u ocultar el menú.
+- **Menú:** índice, búsqueda, ajustes (letra, fuente, tema día/sepia/noche, interlineado, márgenes, justificado,
+  pantalla encendida), marcador 🔖 de la página, barra para saltar a cualquier parte y **▶ Escuchar** desde esta página.
+- **Resaltar y anotar:** mantené apretada una oración; elegí un color, **Nota**, **Extender**, copiar, compartir o
+  escuchar desde ahí. Tocá un resaltado para cambiarle el color, editar la nota o borrarlo. Todo aparece en
+  Índice → **Marcadores y notas**.
+- El libro se abre donde lo dejaste. Si mientras tanto lo escuchaste más adelante, el lector te ofrece ir a ese punto.
+- **PDF:** se ven las páginas originales; doble toque o pellizcar para ampliar. **Texto adaptable** muestra el mismo PDF
+  como texto con tu letra y tus colores. El paso entre ambos modos es aproximado.
+- Limitaciones: en EPUB no se ven imágenes ni cursivas; la selección es por oraciones.
+
 ## Importar y escuchar un libro
 1. En **Libros**, tocá **Importar libro** y elegí uno o varios archivos EPUB, PDF, TXT, DOCX, HTML o FB2 (del teléfono, la tarjeta SD, Google Drive, etc.). También podés usar **Compartir** o **Abrir con** desde otra app.
 2. La app guarda una copia: **tu archivo original no se modifica**. Si importás el mismo archivo dos veces, se reconoce como duplicado.

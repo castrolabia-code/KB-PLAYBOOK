@@ -159,4 +159,20 @@ class MigrationTest {
         db.execSQL("INSERT INTO listening_sessions (book_id, book_title, started_at, duration_ms, day, kind) VALUES ('b', 'Otro', 1, 60000, 20261203, 'voice')")
         db.query("SELECT COUNT(*) FROM playlist_items").use { c -> c.moveToFirst(); assertEquals(1, c.getInt(0)) }
     }
+
+    /** 3 → 4: tablas del lector (marcas y posición de lectura); los libros siguen intactos y el borrado en cascada vale. */
+    @Test
+    fun migra3a4() {
+        helper.createDatabase("migr4.db", 3).apply {
+            execSQL("INSERT INTO books (id, title, title_sort, authors, author_sort, chapter_count, total_chars, estimated_duration_ms, format, storage_mode, original_name, text_version, added_at, progress, pos_chapter, pos_segment, pos_offset_ms, reading_state, favorite, rating, locked_fields, missing) VALUES ('c', 'Tercero', 'tercero', '', '', 1, 10, 1000, 'EPUB', 'MANAGED_COPY', 'z.epub', 'v', 1, 0.2, 0, 1, 0, 'LISTENING', 0, 0, '', 0)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migr4.db", 4, true)
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL("INSERT INTO reader_marks (book_id, kind, chapter, paragraph, start_char, end_char, pdf_page, color, note, excerpt, created_at) VALUES ('c', 'HIGHLIGHT', 0, 2, 5, 40, -1, 1, 'nota', 'texto', 1)")
+        db.execSQL("INSERT INTO reading_positions (book_id, chapter, paragraph, char_offset, pdf_page, fraction, pdf_pages_mode, updated_at) VALUES ('c', 0, 2, 5, -1, 0.1, 1, 1)")
+        db.query("SELECT title FROM books WHERE id = 'c'").use { c -> assertTrue(c.moveToFirst()); assertEquals("Tercero", c.getString(0)) }
+        db.execSQL("DELETE FROM books WHERE id = 'c'")
+        db.query("SELECT (SELECT COUNT(*) FROM reader_marks) + (SELECT COUNT(*) FROM reading_positions)").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+    }
 }

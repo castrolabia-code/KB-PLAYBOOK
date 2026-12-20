@@ -43,6 +43,21 @@
   y solo en controles enteros en pantalla. Los interruptores de Ajustes y "mostrar todos los idiomas" de Voice Lab
   ahora son la fila entera (nombre para TalkBack, rol Interruptor y 48 dp).
 
+### Agregado (pedido del propietario, 2026-12-20) — Lector tipo libro (D-035)
+- **Leer** en el menú de cada libro (mantener apretada la portada) y en su ficha. Páginas que se pasan tocando los bordes
+  o deslizando, número de página y porcentaje, minutos que faltan del capítulo.
+- Ajustes de lectura: tamaño de letra, tres fuentes (con serifa, sin serifa, clásica), temas día/sepia/noche,
+  interlineado, márgenes, justificado y pantalla siempre encendida.
+- **Marcadores** (cinta en la esquina), **resaltados** en 4 colores y **notas**: mantener apretado el texto selecciona la
+  oración; se puede extender, copiar, compartir y escuchar desde ahí. Índice con capítulos y pestaña "Marcadores y notas".
+- **Búsqueda** en todo el libro (sin distinguir acentos ni mayúsculas), barra de progreso para saltar.
+- **Escuchar desde aquí**: la narración arranca en la página que estás leyendo; al abrir el lector, si escuchaste más
+  adelante, ofrece ir a ese punto. La posición de lectura se guarda sola.
+- **PDF**: páginas originales con zoom (doble toque o pellizcar), marcadores por página y modo "Texto adaptable".
+- Base de datos versión 4 (marcadores, resaltados, notas y posición de lectura), incluidas en los respaldos.
+- Pruebas: `ReaderTest` (6, JVM: segmentos iguales a la narración, paginación sin perder ni repetir texto, búsqueda,
+  selección), `MigrationTest.migra3a4`, `ReaderUiTest` (emulador: EPUB y PDF de punta a punta).
+
 ### Agregado (pedido del propietario, 2026-12-03) — Mi voz más simple y subir una grabación
 - **Guía de 4 pasos** en Mi voz: 1 permiso · 2 muestra · 3 modelo · 4 escuchar y usar. Cada paso dice qué hacer, se
   marca con ✓ al completarse y los siguientes se ven atenuados hasta entonces. Consejos plegables para teléfono y para

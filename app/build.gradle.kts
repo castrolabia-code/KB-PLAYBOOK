@@ -95,5 +95,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.services.storage)
     androidTestUtil(libs.androidx.test.services)
     androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.pdfbox.android) // solo para generar un PDF sintético en ReaderUiTest
     debugImplementation(libs.compose.ui.test.manifest)
 }

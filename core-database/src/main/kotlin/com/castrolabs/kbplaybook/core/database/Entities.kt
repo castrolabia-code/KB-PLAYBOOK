@@ -183,3 +183,49 @@ data class PlaylistItemEntity(
     @androidx.room.ColumnInfo(name = "book_id") val bookId: String,
     val position: Int,
 )
+
+/** Tipo de marca del lector. */
+enum class ReaderMarkKind { BOOKMARK, HIGHLIGHT }
+
+/**
+ * Marca del lector: marcador de página o resaltado (con nota opcional). Para texto se guarda capítulo, párrafo y rango
+ * de caracteres; para las páginas originales de un PDF, [pdfPage] (si no, −1).
+ */
+@Entity(
+    tableName = "reader_marks",
+    foreignKeys = [ForeignKey(entity = BookEntity::class, parentColumns = ["id"], childColumns = ["book_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("book_id")],
+)
+data class ReaderMarkEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @androidx.room.ColumnInfo(name = "book_id") val bookId: String,
+    val kind: ReaderMarkKind,
+    val chapter: Int = 0,
+    val paragraph: Int = 0,
+    @androidx.room.ColumnInfo(name = "start_char") val startChar: Int = 0,
+    @androidx.room.ColumnInfo(name = "end_char") val endChar: Int = 0,
+    @androidx.room.ColumnInfo(name = "pdf_page", defaultValue = "-1") val pdfPage: Int = -1,
+    /** Color del resaltado (índice de la paleta del lector). */
+    val color: Int = 0,
+    val note: String? = null,
+    val excerpt: String? = null,
+    @androidx.room.ColumnInfo(name = "created_at") val createdAt: Long,
+)
+
+/** Dónde quedó la lectura de cada libro (independiente de la posición de escucha). */
+@Entity(
+    tableName = "reading_positions",
+    foreignKeys = [ForeignKey(entity = BookEntity::class, parentColumns = ["id"], childColumns = ["book_id"], onDelete = ForeignKey.CASCADE)],
+)
+data class ReadingPositionEntity(
+    @PrimaryKey @androidx.room.ColumnInfo(name = "book_id") val bookId: String,
+    val chapter: Int = 0,
+    val paragraph: Int = 0,
+    @androidx.room.ColumnInfo(name = "char_offset") val charOffset: Int = 0,
+    @androidx.room.ColumnInfo(name = "pdf_page", defaultValue = "-1") val pdfPage: Int = -1,
+    /** Fracción leída del libro (0..1), para mostrar el avance de lectura. */
+    val fraction: Float = 0f,
+    /** El PDF se estaba leyendo en páginas originales (verdadero) o como texto adaptable. */
+    @androidx.room.ColumnInfo(name = "pdf_pages_mode", defaultValue = "1") val pdfPagesMode: Boolean = true,
+    @androidx.room.ColumnInfo(name = "updated_at") val updatedAt: Long,
+)

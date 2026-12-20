@@ -1,6 +1,6 @@
 # Estado del proyecto — KB-PLAYBOOK
 
-**Última actualización:** 2026-12-03 · **Fase activa:** 9 (calidad, iniciada con autorización del propietario, D-034); 1 a 8 esperan la prueba en el teléfono · **Rama:** `claude/serene-galileo-gxbtyp`
+**Última actualización:** 2026-12-20 · **Fase activa:** 9 (calidad, iniciada con autorización del propietario, D-034); 1 a 8 esperan la prueba en el teléfono · **Rama:** `claude/serene-galileo-gxbtyp`
 
 ## Resumen
 - **Fases 0 a 3 verificadas en CI** (ejecución verde 46975284340). **Fases 4 y 5**: compilación, lint y 13 de 14 pruebas instrumentadas en verde; la 14.ª (`PlayerUiTest`) fallaba por un error de la propia prueba (hilo), corregido en la fase 6.
@@ -48,6 +48,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Fase 8 | KB My Voice: escuchar y narrar con tu voz | **Probada** (emulador, paquete real) · descarga automática bloqueada | `myvoice-device` 47081356221 (RTF 0,84, 1 hilo); se instala desde archivo; publicación: D-030 |
 | Fase 8 | Diccionario de pronunciación | Implementada · emulador en CI | `PronunciationDictionaryTest` (5), `PronunciationStoreTest` (2), `PronunciationUiTest` |
 | UI | Mejoras del propietario (2026-12-03): logo más grande; biblioteca con vistas (portadas, cuadrícula, lista, estantes)/tamaño/orden explícitos, menú al mantener apretada la portada, «Todos mis libros», «Seleccionar», «Borrar» uno o varios; reproductor con barra del libro, tarjeta de capítulo y texto en vivo | Implementada · emulador en CI | `SeekMathTest` (4, JVM), `LibraryManageTest`, `PlayerUiTest.capituloVisibleTextoEnVivoYBarraDelLibro` |
+| Lector | Lector tipo libro EPUB/PDF: páginas, ajustes, marcadores, resaltados, notas, búsqueda, escuchar desde aquí, PDF original (D-035) | Implementada · emulador en CI | `ReaderTest` (6, JVM), `MigrationTest.migra3a4`, `ReaderUiTest` |
 | Fase 8 | Voz distinta para los diálogos (mismo paquete) | Implementada | `DialogueSplitterTest` (6), `DialogueSynthesizerTest` (3); escucha real: prueba del propietario |
 
 ## Decisiones pendientes del propietario
@@ -58,6 +59,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
    Kyutai permiten redistribuirlo — D-030. Opcional: modelo grande (24 capas) en lugar del estándar.
 
 ## Próxima acción
+Verificar en CI el lector tipo libro (`ReaderUiTest`, migración 3→4) y que el propietario lo pruebe en su teléfono.
 Que el propietario pruebe en su teléfono las mejoras de biblioteca y reproductor (APK enviado 2026-12-03).
 Confirmar en CI la prueba `MyVoiceTest` y el arreglo de los controles externos (KI-040); decisión del propietario
 sobre la publicación del modelo de My Voice (D-030); medir Pocket TTS en un teléfono real (KI-042).

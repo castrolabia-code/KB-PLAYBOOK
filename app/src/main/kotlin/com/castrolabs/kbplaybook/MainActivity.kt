@@ -146,6 +146,9 @@ enum class Tab(val glyph: String, val label: Int) {
 private fun AppScaffold(libraryVm: LibraryViewModel, playerVm: PlayerViewModel, homeVm: HomeViewModel, voiceVm: VoiceLabViewModel, settingsVm: SettingsViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var playerOpen by rememberSaveable { mutableStateOf(false) }
+    // Libro abierto en el lector (pantalla completa, encima de todo).
+    var readerBook by rememberSaveable { mutableStateOf<String?>(null) }
+    val readerVm: com.castrolabs.kbplaybook.reader.ReaderViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val now by playerVm.now.collectAsStateWithLifecycle()
     val reduce = LocalReduceMotion.current
     val listen: (String) -> Unit = { id -> playerVm.play(id); playerOpen = true }
@@ -191,7 +194,7 @@ private fun AppScaffold(libraryVm: LibraryViewModel, playerVm: PlayerViewModel, 
             ) { t ->
                 when (t) {
                     Tab.HOME -> HomeScreen(homeVm, onPlay = listen, onOpenLibrary = { tab = Tab.LIBRARY }, onOpenCollection = { libraryVm.setCollection(it); tab = Tab.LIBRARY }, onOpenPlayer = { playerOpen = true })
-                    Tab.LIBRARY -> LibraryScreen(libraryVm, onListen = listen)
+                    Tab.LIBRARY -> LibraryScreen(libraryVm, onListen = listen, onRead = { readerBook = it })
                     // Listas de ajustes y voces: ancho de lectura cómodo en pantallas grandes.
                     Tab.VOICES -> ReadableWidth { VoiceLabScreen(voiceVm, settingsVm) }
                     Tab.SETTINGS -> ReadableWidth { SettingsScreen(settingsVm) }
@@ -207,6 +210,9 @@ private fun AppScaffold(libraryVm: LibraryViewModel, playerVm: PlayerViewModel, 
             Box(Modifier.fillMaxSize().padding()) {
                 PlayerScreen(playerVm, onClose = { playerOpen = false }, onOpenVoiceLab = { playerOpen = false; tab = Tab.VOICES })
             }
+        }
+        readerBook?.let { id ->
+            com.castrolabs.kbplaybook.reader.ReaderScreen(readerVm, id, onClose = { readerBook = null }, onListen = { readerBook = null; playerOpen = true })
         }
     }
 }

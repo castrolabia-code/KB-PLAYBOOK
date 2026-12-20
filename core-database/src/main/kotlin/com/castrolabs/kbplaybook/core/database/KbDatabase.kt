@@ -14,6 +14,8 @@ class Converters {
     @TypeConverter fun stringToState(s: String): ReadingState = ReadingState.valueOf(s)
     @TypeConverter fun modeToString(m: StorageMode): String = m.name
     @TypeConverter fun stringToMode(s: String): StorageMode = StorageMode.valueOf(s)
+    @TypeConverter fun markKindToString(k: ReaderMarkKind): String = k.name
+    @TypeConverter fun stringToMarkKind(s: String): ReaderMarkKind = ReaderMarkKind.valueOf(s)
 }
 
 @Database(
@@ -21,15 +23,17 @@ class Converters {
         BookEntity::class, BookFts::class, TagEntity::class, BookTagCrossRef::class,
         CollectionEntity::class, BookCollectionCrossRef::class, BookmarkEntity::class,
         ListeningSessionEntity::class, PlaylistEntity::class, PlaylistItemEntity::class,
+        ReaderMarkEntity::class, ReadingPositionEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @TypeConverters(Converters::class)
 abstract class KbDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao
     abstract fun extras(): ExtrasDao
+    abstract fun reader(): ReaderDao
 
     companion object {
         fun create(context: Context): KbDatabase =

@@ -37,6 +37,7 @@ class AppGraph(app: Application) {
     val database = com.castrolabs.kbplaybook.core.database.KbDatabase.create(app)
     val library = com.castrolabs.kbplaybook.library.LibraryRepository(database, books)
     val playlists = com.castrolabs.kbplaybook.extras.Playlists(database)
+    val readerPrefs = com.castrolabs.kbplaybook.reader.ReaderPrefsStore(app)
     val backups = com.castrolabs.kbplaybook.extras.BackupManager(app, database, com.castrolabs.kbplaybook.BuildConfig.VERSION_NAME)
 
     /** Ámbito de la aplicación para trabajos que no dependen de una pantalla (importaciones). */

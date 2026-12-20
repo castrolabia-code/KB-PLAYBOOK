@@ -396,3 +396,21 @@ Tras el resumen de lo pendiente (prueba en el teléfono, decisiones abiertas, fa
 cerradas: falta la prueba del propietario en su teléfono y su aceptación explícita. Las decisiones D-001, D-008, D-024
 y D-030 siguen pendientes. Alcance de esta primera tanda: textos sin traducir, accesibilidad (nombres para TalkBack y
 zonas táctiles de 48 dp, auditadas en el emulador) y medición de apertura y memoria en CI.
+
+## D-035 · Lector tipo libro (EPUB y PDF) (2026-12-20)
+Pedido del propietario: "un lector de EPUB y PDF, tipo libro, donde pueda pasar las hojas, marcar, etc., al estilo
+Kindle, por si no quiero escuchar el libro y solo lo quiero leer". Diseño elegido:
+- **Mismo texto que la narración.** El lector usa los párrafos normalizados y las oraciones del segmentador que usa el
+  plan de narración. Así cada posición de lectura corresponde exactamente a un segmento narrado: "Escuchar desde aquí"
+  arranca en la oración visible y, al abrir el lector, se ofrece ir a donde se dejó de escuchar.
+- **Páginas reales, no desplazamiento.** La paginación es código puro (JVM, con pruebas) y mide las líneas con el mismo
+  motor de texto de Compose que las dibuja (sin guiones automáticos y con salto de línea simple, para que lo medido y lo
+  dibujado coincidan). Cambiar letra, interlineado o márgenes vuelve a paginar sin perder el lugar.
+- **PDF con sus páginas originales** mediante `PdfRenderer` de Android (sin dependencias nuevas), con zoom, y un modo
+  "Texto adaptable" que usa el texto extraído. La correspondencia página PDF ↔ texto es **proporcional**, no exacta.
+- **Marcadores, resaltados (4 colores) y notas** en tablas nuevas de Room (versión 4, migración automática probada) que
+  entran en los respaldos; la posición de lectura también. Preferencias del lector (letra, tema día/sepia/noche,
+  interlineado, márgenes, justificado, pantalla encendida) en `kb_reader`, también en el respaldo.
+- **Limitaciones aceptadas en esta versión** (KI-045 a KI-047): el texto del EPUB se muestra sin imágenes ni cursivas;
+  la selección es por oraciones (se puede extender), no letra por letra; no hay paso de página con las teclas de volumen.
+- La fase 9 sigue abierta y las fases 1–9 siguen esperando la prueba y aceptación del propietario.
