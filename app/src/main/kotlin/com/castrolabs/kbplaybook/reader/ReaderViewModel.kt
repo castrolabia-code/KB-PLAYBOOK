@@ -157,14 +157,22 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismissListened() = _ui.update { it.copy(listenedAt = null) }
 
+    /**
+     * Escrituras en la base: si el libro se borró mientras tanto (la clave foránea falla), se descartan en lugar de
+     * cerrar la app.
+     */
+    private val db = Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        android.util.Log.w("KbReader", "escritura descartada: ${e.message}")
+    }
+
     private fun scheduleSave() {
         saveJob?.cancel()
-        saveJob = viewModelScope.launch {
+        saveJob = viewModelScope.launch(db) {
             delay(400)
             val u = _ui.value
             val id = u.bookId ?: return@launch
             val doc = u.doc ?: return@launch
-            withContext(Dispatchers.IO) {
+            run {
                 dao.savePosition(
                     ReadingPositionEntity(
                         bookId = id, chapter = u.position.chapter, paragraph = u.position.paragraph, charOffset = u.position.char,
@@ -182,7 +190,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     fun toggleBookmark(page: ReaderPage?, excerpt: String) {
         val id = _ui.value.bookId ?: return
         val existing = bookmarkOn(page)
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(db) {
             if (existing != null) dao.deleteMark(existing.id)
             else if (page != null) dao.insertMark(
                 ReaderMarkEntity(bookId = id, kind = ReaderMarkKind.BOOKMARK, chapter = page.start.chapter, paragraph = page.start.paragraph,
@@ -198,7 +206,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     fun togglePdfBookmark(pageIndex: Int) {
         val id = _ui.value.bookId ?: return
         val existing = marks.value.firstOrNull { it.kind == ReaderMarkKind.BOOKMARK && it.pdfPage == pageIndex }
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(db) {
             if (existing != null) dao.deleteMark(existing.id)
             else dao.insertMark(ReaderMarkEntity(bookId = id, kind = ReaderMarkKind.BOOKMARK, pdfPage = pageIndex, createdAt = System.currentTimeMillis()))
         }
@@ -207,7 +215,7 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     fun highlight(chapter: Int, paragraph: Int, start: Int, end: Int, color: Int, note: String?) {
         val id = _ui.value.bookId ?: return
         val text = _ui.value.doc?.chapters?.getOrNull(chapter)?.paragraphs?.getOrNull(paragraph)?.text ?: return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(db) {
             dao.insertMark(
                 ReaderMarkEntity(bookId = id, kind = ReaderMarkKind.HIGHLIGHT, chapter = chapter, paragraph = paragraph, startChar = start, endChar = end,
                     color = color, note = note?.trim()?.ifEmpty { null }, excerpt = text.substring(start.coerceIn(0, text.length), end.coerceIn(0, text.length)).take(500),
@@ -217,10 +225,10 @@ class ReaderViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updateMark(mark: ReaderMarkEntity, note: String?, color: Int) {
-        viewModelScope.launch(Dispatchers.IO) { dao.updateMark(mark.id, note?.trim()?.ifEmpty { null }, color) }
+        viewModelScope.launch(db) { dao.updateMark(mark.id, note?.trim()?.ifEmpty { null }, color) }
     }
 
-    fun deleteMark(id: Long) { viewModelScope.launch(Dispatchers.IO) { dao.deleteMark(id) } }
+    fun deleteMark(id: Long) { viewModelScope.launch(db) { dao.deleteMark(id) } }
 
     // ---------- Búsqueda ----------
 

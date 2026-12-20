@@ -15,7 +15,14 @@ se indican como tales y **no** se dan por aprobadas.
   el PDF original" en la captura), corregido; (2) el PDF de prueba repetía casi las mismas líneas en las 3 páginas y la
   limpieza las quitó como encabezados (0 capítulos), así que se cambió el texto de prueba y el lector ahora avisa
   "no tiene texto" en vez de quedarse esperando.
-- Siguiente ejecución: correcciones + ajustes de lectura nuevos (`ajustesDeLectura`). Resultado pendiente.
+- **50655449897** (da5f202), API 29: `lectorEpubComoLibro` y `lectorPdfConPaginasOriginales` llegaron hasta el final
+  (PDF: 3 páginas originales dibujadas, marcador en la página 2, texto adaptable). Dos fallas:
+  - PDF: al borrar el libro en la limpieza de la prueba, el guardado diferido de la posición (400 ms) chocó con la
+    clave foránea y **cerró la app** (error del producto: también pasaría al borrar un libro recién leído). Ahora esas
+    escrituras se descartan si el libro ya no existe.
+  - `ajustesDeLectura`: el panel de ajustes se abría a media altura y la prueba tocaba fuera de él, cerrándolo. El panel
+    ahora se abre completo.
+- Siguiente ejecución: resultado pendiente.
 
 ## Lector tipo libro (2026-12-20) — local
 - `./gradlew :engine-text:test --offline` → EXIT 0. `ReaderTest` 6/6: segmentos idénticos al plan de narración (ida y

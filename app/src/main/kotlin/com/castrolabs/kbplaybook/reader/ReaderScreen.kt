@@ -92,6 +92,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -368,7 +369,7 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
         ReaderSheet.SEARCH -> ModalBottomSheet(onDismissRequest = { sheet = null }) {
             SearchSheet(vm, onGo = { pos -> sheet = null; chrome = false; goTo(vm, ui, pos, scope, pagerRef) })
         }
-        ReaderSheet.SETTINGS -> ModalBottomSheet(onDismissRequest = { sheet = null }) { SettingsSheet(prefs, ui.pdf != null, vm::updatePrefs) }
+        ReaderSheet.SETTINGS -> ModalBottomSheet(onDismissRequest = { sheet = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { SettingsSheet(prefs, ui.pdf != null, vm::updatePrefs) }
         null -> Unit
     }
 }
