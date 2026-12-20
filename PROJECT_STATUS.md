@@ -48,8 +48,8 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
 | Fase 8 | KB My Voice: escuchar y narrar con tu voz | **Probada** (emulador, paquete real) · descarga automática bloqueada | `myvoice-device` 47081356221 (RTF 0,84, 1 hilo); se instala desde archivo; publicación: D-030 |
 | Fase 8 | Diccionario de pronunciación | Implementada · emulador en CI | `PronunciationDictionaryTest` (5), `PronunciationStoreTest` (2), `PronunciationUiTest` |
 | UI | Mejoras del propietario (2026-12-03): logo más grande; biblioteca con vistas (portadas, cuadrícula, lista, estantes)/tamaño/orden explícitos, menú al mantener apretada la portada, «Todos mis libros», «Seleccionar», «Borrar» uno o varios; reproductor con barra del libro, tarjeta de capítulo y texto en vivo | Implementada · emulador en CI | `SeekMathTest` (4, JVM), `LibraryManageTest`, `PlayerUiTest.capituloVisibleTextoEnVivoYBarraDelLibro` |
-| Lector | Lector tipo libro EPUB/PDF: páginas, marcadores, resaltados, notas, búsqueda, escuchar desde aquí, PDF original (D-035) | EPUB **probado** en emulador (CI 50652767797, API 29); PDF corregido, CI pendiente | `ReaderTest` (6, JVM), `MigrationTest.migra3a4`, `ReaderUiTest` |
-| Lector | Ajustes de lectura: 8 fondos, noche automática, brillo, luz cálida, fuentes, espacios, teclas de volumen, toque, orientación | Implementada · emulador en CI | `ReaderUiTest.ajustesDeLectura` |
+| Lector | Lector tipo libro EPUB/PDF: páginas, marcadores, resaltados, notas, búsqueda, escuchar desde aquí, PDF original (D-035) | **Probada** en emulador (CI 50660661245, API 29 y 35) | `ReaderTest` (6, JVM), `MigrationTest.migra3a4`, `ReaderUiTest` |
+| Lector | Ajustes de lectura: 8 fondos, noche automática, brillo, luz cálida, fuentes, espacios, teclas de volumen, toque, orientación | **Probada** en emulador (CI 50660661245, API 29 y 35) | `ReaderUiTest.ajustesDeLectura` |
 | Fase 8 | Voz distinta para los diálogos (mismo paquete) | Implementada | `DialogueSplitterTest` (6), `DialogueSynthesizerTest` (3); escucha real: prueba del propietario |
 
 ## Decisiones pendientes del propietario
@@ -60,7 +60,7 @@ Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental �
    Kyutai permiten redistribuirlo — D-030. Opcional: modelo grande (24 capas) en lugar del estándar.
 
 ## Próxima acción
-Verificar en CI el lector tipo libro (`ReaderUiTest`, migración 3→4) y que el propietario lo pruebe en su teléfono.
+Que el propietario pruebe en su teléfono el lector tipo libro y sus ajustes (APK enviado 2026-12-20; CI 50660661245 en verde).
 Que el propietario pruebe en su teléfono las mejoras de biblioteca y reproductor (APK enviado 2026-12-03).
 Confirmar en CI la prueba `MyVoiceTest` y el arreglo de los controles externos (KI-040); decisión del propietario
 sobre la publicación del modelo de My Voice (D-030); medir Pocket TTS en un teléfono real (KI-042).

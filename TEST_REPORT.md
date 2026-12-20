@@ -27,7 +27,12 @@ se indican como tales y **no** se dan por aprobadas.
   en la fila horizontal y el toque de la prueba caía afuera. La prueba ahora activa cada control por su acción de
   accesibilidad. `PlayerUiTest` falló una vez en API 35 y pasó en el reintento automático (intermitente, sin cambios
   en el reproductor).
-- Siguiente ejecución: resultado pendiente.
+- **50660661245** (a3d4b2c): **verde completo**. API 29: 37 pruebas de la app aprobadas a la primera. API 35: aprobadas
+  en el reintento automático; en el primer intento `lectorEpubComoLibro` tocó la pantalla mientras las páginas se
+  recalculaban (no existía el pager en ese instante). La prueba ahora espera las páginas antes de abrir el menú.
+  Evidencia `lector_ajustes.txt` (ambos): `tema=NIGHT_WARM letra=MONO negrita=true margen=40 brillo=0.5 calida=0.3`,
+  teclas de volumen, toque con una mano, restablecer y brillo restaurado al cerrar: ok. `lector_pdf.txt`: 3 páginas
+  originales, marcador en la página 2, texto adaptable: ok.
 
 ## Lector tipo libro (2026-12-20) — local
 - `./gradlew :engine-text:test --offline` → EXIT 0. `ReaderTest` 6/6: segmentos idénticos al plan de narración (ida y

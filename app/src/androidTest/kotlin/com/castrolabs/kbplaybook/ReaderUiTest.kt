@@ -145,6 +145,8 @@ class ReaderUiTest {
     }
 
     private fun showChrome() {
+        // Si las páginas se están recalculando todavía no hay páginas que tocar.
+        if (compose.onAllNodesWithTag("reader_pdf_pager").fetchSemanticsNodes().isEmpty()) waitPages()
         if (compose.onAllNodesWithTag("reader_settings").fetchSemanticsNodes().isEmpty()) {
             compose.onNodeWithTag("reader_pager").performTouchInput { click(percentOffset(0.5f, 0.5f)) }
             waitTag("reader_settings", 5_000)
