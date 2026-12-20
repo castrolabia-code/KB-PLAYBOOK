@@ -155,7 +155,11 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val widthPx = constraints.maxWidth
                     HorizontalPager(pager, Modifier.fillMaxSize().testTag("reader_pdf_pager"), userScrollEnabled = zoom <= 1.01f, beyondViewportPageCount = 1) { index ->
-                        val bmp by produceState<Bitmap?>(null, index, widthPx) { value = pages.render(index, (widthPx * 1.5f).roundToInt()) }
+                        var failed by remember(index, widthPx) { mutableStateOf(false) }
+                        val bmp by produceState<Bitmap?>(null, index, widthPx) {
+                            value = pages.render(index, (widthPx * 1.5f).roundToInt())
+                            if (value == null) failed = true
+                        }
                         Box(
                             Modifier.fillMaxSize()
                                 .pointerInput(index) {
@@ -183,7 +187,8 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
                             contentAlignment = Alignment.Center,
                         ) {
                             val b = bmp
-                            if (b == null) CircularProgressIndicator(color = colors.accent)
+                            if (b == null && failed) Text(stringResource(R.string.reader_pdf_unavailable), color = colors.muted, modifier = Modifier.padding(24.dp))
+                            else if (b == null) CircularProgressIndicator(color = colors.accent)
                             else Image(
                                 b.asImageBitmap(), contentDescription = stringResource(R.string.reader_pdf_page, index + 1, pages.count),
                                 contentScale = ContentScale.Fit,

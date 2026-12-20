@@ -508,6 +508,7 @@
     <string name="perf_less_motion">fewer animations</string>
     <string name="reader_open">Read</string>
     <string name="reader_preparing">Preparing pages…</string>
+    <string name="reader_no_text">This book has no text to show.</string>
     <string name="reader_page">Page %1$d of %2$d</string>
     <string name="reader_percent">%1$d%%</string>
     <string name="reader_contents">Contents</string>

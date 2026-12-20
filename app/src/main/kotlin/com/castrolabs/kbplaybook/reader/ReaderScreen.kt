@@ -186,6 +186,10 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
                 }
             }
             val pages = ui.pages
+            if (pages.isEmpty() && !ui.paginating && ui.pagesKey == key) {
+                // Ya se paginó y no hay nada (libro sin texto): un aviso en lugar de esperar para siempre.
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) { Text(stringResource(R.string.reader_no_text), color = colors.muted) }
+            } else
             // Mientras se recalculan (otra letra o tamaño de pantalla) no se muestran páginas viejas con el estilo nuevo.
             if (pages.isEmpty() || ui.paginating) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {

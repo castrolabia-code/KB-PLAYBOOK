@@ -41,6 +41,24 @@ class ReaderUiTest {
     private val graph get() = (ctx.applicationContext as KbApp).graph
     private val ids = mutableListOf<String>()
     private val log = StringBuilder()
+    private var name = "epub"
+
+    /** Estado del lector para el informe si una espera falla. */
+    private fun state(): String {
+        var s = ""
+        compose.runOnUiThread {
+            val ui = androidx.lifecycle.ViewModelProvider(compose.activity)[com.castrolabs.kbplaybook.reader.ReaderViewModel::class.java].ui.value
+            s = "loading=${ui.loading} error=${ui.error} pdf=${ui.pdf != null} pdfMode=${ui.pdfPagesMode} pages=${ui.pages.size} paginating=${ui.paginating} " +
+                "key=${ui.pagesKey} chapters=${ui.doc?.chapters?.size} chars=${ui.doc?.totalChars} pos=${ui.position}"
+        }
+        return s
+    }
+
+    private fun <T> diag(step: String, block: () -> T): T = try { block() } catch (e: Throwable) {
+        log.append("FALLA en $step: ${state()}\n")
+        runCatching { Evidence.screenshot("lector_falla_$name") }
+        throw e
+    }
 
     private val parrafo = "Era una mañana tranquila en la ciudad de prueba y la lectora abrió el libro sintético por primera vez. " +
         "Cada oración de este texto existe solamente para llenar páginas y comprobar que el lector las pasa como un libro. " +
@@ -125,7 +143,8 @@ class ReaderUiTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync { graph.playback.stop() }
         if (ids.isNotEmpty()) graph.library.remove(ids)
         graph.voiceSettings.source = VoiceSource.NEURAL
-        Evidence.text("lector.txt", log.toString())
+        graph.readerPrefs.update { com.castrolabs.kbplaybook.reader.ReaderPrefs() }
+        Evidence.text("lector_${name}.txt", log.toString())
     }
 
     @Test
@@ -227,19 +246,29 @@ class ReaderUiTest {
         // Escuchar desde aquí: el narrador arranca en este libro y capítulo.
         showChrome()
         compose.onNodeWithTag("reader_listen").performClick()
-        compose.waitUntil(15_000) { graph.playback.now.value.book?.id == book.id }
-        assertEquals(1, graph.playback.now.value.currentChapter)
+        // El capítulo actual lo informa la narración al arrancar, un instante después de elegir el libro.
+        diag("escuchar desde aquí (capítulo ${graph.playback.now.value.currentChapter})") {
+            compose.waitUntil(20_000) { graph.playback.now.value.let { it.book?.id == book.id && it.currentChapter == 1 } }
+        }
         log.append("escuchar_desde_aqui=capitulo_2\n")
     }
 
     @Test
     fun lectorPdfConPaginasOriginales() {
+        name = "pdf"
         val book = runBlocking { graph.library.import(Uri.fromFile(pdf()), false, null) {} }
         ids += book.id
         openFromLibrary(book.title)
         waitTag("reader_pdf_pager", 20_000)
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("reader_page_number").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1 to 3, pageNumber())
+        // La página original ya dibujada (imagen), no el indicador de carga.
+        diag("dibujar página PDF") {
+            compose.waitUntil(15_000) {
+                compose.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.expectValue(SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Image))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+        }
         Evidence.screenshot("lector_pdf_pagina1")
         compose.onNodeWithTag("reader_pdf_pager").performTouchInput { click(percentOffset(0.92f, 0.5f)) }
         compose.waitUntil(5_000) { pageNumber().first == 2 }
@@ -254,8 +283,7 @@ class ReaderUiTest {
 
         // Pasar a texto adaptable y volver.
         compose.onNodeWithTag("reader_pdf_text").performClick()
-        waitTag("reader_pager", 20_000)
-        waitPages()
+        diag("texto adaptable") { waitTag("reader_pager", 20_000); waitPages() }
         Evidence.screenshot("lector_pdf_texto")
         showChrome()
         compose.onNodeWithTag("reader_pdf_pages").performClick()
