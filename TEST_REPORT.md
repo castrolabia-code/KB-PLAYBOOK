@@ -22,6 +22,11 @@ se indican como tales y **no** se dan por aprobadas.
     escrituras se descartan si el libro ya no existe.
   - `ajustesDeLectura`: el panel de ajustes se abría a media altura y la prueba tocaba fuera de él, cerrándolo. El panel
     ahora se abre completo.
+- **50658101321** (b6b5e4d), API 29 y 35: `lectorEpubComoLibro` y `lectorPdfConPaginasOriginales` **aprobadas** en
+  ambos. `ajustesDeLectura` falló (`expected NIGHT_WARM but was DAY`): el fondo "Noche cálida" queda fuera de pantalla
+  en la fila horizontal y el toque de la prueba caía afuera. La prueba ahora activa cada control por su acción de
+  accesibilidad. `PlayerUiTest` falló una vez en API 35 y pasó en el reintento automático (intermitente, sin cambios
+  en el reproductor).
 - Siguiente ejecución: resultado pendiente.
 
 ## Lector tipo libro (2026-12-20) — local

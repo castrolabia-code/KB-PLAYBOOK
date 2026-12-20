@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -134,6 +135,12 @@ class ReaderUiTest {
     /** Tecla atrás real: cierra la hoja inferior abierta (que vive en su propia ventana). */
     private fun back() {
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        compose.waitForIdle()
+    }
+
+    /** Activa el control por su acción de accesibilidad (como TalkBack): no depende de que esté a la vista. */
+    private fun androidx.compose.ui.test.SemanticsNodeInteraction.tapAction() {
+        performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitForIdle()
     }
 
@@ -310,16 +317,16 @@ class ReaderUiTest {
         showChrome()
         compose.onNodeWithTag("reader_settings").performClick()
         waitTag("reader_settings_sheet", 5_000)
-        compose.onNodeWithTag("reader_theme_NIGHT_WARM").performScrollTo().performClick()
-        compose.onNodeWithTag("reader_bold").performScrollTo().performClick()
-        compose.onNodeWithTag("reader_font_4").performScrollTo().performClick()
-        compose.onNodeWithTag("reader_margin_3").performScrollTo().performClick()
-        compose.onNodeWithTag("reader_brightness_system").performScrollTo().performClick()
+        compose.onNodeWithTag("reader_theme_NIGHT_WARM").performScrollTo().tapAction()
+        compose.onNodeWithTag("reader_bold").performScrollTo().tapAction()
+        compose.onNodeWithTag("reader_font_4").performScrollTo().tapAction()
+        compose.onNodeWithTag("reader_margin_3").performScrollTo().tapAction()
+        compose.onNodeWithTag("reader_brightness_system").performScrollTo().tapAction()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("reader_brightness").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("reader_warmth").performScrollTo().performTouchInput { click(percentOffset(0.5f, 0.5f)) }
-        compose.onNodeWithTag("reader_tap_1").performScrollTo().performClick()
-        compose.onNodeWithTag("reader_volume_keys").performScrollTo().performClick()
-        compose.onNodeWithTag("reader_show_clock").performScrollTo().performClick()
+        compose.onNodeWithTag("reader_tap_1").performScrollTo().tapAction()
+        compose.onNodeWithTag("reader_volume_keys").performScrollTo().tapAction()
+        compose.onNodeWithTag("reader_show_clock").performScrollTo().tapAction()
         val p = graph.readerPrefs.state.value
         assertEquals(com.castrolabs.kbplaybook.reader.ReaderTheme.NIGHT_WARM, p.theme)
         assertTrue("negrita", p.bold)
@@ -363,7 +370,7 @@ class ReaderUiTest {
         showChrome()
         compose.onNodeWithTag("reader_settings").performClick()
         waitTag("reader_settings_sheet", 5_000)
-        compose.onNodeWithTag("reader_reset").performScrollTo().performClick()
+        compose.onNodeWithTag("reader_reset").performScrollTo().tapAction()
         assertEquals(com.castrolabs.kbplaybook.reader.ReaderPrefs(), graph.readerPrefs.state.value)
         back()
         // Al cerrar el lector, la ventana vuelve al brillo del sistema.
