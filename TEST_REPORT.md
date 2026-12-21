@@ -73,6 +73,9 @@ con "atrás" (los tres registros de evidencia llegan hasta ese paso); el mismo c
 Foco de ventana tras cerrar la hoja en API 35, como en 50709477900: ahora la prueba espera el foco después de cada
 cierre de panel.
 
+### CI 50773962128 (6323bd7, espera de foco tras cerrar paneles): **todo en verde**
+Compilación/unitarias/lint, emulador API 35 y emulador API 29: `success` los tres trabajos.
+
 ### Prueba del propietario en el teléfono (2026-12-21)
 Galaxy S23 FE, APK de la fase 9.1, narrador M1: "funciona muy bien" y "ya no calienta". Confirmación cualitativa (sin
 temperaturas medidas).
