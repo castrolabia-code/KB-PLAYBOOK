@@ -2,7 +2,8 @@
 
 ## [Sin publicar] — fase 8 en curso
 
-### Fase 9.1 — calor, números, eficiencia de voces y controles del lector (2026-12-21, D-036)
+### Fase 9.1 — calor, números, eficiencia de voces y controles del lector (2026-12-21, D-036) — **cerrada**
+- **Cierre:** aceptada por el propietario el 2026-12-21; CI 50777248986 en verde.
 - **Calentamiento (Supertonic M1):** en pausa no se genera audio; búfer con umbral alto y bajo (el motor descansa
   hasta que hace falta); descansos según el estado térmico de Android; como máximo 2 hilos en narración (1 con calor
   moderado); espera activa de ONNX Runtime desactivada; una sola síntesis neuronal a la vez (la preparación espera

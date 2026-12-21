@@ -441,3 +441,7 @@ comprobarlo en un teléfono físico". Decisiones de implementación:
 - **Calidad intacta:** no se tocan los pasos de difusión de Supertonic (5) ni la voz; los hilos solo cambian la velocidad.
 - **Sin NNAPI/XNNPACK por ahora:** no hay forma de medirlos con validez en el emulador de CI y el pedido exige no inventar.
 - Las cifras de CI son del emulador; el problema térmico sigue **abierto** hasta la prueba del propietario en su teléfono.
+
+**Cierre (2026-12-21):** el propietario aceptó explícitamente cerrar la fase 9.1 ("Cerrar fase 9.1") después de probar
+el APK en su S23 FE ("funciona muy bien", "ya no calienta") y con la CI 50777248986 en verde (incluye siglas y
+direcciones web). La lectura en desplazamiento continuo (KI-050) queda fuera del cierre.

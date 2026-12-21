@@ -1,6 +1,6 @@
 # Estado del proyecto — KB-PLAYBOOK
 
-**Última actualización:** 2026-12-21 · **Fase activa:** 9.1 (calor, números, eficiencia de voces y controles del lector, D-036) dentro de la 9 (D-034); 1 a 8 esperan la prueba en el teléfono · **Rama:** `claude/serene-galileo-gxbtyp`
+**Última actualización:** 2026-12-21 · **Fase activa:** 9 (D-034); **9.1 cerrada** con aceptación del propietario (2026-12-21); 1 a 8 esperan la prueba en el teléfono · **Rama:** `claude/serene-galileo-gxbtyp`
 
 ## Resumen
 - **Fases 0 a 3 verificadas en CI** (ejecución verde 46975284340). **Fases 4 y 5**: compilación, lint y 13 de 14 pruebas instrumentadas en verde; la 14.ª (`PlayerUiTest`) fallaba por un error de la propia prueba (hilo), corregido en la fase 6.
@@ -9,20 +9,25 @@
   (narración audible, RTF real, importación de sus libros).
 - Voz predeterminada: Daniela (es-AR). 18 voces en el catálogo (D-012). Licencias de venta: ver D-001 y D-008.
 
-## Fase 9.1 (2026-12-21)
+## Fase 9.1 (2026-12-21) — **CERRADA**
+Cerrada el 2026-12-21 con la aceptación explícita del propietario ("Cerrar fase 9.1") tras la CI 50777248986 en verde
+(compilación, API 29 y API 35) y su prueba en el S23 FE.
+
 | Parte | Estado | Evidencia |
 |---|---|---|
 | Calentamiento: gobernador térmico, sin inferencia en pausa, espera activa apagada, ≤ 2 hilos | **Probada** en emulador y **confirmada por el propietario en el S23 FE** ("ya no calienta") | CI 50709477900 y 50719245637: `ThermalGovernorTest`, `supertonic_threads.txt` (PERFORMANCE_REPORT §5) |
-| KB Smart Pronunciation | **Probada** (JVM, 16 pruebas; emulador API 29 y 35; audio real con M1) | La CI 50713620835 encontró un error solo de Android (`\G` en regex), corregido; `SpeechNormalizerDeviceTest` y `NeuralNarrationTest.c2` aprobadas en CI 50719245637 |
+| KB Smart Pronunciation (v2: siglas, direcciones web y correos) | **Probada** (JVM, 18 pruebas; emulador API 29 y 35; audio real con M1) | La CI 50713620835 encontró un error solo de Android (`\G` en regex), corregido; `SpeechNormalizerDeviceTest` y `NeuralNarrationTest.c2` aprobadas en CI 50719245637; siglas y web en CI 50777248986 |
 | Eficiencia de voces en Voice Lab | **Probada** (JVM y emulador) | `VoiceEfficiencyTest` JVM 4/4; instrumentada aprobada en CI 50713620835 (7 voces, PERFORMANCE_REPORT §5.g) |
 | Controles inmersivos del lector y panel rápido | **Probada** (API 29 y 35) | `ReaderUiTest.controlesInmersivos` en CI 50719245637 |
-| Lectura en desplazamiento continuo | Pendiente | KI-050 |
+| Lectura en desplazamiento continuo | Pendiente (fuera del cierre, queda para otra fase) | KI-050 |
 
 **Devolución del propietario (2026-12-21):** probó el APK de la fase 9.1 y dijo "funciona muy bien". Después confirmó: "ya no
 calienta" con M1 en su S23 FE (KI-051 resuelto, confirmación sin temperaturas medidas).
 
-**Pendiente del propietario:** probar el APK en el S23 FE con M1 (calor en narración larga, en pausa y con la pantalla
-apagada), correr "Medir en este teléfono" en Voice Lab y escuchar los números con M1.
+**Opcional para el propietario:** correr "Medir en este teléfono" en Voice Lab para ver categorías de eficiencia medidas en el
+S23 FE, y escuchar siglas y direcciones web con M1.
+
+**Próximo paso propuesto:** preparación para Play Store (decisiones pendientes D-001, D-008, D-024 y D-030 del propietario).
 
 ## Estado por función
 Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental · Bloqueada.
