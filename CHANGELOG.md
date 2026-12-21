@@ -20,6 +20,10 @@
   completa sin repaginar ni mover la página; opción de fijarlos; barra superior (volver, título, capítulo, ⋮, Aa) y
   barra inferior (progreso, Índice, Marcadores, Buscar, Escuchar, Ajustes) con animaciones; alineación justificada o
   a la izquierda; panel propio para las páginas originales del PDF.
+- KB Smart Pronunciation v2 (pedido del propietario tras probarlo): **siglas** («C.A.B.A.» → «Caba», «F.B.I.»/«DNI» letra
+  por letra) y **direcciones web y correos** («www.googe.com» → «doble ve doble ve doble ve punto googe punto com»).
+  Dos reglas nuevas que se pueden apagar en Voice Lab. Cambia la versión del normalizador: los segmentos con números,
+  siglas o direcciones se vuelven a generar una vez.
 - CI: `myvoice-device` falla porque venció el artefacto que usa (KI-048).
 
 ### Agregado

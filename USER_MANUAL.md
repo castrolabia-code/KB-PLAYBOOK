@@ -87,6 +87,10 @@ Descargá voces, escuchalas con tu propio texto y elegí la voz global. En la fi
   «Siglo XIX» → *siglo diecinueve*, «Felipe II» → *Felipe segundo*, «25/05/1810» → *veinticinco de mayo de mil
   ochocientos diez*, «120 km/h» → *ciento veinte kilómetros por hora*, «5 mg» → *cinco miligramos*, «Dr. Pérez» →
   *doctor Pérez*; también horas, monedas, fracciones, rangos, teléfonos y códigos.
+- **Siglas:** «C.A.B.A.» → *Caba*; las que no se pueden pronunciar van letra por letra: «F.B.I.» → *efe be i*,
+  «DNI» → *de ene i*. Las que ya se leen como palabra («UBA», «NASA») quedan igual.
+- **Direcciones web y correos:** «www.googe.com» → *doble ve doble ve doble ve punto googe punto com*;
+  «juan.perez@correo.com.ar» → *juan punto perez arroba correo punto com punto a erre*. El «https://» no se lee.
 - Funciona sin conexión y con todas las voces. El texto que leés no cambia: solo cambia lo que se pronuncia.
 - En Voice Lab podés probar cualquier frase y escucharla, activar o desactivar cada regla, elegir si la coma es
   decimal, cómo leer «$» y si el día 1 se lee «primero de mayo» o «uno de mayo». Cuando el caso es ambiguo, la app no inventa: lee los

@@ -77,6 +77,12 @@ cierre de panel.
 Galaxy S23 FE, APK de la fase 9.1, narrador M1: "funciona muy bien" y "ya no calienta". Confirmación cualitativa (sin
 temperaturas medidas).
 
+### KB Smart Pronunciation v2: siglas y direcciones web (2026-12-21) — local
+Pedido del propietario tras su prueba ("solo falla en las siglas, ejemplo C.A.B.A., o www.googe.com").
+`./gradlew :engine-text:test --offline`: salida 0, `SpeechNormalizerTest` 18/18 (nuevas: `siglas`,
+`direccionesWebYCorreos`). `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:compileDebugAndroidTestKotlin`: salida 0.
+`SpeechNormalizerDeviceTest` suma 4 casos (siglas, correo y web) para el emulador.
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.

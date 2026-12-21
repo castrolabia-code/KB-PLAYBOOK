@@ -733,4 +733,6 @@
     <string name="reader_marks_short">Marcadores</string>
     <string name="reader_search_short">Buscar</string>
     <string name="eff_uncategorized">Sem categoria (consumo não mensurável)</string>
+    <string name="kn_rule_acronyms">Siglas (C.A.B.A., DNI)</string>
+    <string name="kn_rule_urls">Endereços web e e-mails</string>
 </resources>

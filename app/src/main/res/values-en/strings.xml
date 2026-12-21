@@ -722,4 +722,6 @@
     <string name="reader_marks_short">Bookmarks</string>
     <string name="reader_search_short">Search</string>
     <string name="eff_uncategorized">No category (usage not measurable)</string>
+    <string name="kn_rule_acronyms">Acronyms (C.A.B.A., DNI)</string>
+    <string name="kn_rule_urls">Web addresses and emails</string>
 </resources>

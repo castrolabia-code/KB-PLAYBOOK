@@ -6,6 +6,10 @@ import java.security.MessageDigest
 enum class NormRule {
     ABBREVIATIONS, PHONES, DATES, TIMES, CURRENCY, PERCENT, UNITS, ROMAN, ORDINALS,
     RANGES, FRACTIONS, DECIMALS, NEGATIVES, CODES, CARDINALS,
+    /** Siglas: "C.A.B.A." → "Caba", "F.B.I." / "DNI" → letra por letra. */
+    ACRONYMS,
+    /** Direcciones web y correos: "www.ejemplo.com" → "doble ve doble ve doble ve punto ejemplo punto com". */
+    URLS,
 }
 
 /** Separador decimal: automático (convención hispana, con "3.14" leído como decimal), coma o punto. */
@@ -84,7 +88,7 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
             if (out.isNotEmpty() && out.last().isLetterOrDigit() && spoken.firstOrNull()?.isLetterOrDigit() == true) spoken = " $spoken"
             if (m.end < text.length && text[m.end].isLetterOrDigit() && spoken.lastOrNull()?.isLetterOrDigit() == true) spoken = "$spoken "
             // Abreviatura al final de la frase: conserva el punto para la entonación.
-            if (m.rule == NormRule.ABBREVIATIONS && text[m.end - 1] == '.' && text.substring(m.end).isBlank()) spoken = "$spoken."
+            if ((m.rule == NormRule.ABBREVIATIONS || m.rule == NormRule.ACRONYMS) && text[m.end - 1] == '.' && text.substring(m.end).isBlank()) spoken = "$spoken."
             val start = out.length
             out.append(spoken)
             reps += Replacement(i, m.end, start, out.length, m.rule)
@@ -98,10 +102,12 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
     private fun matchAt(t: String, i: Int, centuryCtx: Boolean): Match? {
         val c = t[i]
         if (c.isLetter() || c == '.') {
+            if (options.on(NormRule.URLS) && c.isLetterOrDigit()) webAddress(t, i)?.let { return it }
             if (options.on(NormRule.ABBREVIATIONS)) abbreviation(t, i)?.let { return it }
             if (options.on(NormRule.CURRENCY)) currency(t, i)?.let { return it }
             if (options.on(NormRule.ROMAN)) roman(t, i, centuryCtx)?.let { return it }
             if (options.on(NormRule.CODES)) letterCode(t, i)?.let { return it }
+            if (options.on(NormRule.ACRONYMS)) acronym(t, i)?.let { return it }
             return null
         }
         if (c == '+' || c == '(') {
@@ -485,6 +491,107 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
         }
     }
 
+    // ------------------------------------------------------------------ siglas
+
+    /**
+     * Siglas en mayúsculas. Con puntos ("C.A.B.A.", "F.B.I."): si se pueden pronunciar como palabra de al menos tres
+     * letras se leen así ("Caba", "Onu"); si no, letra por letra ("efe be i", "ese a"). Sin puntos ("DNI", "ADN") solo se
+     * deletrean las que no se pueden pronunciar: "UBA" o "NASA" quedan como están. Las iniciales de un nombre con
+     * espacios ("J. R. R. Tolkien") no se tocan.
+     */
+    private fun acronym(t: String, i: Int): Match? {
+        if (!t[i].isUpperCase()) return null
+        // Con puntos: letra + punto, repetido, sin espacios.
+        var j = i
+        val dotted = StringBuilder()
+        while (j + 1 < t.length && t[j].isUpperCase() && t[j + 1] == '.') { dotted.append(t[j]); j += 2 }
+        if (dotted.isNotEmpty() && j < t.length && t[j].isUpperCase() && (j + 1 >= t.length || !t[j + 1].isLetterOrDigit())) { dotted.append(t[j]); j++ }
+        if (dotted.length >= 2 && (j >= t.length || !t[j].isLetterOrDigit())) {
+            val w = dotted.toString()
+            val spoken = if (w.length >= 3 && pronounceable(w)) w.first() + w.drop(1).lowercase() else spell(w)
+            return Match(j, spoken, NormRule.ACRONYMS)
+        }
+        // Sin puntos: palabra entera en mayúsculas, 2 a 5 letras.
+        val w = wordAt(t, i)
+        if (w.length !in 2..5 || !w.all { it.isUpperCase() }) return null
+        if (pronounceable(w)) return null
+        // Números romanos válidos ("XIX", "CD") quedan para su propia regla.
+        if (w.all { it in "IVXLCDM" } && SpanishNumbers.roman(w) != null) return null
+        return Match(i + w.length, spell(w), NormRule.ACRONYMS)
+    }
+
+    private fun pronounceable(w: String) = SYLLABLES.matches(w.lowercase())
+
+    private fun spell(w: String) = w.lowercase().map { LETTER_NAMES[it] ?: it.toString() }.joinToString(" ")
+
+    // ------------------------------------------------------------------ direcciones web y correos
+
+    /**
+     * "www.ejemplo.com", "https://ejemplo.com.ar/ruta", "nombre@correo.com". Sin "www." ni "http" solo se toma como
+     * dirección si termina en un dominio conocido (para no confundir "fin.Luego" con una web). El "https://" no se lee.
+     */
+    private fun webAddress(t: String, i: Int): Match? {
+        val m = WEB_RE.matchAt(t, i) ?: return null
+        var v = m.value
+        // La puntuación final pertenece a la oración, no a la dirección.
+        while (v.isNotEmpty() && v.last() in ".,;:!?)]»\"'") v = v.dropLast(1)
+        if (v.isEmpty() || (i + v.length < t.length && t[i + v.length].isLetterOrDigit())) return null
+        val lower = v.lowercase()
+        val isEmail = '@' in v
+        val explicit = lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("www.")
+        val host = lower.removePrefix("https://").removePrefix("http://").substringBefore('/').substringAfter('@')
+        val tld = host.substringAfterLast('.', "")
+        if (!host.contains('.') || (!explicit && !isEmail && tld !in KNOWN_TLDS)) return null
+        return Match(i + v.length, speakAddress(v), NormRule.URLS)
+    }
+
+    private fun speakAddress(v: String): String {
+        var rest = v
+        for (scheme in listOf("https://", "http://", "HTTPS://", "HTTP://")) rest = rest.removePrefix(scheme)
+        val hostEnd = rest.indexOf('/').let { if (it < 0) rest.length else it }
+        val host = rest.substring(0, hostEnd)
+        val path = rest.substring(hostEnd)
+        val words = ArrayList<String>()
+        val labels = host.split('.')
+        labels.forEachIndexed { k, label ->
+            if (k > 0) words += "punto"
+            val at = label.indexOf('@')
+            if (at >= 0) {
+                words += token(label.substring(0, at)); words += "arroba"; words += token(label.substring(at + 1))
+            } else if (label.equals("www", ignoreCase = true)) {
+                words += "doble ve doble ve doble ve"
+            } else if (k == labels.lastIndex && k > 0 && label.length == 2 && label.all { it.isLetter() }) {
+                words += spell(label) // dominios de país: ".ar" → "a erre"
+            } else words += token(label)
+        }
+        for (part in path.split('/').drop(1)) {
+            words += "barra"
+            if (part.isNotEmpty()) words += token(part)
+        }
+        return words.filter { it.isNotBlank() }.joinToString(" ")
+    }
+
+    /** Un tramo de la dirección: palabras tal cual, guiones y símbolos en palabras, números en cifras leídas. */
+    private fun token(s: String): String = buildList {
+        val sb = StringBuilder()
+        fun flush() { if (sb.isNotEmpty()) { add(sb.toString().lowercase()); sb.clear() } }
+        var k = 0
+        while (k < s.length) {
+            val c = s[k]
+            when {
+                c.isDigit() -> {
+                    flush()
+                    val d = s.substring(k).takeWhile { it.isDigit() }
+                    add(if (d.length <= 6) SpanishNumbers.cardinal(d.toLong()) else SpanishNumbers.digits(d)); k += d.length; continue
+                }
+                c.isLetter() -> sb.append(c)
+                else -> { flush(); SYMBOL_NAMES[c]?.let { add(it) } }
+            }
+            k++
+        }
+        flush()
+    }.joinToString(" ")
+
     private val letterCodeRe = Regex("(\\p{L}+)-?(\\d+)(?![\\p{L}\\p{N}])")
 
     private fun letterCode(t: String, i: Int): Match? {
@@ -543,7 +650,7 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
 
     companion object {
         /** Versión de las reglas: entra en la clave de caché del audio de los segmentos que cambian. */
-        const val VERSION = "1"
+        const val VERSION = "2"
 
         private val CURRENCY_SYMBOLS = setOf('$', '€', '£')
         private val CONTINUE_CTX = setOf("y", "e", "o", "u", "al", "a", "hasta", "del", "entre", "siglos", "siglo", "s")
@@ -563,6 +670,27 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
             "contra", "según", "tras", "ante", "bajo", "es", "son", "fue", "era", "más", "menos", "como", "cuando", "si",
             "no", "ya", "se", "lo", "la", "las", "los", "el", "un", "una", "le", "les", "me", "te", "nos",
         )
+        /** Sílabas posibles en español: ataque (simple o grupo) + 1–2 vocales + coda opcional. */
+        private val SYLLABLES = Regex("(?:(?:[bcdfgkpt][lr]|ch|[bcdfghjklmnñpqrstvwxyz])?[aeiouáéíóúü]{1,2}(?:[nlrbdmc]s|[nslrdzxpcbmgt])?)+")
+
+        private val LETTER_NAMES = mapOf(
+            'a' to "a", 'b' to "be", 'c' to "ce", 'd' to "de", 'e' to "e", 'f' to "efe", 'g' to "ge", 'h' to "hache",
+            'i' to "i", 'j' to "jota", 'k' to "ka", 'l' to "ele", 'm' to "eme", 'n' to "ene", 'ñ' to "eñe", 'o' to "o",
+            'p' to "pe", 'q' to "cu", 'r' to "erre", 's' to "ese", 't' to "te", 'u' to "u", 'v' to "ve", 'w' to "doble ve",
+            'x' to "equis", 'y' to "ye", 'z' to "zeta",
+        )
+
+        private val SYMBOL_NAMES = mapOf('-' to "guion", '_' to "guion bajo", '@' to "arroba", '=' to "igual", '&' to "y", '~' to "virgulilla", '+' to "más")
+
+        private val WEB_RE = Regex(
+            "(?:[Hh][Tt][Tt][Pp][Ss]?://)?[\\p{L}\\d][\\p{L}\\d._+\\-]*(?:@[\\p{L}\\d\\-]+)?(?:\\.[\\p{L}\\d\\-]+)+(?:/[^\\s]*)?",
+        )
+
+        private val KNOWN_TLDS = setOf(
+            "com", "net", "org", "edu", "gob", "gov", "info", "io", "app", "dev", "tv", "ar", "es", "mx", "cl", "uy", "py",
+            "pe", "co", "bo", "ve", "ec", "br", "us", "uk", "eu", "fr", "it", "de", "pt",
+        )
+
         private val ABBREVIATIONS: List<Pair<String, String>> = listOf(
             "EE. UU." to "Estados Unidos", "EE.UU." to "Estados Unidos", "a. C." to "antes de Cristo", "d. C." to "después de Cristo",
             "a.C." to "antes de Cristo", "d.C." to "después de Cristo", "p. ej." to "por ejemplo", "n.º" to "número", "N.º" to "número",

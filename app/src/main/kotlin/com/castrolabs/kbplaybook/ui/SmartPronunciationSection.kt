@@ -104,6 +104,8 @@ private fun SwitchRow(label: String, value: Boolean, tag: String, onChange: (Boo
 
 private fun ruleLabel(r: NormRule): Int = when (r) {
     NormRule.ABBREVIATIONS -> R.string.kn_rule_abbreviations
+    NormRule.ACRONYMS -> R.string.kn_rule_acronyms
+    NormRule.URLS -> R.string.kn_rule_urls
     NormRule.PHONES -> R.string.kn_rule_phones
     NormRule.DATES -> R.string.kn_rule_dates
     NormRule.TIMES -> R.string.kn_rule_times

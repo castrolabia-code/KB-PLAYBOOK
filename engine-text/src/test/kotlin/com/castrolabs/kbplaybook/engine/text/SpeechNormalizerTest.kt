@@ -42,6 +42,33 @@ class SpeechNormalizerTest {
     }
 
     @Test
+    fun siglas() {
+        assertEquals("vivo en caba.", say("Vivo en C.A.B.A."))
+        assertEquals("vivo en caba desde hace años", say("Vivo en C.A.B.A desde hace años"))
+        assertEquals("lo investigó el efe be i ayer", say("Lo investigó el F.B.I. ayer"))
+        assertEquals("la onu votó", say("La O.N.U. votó"))
+        assertEquals("trajo el de ene i", say("Trajo el DNI"))
+        assertEquals("una prueba de a de ene", say("Una prueba de ADN"))
+        // Pronunciables, nombres con iniciales y romanos quedan como están.
+        assertEquals("estudia en la uba", say("Estudia en la UBA"))
+        assertEquals("la nasa lo confirmó", say("La NASA lo confirmó"))
+        assertEquals("j. r. r. tolkien", say("J. R. R. Tolkien"))
+        assertEquals("siglo diecinueve", say("Siglo XIX"))
+        assertEquals("estados unidos.", say("EE. UU."))
+    }
+
+    @Test
+    fun direccionesWebYCorreos() {
+        assertEquals("entrá a doble ve doble ve doble ve punto googe punto com", say("Entrá a www.googe.com"))
+        assertEquals("entrá a doble ve doble ve doble ve punto googe punto com.", say("Entrá a www.googe.com."))
+        assertEquals("ver ejemplo punto com punto a erre barra libros barra dos mil veinticuatro", say("Ver https://ejemplo.com.ar/libros/2024"))
+        assertEquals("escribí a juan punto perez arroba correo punto com", say("Escribí a juan.perez@correo.com"))
+        assertEquals("está en mi guion sitio punto org, entrá", say("Está en mi-sitio.org, entrá"))
+        // Sin "www." ni dominio conocido no es una dirección.
+        assertEquals("fin.luego", say("fin.Luego"))
+    }
+
+    @Test
     fun cardinales() {
         val c = { v: Long -> SpanishNumbers.cardinal(v) }
         assertEquals("cero", c(0)); assertEquals("quince", c(15)); assertEquals("dieciséis", c(16)); assertEquals("veintiuno", c(21))

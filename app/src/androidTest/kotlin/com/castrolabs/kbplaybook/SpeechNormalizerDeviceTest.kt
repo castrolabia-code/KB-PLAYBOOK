@@ -31,6 +31,11 @@ class SpeechNormalizerDeviceTest {
             "Iba a 120 km/h por la ruta." to "iba a ciento veinte kilómetros por hora por la ruta.",
             "Tomó 5 mg por día." to "tomó cinco miligramos por día.",
             "Lo atendió el Dr. Pérez ayer." to "lo atendió el doctor pérez ayer.",
+            // Pedido del propietario: siglas y direcciones web.
+            "Vivo en C.A.B.A. desde chico." to "vivo en caba desde chico.",
+            "Trajo el DNI y el F.B.I. también." to "trajo el de ene i y el efe be i también.",
+            "Entrá a www.googe.com y buscalo." to "entrá a doble ve doble ve doble ve punto googe punto com y buscalo.",
+            "Escribí a juan.perez@correo.com.ar hoy." to "escribí a juan punto perez arroba correo punto com punto a erre hoy.",
         )
         val out = StringBuilder()
         cases.forEach { (input, expected) ->
