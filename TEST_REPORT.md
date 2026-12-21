@@ -73,6 +73,10 @@ con "atrás" (los tres registros de evidencia llegan hasta ese paso); el mismo c
 Foco de ventana tras cerrar la hoja en API 35, como en 50709477900: ahora la prueba espera el foco después de cada
 cierre de panel.
 
+### Prueba del propietario en el teléfono (2026-12-21)
+Galaxy S23 FE, APK de la fase 9.1, narrador M1: "funciona muy bien" y "ya no calienta". Confirmación cualitativa (sin
+temperaturas medidas).
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.

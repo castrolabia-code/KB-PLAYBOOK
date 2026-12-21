@@ -12,14 +12,14 @@
 ## Fase 9.1 (2026-12-21)
 | Parte | Estado | Evidencia |
 |---|---|---|
-| Calentamiento: gobernador térmico, sin inferencia en pausa, espera activa apagada, ≤ 2 hilos | **Probada en emulador**; **sin comprobar en el teléfono** | CI 50709477900 y 50719245637: `ThermalGovernorTest`, `supertonic_threads.txt` (PERFORMANCE_REPORT §5) |
+| Calentamiento: gobernador térmico, sin inferencia en pausa, espera activa apagada, ≤ 2 hilos | **Probada** en emulador y **confirmada por el propietario en el S23 FE** ("ya no calienta") | CI 50709477900 y 50719245637: `ThermalGovernorTest`, `supertonic_threads.txt` (PERFORMANCE_REPORT §5) |
 | KB Smart Pronunciation | **Probada** (JVM, 16 pruebas; emulador API 29 y 35; audio real con M1) | La CI 50713620835 encontró un error solo de Android (`\G` en regex), corregido; `SpeechNormalizerDeviceTest` y `NeuralNarrationTest.c2` aprobadas en CI 50719245637 |
 | Eficiencia de voces en Voice Lab | **Probada** (JVM y emulador) | `VoiceEfficiencyTest` JVM 4/4; instrumentada aprobada en CI 50713620835 (7 voces, PERFORMANCE_REPORT §5.g) |
 | Controles inmersivos del lector y panel rápido | **Probada** (API 29 y 35) | `ReaderUiTest.controlesInmersivos` en CI 50719245637 |
 | Lectura en desplazamiento continuo | Pendiente | KI-050 |
 
-**Devolución del propietario (2026-12-21):** probó el APK de la fase 9.1 y dijo "funciona muy bien". Falta que confirme
-específicamente el calor (KI-051) para cerrarlo.
+**Devolución del propietario (2026-12-21):** probó el APK de la fase 9.1 y dijo "funciona muy bien". Después confirmó: "ya no
+calienta" con M1 en su S23 FE (KI-051 resuelto, confirmación sin temperaturas medidas).
 
 **Pendiente del propietario:** probar el APK en el S23 FE con M1 (calor en narración larga, en pausa y con la pantalla
 apagada), correr "Medir en este teléfono" en Voice Lab y escuchar los números con M1.

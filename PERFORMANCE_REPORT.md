@@ -177,6 +177,9 @@ Estado térmico de los emuladores: normal en todo momento (no simulan temperatur
 veces más CPU por segundo de audio que las voces Piper rápidas; Daniela "high" y Kokoro no siguen el tiempo real con un
 hilo. Los valores del teléfono serán otros: por eso Voice Lab mide en el propio teléfono y no muestra cifras de fábrica.
 
-### 5.f Pendiente (teléfono del propietario)
+### 5.f Teléfono del propietario
+**2026-12-21:** el propietario probó el APK de la fase 9.1 en su Galaxy S23 FE con M1 e informó "funciona muy bien" y
+"ya no calienta" (narración, pausa y pantalla apagada). Es una confirmación de uso, no una medición: no hay
+temperaturas ni consumo registrados. Sigue pendiente, si se quiere cuantificar:
 Temperatura y batería reales con M1 durante 30 minutos de narración, en pausa y con la pantalla apagada; la prueba
 "Medir en este teléfono" de Voice Lab (velocidad, CPU por segundo de audio, memoria) en el S23 FE.

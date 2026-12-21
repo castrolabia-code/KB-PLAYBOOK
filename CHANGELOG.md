@@ -7,8 +7,8 @@
   hasta que hace falta); descansos según el estado térmico de Android; como máximo 2 hilos en narración (1 con calor
   moderado); espera activa de ONNX Runtime desactivada; una sola síntesis neuronal a la vez (la preparación espera
   mientras se narra o si hace calor); menos escrituras de posición; temporizador y visualizador dormidos cuando no
-  hacen falta. En emulador, la configuración anterior gastaba hasta 2,8 veces más CPU por el mismo audio. **Sin
-  comprobar todavía en el teléfono.**
+  hacen falta. En emulador, la configuración anterior gastaba hasta 2,8 veces más CPU por el mismo audio.
+  **Confirmado por el propietario en su S23 FE: "ya no calienta".**
 - **KB Smart Pronunciation:** normalizador local en español de números, ordinales, decimales, millones, fechas, horas,
   romanos, monedas, porcentajes, unidades, fracciones, rangos, teléfonos, códigos y abreviaturas, con reglas
   activables y prueba en vivo en Voice Lab; el texto mostrado no cambia y el audio en caché se regenera solo donde
