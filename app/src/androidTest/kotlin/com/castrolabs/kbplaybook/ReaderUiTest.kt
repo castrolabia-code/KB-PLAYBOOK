@@ -136,6 +136,8 @@ class ReaderUiTest {
     private fun back() {
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
         compose.waitForIdle()
+        // La hoja es otra ventana: hasta que el lector recupera el foco, los toques y teclas pueden perderse (API 35).
+        compose.waitUntil(10_000) { var f = false; compose.runOnUiThread { f = compose.activity.hasWindowFocus() }; f }
     }
 
     /** Activa el control por su acción de accesibilidad (como TalkBack): no depende de que esté a la vista. */

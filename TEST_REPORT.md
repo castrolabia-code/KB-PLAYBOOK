@@ -67,6 +67,12 @@ Build, lint y unitarias; emulador API 29 y API 35 **sin fallas y sin reintentos*
 Después de esta ejecución se corrigió el color del título y los íconos de la barra superior del lector (salían oscuros
 sobre fondo grafito en la captura `lector_controles_abiertos`); cambio solo visual, su CI corre en el commit siguiente.
 
+### CI 50723050706 (17972e3, solo color de la barra): API 29 verde; API 35 rojo
+`lectorPdfConPaginasOriginales`, `ajustesDeLectura` y `controlesInmersivos` cortaron justo después de cerrar un panel
+con "atrás" (los tres registros de evidencia llegan hasta ese paso); el mismo código del lector pasó en 50719245637.
+Foco de ventana tras cerrar la hoja en API 35, como en 50709477900: ahora la prueba espera el foco después de cada
+cierre de panel.
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.

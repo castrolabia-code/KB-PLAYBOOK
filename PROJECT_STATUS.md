@@ -18,6 +18,9 @@
 | Controles inmersivos del lector y panel rápido | **Probada** (API 29 y 35) | `ReaderUiTest.controlesInmersivos` en CI 50719245637 |
 | Lectura en desplazamiento continuo | Pendiente | KI-050 |
 
+**Devolución del propietario (2026-12-21):** probó el APK de la fase 9.1 y dijo "funciona muy bien". Falta que confirme
+específicamente el calor (KI-051) para cerrarlo.
+
 **Pendiente del propietario:** probar el APK en el S23 FE con M1 (calor en narración larga, en pausa y con la pantalla
 apagada), correr "Medir en este teléfono" en Voice Lab y escuchar los números con M1.
 
