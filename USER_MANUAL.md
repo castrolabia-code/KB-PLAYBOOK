@@ -69,6 +69,35 @@ En **Ajustes → Respaldos**: **Crear respaldo** (con o sin los archivos de los 
 ## Voice Lab
 Descargá voces, escuchalas con tu propio texto y elegí la voz global. En la ficha de cada libro podés elegir una voz distinta para ese libro.
 
+### Eficiencia de las voces
+- Muestra el **estado térmico** del teléfono en vivo y, mientras narra una voz neuronal, cuántos hilos usa, cuánto audio
+  tiene preparado y qué parte del tiempo está calculando.
+- **Medir en este teléfono** (voluntario): genera tres frases de prueba con cada voz instalada y anota velocidad, uso de
+  procesador, memoria y tamaño. Tarda unos minutos, detiene la reproducción y **se corta solo si el teléfono se calienta**.
+  Sin medir, la app no muestra consumos: no inventa valores.
+- Con las mediciones, cada voz recibe una categoría (**Ahorro energético**, **Equilibrada**, **Procesamiento intensivo**;
+  **Alta calidad** solo si vos le diste 4 o 5 ★) y se indica si sirve para narrar al instante o conviene prepararla antes.
+  Podés ordenar y filtrar por eficiencia, naturalidad (tus ★), idioma y recursos.
+- Elegí una **voz principal** y una **alternativa de bajo consumo**. Si el teléfono se calienta mientras narra, el
+  reproductor te **sugiere** pasar a la alternativa; nunca cambia de narrador sin que lo toques.
+
+### KB Smart Pronunciation (números y abreviaturas)
+- Antes de narrar, la app convierte a palabras lo que las voces leen mal: «1526» → *mil quinientos veintiséis*,
+  «1.500.000» → *un millón quinientos mil*, «3,14» → *tres coma catorce*, «25%» → *veinticinco por ciento*,
+  «Siglo XIX» → *siglo diecinueve*, «Felipe II» → *Felipe segundo*, «25/05/1810» → *veinticinco de mayo de mil
+  ochocientos diez*, «120 km/h» → *ciento veinte kilómetros por hora*, «5 mg» → *cinco miligramos*, «Dr. Pérez» →
+  *doctor Pérez*; también horas, monedas, fracciones, rangos, teléfonos y códigos.
+- Funciona sin conexión y con todas las voces. El texto que leés no cambia: solo cambia lo que se pronuncia.
+- En Voice Lab podés probar cualquier frase y escucharla, activar o desactivar cada regla, elegir si la coma es
+  decimal, cómo leer «$» y si «1/5» se lee «primero de mayo». Cuando el caso es ambiguo, la app no inventa: lee los
+  números tal cual. Tu diccionario de pronunciación se aplica primero.
+
+### Calor y batería
+- En pausa la app **no genera audio**. Mientras narra, prepara unos segundos por delante y descansa; si el teléfono se
+  calienta, usa menos hilos y descansa más, sin cambiar la voz ni bajar su calidad.
+- Para libros largos con voces exigentes, **Preparar todo el audio** (ficha del libro, sección «Escuchar sin esperas») genera el audio antes y después se
+  escucha sin calcular nada. La preparación se pausa sola mientras escuchás o si el teléfono está caliente.
+
 ## Biblioteca
 - La app abre en **Biblioteca**. Arriba: **Importar libro**, **Importar carpeta** (todos los libros de una carpeta; los audios de una misma carpeta se agrupan como un audiolibro) y el modo de guardado: **Guardar copia en la app** (por defecto) o **Mantener archivos en su lugar** (no ocupa espacio extra).
 - Buscá por título, autor, género o ISBN; filtrá por Escuchando, Pendientes, Terminados, Favoritos o idioma; ordená y cambiá entre cuadrícula y lista.
@@ -80,25 +109,34 @@ Descargá voces, escuchalas con tu propio texto y elegí la voz global. En la fi
 ## Leer (lector tipo libro)
 - Mantené apretada la portada y elegí **Leer**, o tocá **📖 Leer** en la ficha del libro. Funciona con EPUB, PDF, TXT,
   DOCX, HTML y FB2 (los audiolibros MP3/M4B no tienen texto).
-- **Pasar la hoja:** tocá el borde derecho (o deslizá hacia la izquierda); el borde izquierdo vuelve atrás. Tocá el
-  centro para mostrar u ocultar el menú.
-- **Menú:** índice, búsqueda, ajustes (letra, fuente, tema día/sepia/noche, interlineado, márgenes, justificado,
-  pantalla encendida), marcador 🔖 de la página, barra para saltar a cualquier parte y **▶ Escuchar** desde esta página.
+- **Pasar la hoja:** tocá el borde derecho (o deslizá hacia la izquierda); el borde izquierdo vuelve atrás.
+- **Controles:** al abrir el libro se ven arriba y abajo. Tocá el centro de la página para ocultarlos (la lectura queda
+  a pantalla completa, sin barras del sistema) y otra vez para mostrarlos. Mostrar u ocultar no cambia la página.
+  - *Arriba:* **‹** volver, título y capítulo actual, **⋮** más opciones (marcador de la página, páginas originales del
+    PDF, **Fijar controles**) y **Aa** ajustes.
+  - *Abajo:* barra de progreso (porcentaje y minutos que faltan del capítulo) y **Índice**, **Marcadores**, **Buscar**,
+    **▶ Escuchar** desde esta página y **Ajustes**.
+  - **Fijar controles** los deja siempre a la vista. En Ajustes → *Controles* también podés desactivar la pantalla
+    completa al ocultarlos.
 - **Ajustes (Aa):** vista previa arriba y secciones:
   - *Letra:* tamaño, fuente (con serifa, sin serifa, clásica, sistema, máquina de escribir), letra más gruesa, espacio entre letras.
-  - *Página:* interlineado, espacio entre párrafos, márgenes, justificado, sangría.
+  - *Página:* interlineado, espacio entre párrafos, márgenes, alineación (justificada o a la izquierda), sangría.
   - *Colores y luz:* 8 fondos (blanco, crema, sepia, verde, gris, noche, noche cálida, negro); modo noche automático
     con el modo oscuro del teléfono; brillo propio del lector; luz cálida; en PDF, invertir colores en fondos oscuros.
   - *Pasar páginas:* qué hace el borde izquierdo (volver, avanzar con una mano o nada), teclas de volumen, animación.
   - *Pantalla:* orientación, pantalla encendida, hora y porcentaje abajo.
-  - **Restablecer** vuelve todo a como venía.
+  - *Controles:* siempre visibles, pantalla completa al ocultarlos.
+  - **Restablecer** vuelve todo a como venía. Los cambios se ven en vivo mientras el panel está abierto.
+  - En las **páginas originales de un PDF** el panel muestra solo lo que las afecta (colores y luz, invertir colores,
+    pasar páginas, pantalla y controles); la letra y los márgenes se ajustan en **Texto adaptable**.
 - **Resaltar y anotar:** mantené apretada una oración; elegí un color, **Nota**, **Extender**, copiar, compartir o
   escuchar desde ahí. Tocá un resaltado para cambiarle el color, editar la nota o borrarlo. Todo aparece en
   Índice → **Marcadores y notas**.
 - El libro se abre donde lo dejaste. Si mientras tanto lo escuchaste más adelante, el lector te ofrece ir a ese punto.
 - **PDF:** se ven las páginas originales; doble toque o pellizcar para ampliar. **Texto adaptable** muestra el mismo PDF
   como texto con tu letra y tus colores. El paso entre ambos modos es aproximado.
-- Limitaciones: en EPUB no se ven imágenes ni cursivas; la selección es por oraciones.
+- Limitaciones: en EPUB no se ven imágenes ni cursivas; la selección es por oraciones; todavía no hay lectura en
+  desplazamiento continuo (solo por páginas).
 
 ## Importar y escuchar un libro
 1. En **Libros**, tocá **Importar libro** y elegí uno o varios archivos EPUB, PDF, TXT, DOCX, HTML o FB2 (del teléfono, la tarjeta SD, Google Drive, etc.). También podés usar **Compartir** o **Abrir con** desde otra app.

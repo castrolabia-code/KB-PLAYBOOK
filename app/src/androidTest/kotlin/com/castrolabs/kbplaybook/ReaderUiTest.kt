@@ -396,7 +396,9 @@ class ReaderUiTest {
         compose.waitUntil(20_000) { pageNumber().second > total }
         assertEquals(1, pageNumber().first)
 
-        // Teclas de volumen: bajar avanza, subir vuelve.
+        // Teclas de volumen: bajar avanza, subir vuelve. El panel es otra ventana: las teclas llegan al lector recién
+        // cuando su ventana recupera el foco (en API 35 la animación de cierre puede retenerlo un instante).
+        compose.waitUntil(5_000) { var f = false; compose.runOnUiThread { f = compose.activity.hasWindowFocus() }; f }
         val inst = InstrumentationRegistry.getInstrumentation()
         inst.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
         compose.waitUntil(5_000) { pageNumber().first == 2 }
