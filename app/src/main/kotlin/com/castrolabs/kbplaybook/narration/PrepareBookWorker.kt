@@ -38,10 +38,18 @@ class PrepareBookWorker(context: Context, params: WorkerParameters) : CoroutineW
         val renderer = SegmentRenderer(graph.audioCache, graph.neuralSynth(voice), SynthesisParams(), pause, bookId)
         for (i in plan.indices) {
             if (isStopped) return Result.retry()
-            renderer.render(plan, i).getOrElse { e ->
+            // Fase 9.1: una sola síntesis neuronal a la vez. Si hay narración en curso, o el teléfono está muy
+            // caliente, se espera; los segmentos ya en caché no necesitan el motor.
+            val cached = renderer.isCached(plan, i)
+            if (!cached) graph.inference.awaitBackgroundTurn()
+            val r = renderer.render(plan, i).getOrElse { e ->
                 return Result.failure(workDataOf(KEY_ERROR to (e.message ?: "error")))
             }
             setProgress(workDataOf(KEY_DONE to i + 1, KEY_TOTAL to plan.size))
+            if (r.synthesized) {
+                // Descanso real de CPU entre segmentos: aquí no hay prisa.
+                kotlinx.coroutines.delay(SynthesisPolicy.backgroundRestMs(r.synthMs, graph.inference.level()))
+            }
         }
         return Result.success(workDataOf(KEY_DONE to plan.size, KEY_TOTAL to plan.size))
     }

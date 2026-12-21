@@ -29,9 +29,23 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Resultado medido de una síntesis: base de las métricas de RTF del informe de rendimiento. */
-data class SynthesisStats(val synthesisMs: Long, val audioMs: Long) {
+/**
+ * Resultado medido de una síntesis: base de las métricas de RTF del informe de rendimiento.
+ * [cpuMs] es el tiempo de CPU de todo el proceso durante la llamada (suma de hilos; incluye el resto de la app),
+ * la mejor aproximación local al consumo de energía de la inferencia.
+ */
+data class SynthesisStats(
+    val synthesisMs: Long,
+    val audioMs: Long,
+    val cpuMs: Long = 0,
+    val threads: Int = 0,
+    val spinning: Boolean = true,
+    /** Tiempo de carga del modelo si esta llamada lo cargó; 0 si ya estaba cargado. */
+    val loadMs: Long = 0,
+) {
     val rtf: Double get() = if (audioMs == 0L) 0.0 else synthesisMs.toDouble() / audioMs
+    /** Segundos de CPU por segundo de audio generado. */
+    val cpuPerAudio: Double get() = if (audioMs == 0L) 0.0 else cpuMs.toDouble() / audioMs
 }
 
 /**
@@ -43,6 +57,11 @@ data class SynthesisStats(val synthesisMs: Long, val audioMs: Long) {
 class SherpaOnnxEngine(
     private val installer: VoicePackInstaller,
     numThreads: Int = defaultThreads(),
+    /**
+     * Carpeta privada donde se escribe la configuración de sesión de ONNX Runtime. Sin ella no se puede
+     * desactivar la espera activa de los hilos y se usa la configuración por defecto de sherpa-onnx.
+     */
+    private val runtimeDir: File? = null,
 ) : TtsEngine {
 
     override val engineId = "sherpa-onnx"
@@ -63,14 +82,44 @@ class SherpaOnnxEngine(
     @Volatile var numThreads: Int = numThreads.coerceIn(1, 8)
         private set
 
+    /**
+     * Espera activa de los hilos de ONNX Runtime entre operaciones. sherpa-onnx 1.13.6 no la toca, así que por
+     * defecto queda activada: los hilos auxiliares siguen girando (consumiendo CPU) mientras esperan trabajo.
+     * Desactivarla solo es posible con [runtimeDir].
+     */
+    @Volatile var allowSpinning: Boolean = true
+        private set
+
     /** Cambia los hilos; si había un modelo cargado con otro valor, se libera para recargarlo (sin cortar una síntesis). */
-    suspend fun setThreads(n: Int) {
-        val v = n.coerceIn(1, 8)
-        if (v == numThreads) return
+    suspend fun setThreads(n: Int) = setRuntime(n, allowSpinning)
+
+    /** Hilos y espera activa. Si cambian, el modelo se libera y se recarga en la próxima síntesis. */
+    suspend fun setRuntime(threads: Int, spinning: Boolean) {
+        val v = threads.coerceIn(1, 8)
+        val spin = spinning || runtimeDir == null
+        if (v == numThreads && spin == allowSpinning) return
         mutex.withLock {
             numThreads = v
+            allowSpinning = spin
             tts?.release(); tts = null; loadedPackId = null
         }
+    }
+
+    /**
+     * Proveedor "cpu" o "cpu:<archivo>" con entradas de sesión de ONNX Runtime. sherpa-onnx termina el proceso
+     * si el archivo indicado no se puede abrir, así que solo se usa tras escribirlo y comprobar que existe.
+     */
+    private fun provider(): String {
+        if (allowSpinning) return "cpu"
+        val dir = runtimeDir ?: return "cpu"
+        return runCatching {
+            dir.mkdirs()
+            val f = File(dir, "ort-session.cfg")
+            val content = "SessionConfig.session.intra_op.allow_spinning=0\nSessionConfig.session.inter_op.allow_spinning=0\n"
+            if (!f.isFile || f.readText() != content) f.writeText(content)
+            check(f.isFile && f.canRead())
+            "cpu:" + f.absolutePath
+        }.getOrDefault("cpu")
     }
     private var tts: OfflineTts? = null
     private var voice: NeuralVoice? = null
@@ -126,7 +175,11 @@ class SherpaOnnxEngine(
             val pack = VoiceCatalog.pack(v.packId) ?: error("Paquete desconocido ${v.packId}")
             check(installer.isInstalled(pack)) { "La voz ${v.id} no está instalada" }
             mutex.withLock {
+                val l0 = System.nanoTime()
+                val wasLoaded = loadedPackId == v.packId && tts != null
                 val engine = ensureLoaded(v)
+                val loadMs = if (wasLoaded) 0L else (System.nanoTime() - l0) / 1_000_000
+                val cpu0 = android.os.Process.getElapsedCpuTime()
                 val t0 = System.nanoTime()
                 val speed = params.speechRate.coerceIn(0.5f, 3.0f)
                 val audio = when (pack.family) {
@@ -149,10 +202,11 @@ class SherpaOnnxEngine(
                     else -> engine.generate(request.text, v.speakerId, speed)
                 }
                 val synthMs = (System.nanoTime() - t0) / 1_000_000
+                val cpuMs = android.os.Process.getElapsedCpuTime() - cpu0
                 val samples = audio.samples
                 check(samples.isNotEmpty()) { "El motor no generó audio" }
                 WavWriter.writeMono16(target, samples, audio.sampleRate, trailingSilenceMs)
-                lastStats = SynthesisStats(synthMs, samples.size * 1000L / audio.sampleRate)
+                lastStats = SynthesisStats(synthMs, samples.size * 1000L / audio.sampleRate, cpuMs, numThreads, allowSpinning, loadMs)
             }
             target
         }
@@ -193,14 +247,14 @@ class SherpaOnnxEngine(
         val model = when (pack.family) {
             ModelFamily.VITS_PIPER -> OfflineTtsModelConfig(
                 vits = OfflineTtsVitsModelConfig(model = p(pack.modelFile), tokens = p(pack.tokensFile), dataDir = p(pack.dataDir)),
-                numThreads = numThreads, debug = false, provider = "cpu",
+                numThreads = numThreads, debug = false, provider = provider(),
             )
             ModelFamily.KOKORO -> OfflineTtsModelConfig(
                 kokoro = OfflineTtsKokoroModelConfig(
                     model = p(pack.modelFile), voices = p(pack.voicesFile ?: "voices.bin"),
                     tokens = p(pack.tokensFile), dataDir = p(pack.dataDir), lang = v.modelLang ?: "",
                 ),
-                numThreads = numThreads, debug = false, provider = "cpu",
+                numThreads = numThreads, debug = false, provider = provider(),
             )
             ModelFamily.SUPERTONIC -> OfflineTtsModelConfig(
                 supertonic = OfflineTtsSupertonicModelConfig(
@@ -212,7 +266,7 @@ class SherpaOnnxEngine(
                     unicodeIndexer = p("unicode_indexer.bin"),
                     voiceStyle = p(pack.voicesFile ?: "voice.bin"),
                 ),
-                numThreads = numThreads, debug = false, provider = "cpu",
+                numThreads = numThreads, debug = false, provider = provider(),
             )
             ModelFamily.POCKET -> OfflineTtsModelConfig(
                 pocket = OfflineTtsPocketModelConfig(
@@ -224,7 +278,7 @@ class SherpaOnnxEngine(
                     vocabJson = p("vocab.json"),
                     tokenScoresJson = p("token_scores.json"),
                 ),
-                numThreads = numThreads, debug = false, provider = "cpu",
+                numThreads = numThreads, debug = false, provider = provider(),
             )
         }
         // maxNumSentences=1: cada llamada recibe ya un segmento preparado por engine-text.

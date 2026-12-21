@@ -419,3 +419,25 @@ Kindle, por si no quiero escuchar el libro y solo lo quiero leer". Diseño elegi
 más". Se agregaron fondos (8), modo noche automático, brillo propio, luz cálida, más fuentes y espacios, teclas de
 volumen, modos de toque, orientación y opciones del pie. Sin dependencias nuevas: las fuentes extra son las del sistema
 (no se agregó, por ejemplo, una fuente para dislexia, que requeriría registrar su licencia).
+
+## D-036 · Fase 9.1: calentamiento, pronunciación de números, eficiencia de voces y controles del lector (2026-12-21)
+El propietario pidió la "FASE 9.1" con prioridades explícitas: 1) eliminar el calentamiento (Galaxy S23 FE, Supertonic 3,
+narrador M1), 2) corregir la narración de números, 3) conservar la claridad de M1, 4) mejorar el acceso a los ajustes
+del lector, 5) estabilidad y estética. Indicó no reconstruir la app y "no declarar solucionado el problema térmico hasta
+comprobarlo en un teléfono físico". Decisiones de implementación:
+- **Causas encontradas por auditoría de código** (detalle en PERFORMANCE_REPORT): el productor de audio sintetizaba
+  también en pausa hasta llenar el búfer (hasta 120 s de audio en Alta calidad); no tenía histéresis (sondeaba cada
+  250 ms y sintetizaba a ráfagas por cada frase consumida); el motor usaba 4 hilos con la **espera activa** de ONNX
+  Runtime activada (sherpa-onnx 1.13.6 no la desactiva: verificado en su código fuente, `session.cc`); la preparación
+  en segundo plano podía correr a la vez que la narración sin descansos; la posición se escribía en Room cada 2 s; el
+  temporizador del reproductor recorría todo el libro cada segundo, también en pausa; el visualizador analizaba a la
+  frecuencia de la pantalla (hasta 120 Hz) y seguía copiando audio con la pantalla apagada.
+- **Cambios:** gobernador de inferencia con estado térmico de Android (API 29+) y margen térmico (API 30+); umbrales alto
+  y bajo con esperas calculadas; ninguna inferencia en pausa; descansos proporcionales según temperatura; hilos según
+  temperatura (bajan al instante, suben tras 60 s frescos); espera activa desactivada mediante el archivo de
+  configuración de sesión que sherpa-onnx acepta en `provider`; la preparación en segundo plano cede el motor mientras
+  hay narración y espera si el teléfono está muy caliente; posición en Room como mucho cada 30 s; visualizador a ~30 fps
+  y suspendido con la pantalla apagada.
+- **Calidad intacta:** no se tocan los pasos de difusión de Supertonic (5) ni la voz; los hilos solo cambian la velocidad.
+- **Sin NNAPI/XNNPACK por ahora:** no hay forma de medirlos con validez en el emulador de CI y el pedido exige no inventar.
+- Las cifras de CI son del emulador; el problema térmico sigue **abierto** hasta la prueba del propietario en su teléfono.

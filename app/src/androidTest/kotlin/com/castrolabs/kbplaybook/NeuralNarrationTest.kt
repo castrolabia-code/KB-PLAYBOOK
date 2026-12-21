@@ -130,6 +130,37 @@ class NeuralNarrationTest {
         graph.audioCache.clearBook(book)
     }
 
+    /**
+     * Fase 9.1: Supertonic M1 con 1, 2 y 4 hilos, con y sin espera activa de ONNX Runtime. Mide RTF de pared y
+     * segundos de CPU del proceso por segundo de audio (aproximación del consumo). Emulador de CI: no son
+     * cifras de un teléfono; sirven para comparar configuraciones entre sí.
+     */
+    @Test
+    fun c1_hilosYEsperaActivaDeSupertonic(): Unit = runBlocking {
+        val stPack = VoiceCatalog.pack("supertonic-3-int8")!!
+        installer.install(stPack)
+        val v = VoiceCatalog.voice("supertonic-m1")!!
+        val segs = plan().take(4)
+        val runtimeDir = File(root, "onnx-runtime")
+        val lines = mutableListOf("device=${Build.MANUFACTURER} ${Build.MODEL} api=${Build.VERSION.SDK_INT} abi=${Build.SUPPORTED_ABIS.first()} cores=${Runtime.getRuntime().availableProcessors()}")
+        for (threads in listOf(1, 2, 4)) for (spinning in listOf(true, false)) {
+            val engine = SherpaOnnxEngine(installer, threads, runtimeDir)
+            engine.setRuntime(threads, spinning)
+            assertEquals(spinning, engine.allowSpinning)
+            var synth = 0L; var audio = 0L; var cpu = 0L; var load = 0L
+            // Una pasada de calentamiento (carga del modelo) y dos medidas.
+            for (pass in 0..2) segs.forEachIndexed { i, seg ->
+                val f = engine.synthesizeToFile(v, SpeakRequest("th-$threads-$i", seg.text), SynthesisParams(), File(root, "th.wav"), 0).getOrThrow()
+                assertTrue(WavWriter.durationMs(f) > 300)
+                val st = engine.lastStats!!
+                if (pass == 0) load += st.loadMs else { synth += st.synthesisMs; audio += st.audioMs; cpu += st.cpuMs }
+            }
+            engine.shutdown()
+            lines += "threads=$threads spinning=$spinning rtf=%.3f cpu_por_seg_audio=%.3f carga_ms=$load audio_ms=$audio".format(synth.toDouble() / audio, cpu.toDouble() / audio)
+        }
+        Evidence.text("supertonic_threads.txt", lines.joinToString("\n") + "\n")
+    }
+
     @Test
     fun c_midoRtfDeSupertonic(): Unit = runBlocking {
         val stPack = VoiceCatalog.pack("supertonic-3-int8")!!

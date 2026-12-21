@@ -9,8 +9,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Resultado de preparar un segmento: archivo listo y, si hubo síntesis, su RTF medido. */
-data class RenderedSegment(val file: File, val durationMs: Long, val rtf: Double?)
+/**
+ * Resultado de preparar un segmento: archivo listo y, si hubo síntesis, su RTF medido, el tiempo de síntesis
+ * y el tiempo de CPU del proceso durante ella (0 si vino de la caché).
+ */
+data class RenderedSegment(val file: File, val durationMs: Long, val rtf: Double?, val synthMs: Long = 0, val cpuMs: Long = 0) {
+    val synthesized: Boolean get() = rtf != null
+}
 
 /**
  * Prepara el audio de un segmento: lo toma de la caché o lo sintetiza y lo guarda de forma atómica.
@@ -53,6 +58,7 @@ class SegmentRenderer(
         }
         val tmp = withContext(Dispatchers.IO) { cache.tempFileFor(key) }
         val t0 = System.nanoTime()
+        val cpu0 = android.os.Process.getElapsedCpuTime()
         val synth = (synthesizer as? DialogueSynthesizer)
             ?.synthesizeSpans(com.castrolabs.kbplaybook.engine.text.DialogueSplitter.spansFor(plan, i), tmp, pauseAfter(plan, i))
             ?: synthesizer.synthesize(plan[i].text, tmp, pauseAfter(plan, i))
@@ -62,7 +68,8 @@ class SegmentRenderer(
                 val f = cache.commit(key, tmp)
                 val audioMs = WavWriter.durationMs(f)
                 val synthMs = (System.nanoTime() - t0) / 1_000_000
-                RenderedSegment(f, audioMs, if (audioMs > 0) synthMs.toDouble() / audioMs else null)
+                val cpuMs = android.os.Process.getElapsedCpuTime() - cpu0
+                RenderedSegment(f, audioMs, if (audioMs > 0) synthMs.toDouble() / audioMs else null, synthMs, cpuMs)
             }.onFailure { tmp.delete() }
         }
     }

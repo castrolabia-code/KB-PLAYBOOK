@@ -85,7 +85,7 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
         setHandleAudioBecomingNoisy(true)
         setWakeMode(androidx.media3.common.C.WAKE_MODE_LOCAL)
     }
-    val narration = NarrationController(context, scope, graph.audioCache, graph.positions, tap, player)
+    val narration = NarrationController(context, scope, graph.audioCache, graph.positions, tap, player, graph.inference)
     val audio = AudioBookController(context, scope, tap, player)
 
     init {
@@ -114,6 +114,27 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     private var chapterCharStarts: List<Int> = emptyList()
     private var sleepJob: Job? = null
     private var ticker: Job? = null
+    /** Despierta al ticker en pausa (salto, cambio de segmento) para refrescar los tiempos una vez. */
+    private val tickNow = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    /** Sumas acumuladas de caracteres por segmento (índice global y dentro de cada capítulo), para no recorrer el libro cada segundo. */
+    private var prefixSegments: List<PreparedSegment> = emptyList()
+    private var prefixChars = LongArray(0)
+    private var chapterBounds: Map<Int, IntRange> = emptyMap()
+
+    private fun ensurePrefix(segs: List<PreparedSegment>) {
+        if (segs === prefixSegments) return
+        prefixSegments = segs
+        prefixChars = LongArray(segs.size + 1).also { a -> segs.forEachIndexed { i, sg -> a[i + 1] = a[i] + sg.text.length } }
+        val bounds = HashMap<Int, IntRange>()
+        var start = 0
+        for (i in 1..segs.size) {
+            if (i == segs.size || segs[i].position.chapterIndex != segs[start].position.chapterIndex) {
+                bounds[segs[start].position.chapterIndex] = start until i
+                start = i
+            }
+        }
+        chapterBounds = bounds
+    }
 
     /** Metadatos para la notificación, la pantalla bloqueada, Bluetooth y el auto. */
     private fun metadata(chapter: Int): androidx.media3.common.MediaMetadata {
@@ -152,7 +173,9 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
         }
         scope.launch {
             combine(narration.state, audio.state) { n, a -> if (_now.value.isAudioBook) a else n }.collect { st ->
+                val before = _now.value.narration
                 _now.update { it.copy(narration = st) }
+                if (before.playing != st.playing || before.currentIndex != st.currentIndex) tickNow.trySend(Unit)
             }
         }
     }
@@ -275,7 +298,10 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
 
     private fun estimateMs(chars: Int): Long = (chars / com.castrolabs.kbplaybook.library.LibraryRepository.CHARS_PER_SECOND * 1000).toLong()
 
-    /** Actualiza tiempos (transcurrido, total, capítulo) una vez por segundo mientras haya reproducción. */
+    /**
+     * Actualiza tiempos (transcurrido, total, capítulo) una vez por segundo mientras suena. En pausa no
+     * despierta cada segundo: espera un cambio (reanudar, saltar, cambiar de segmento).
+     */
     private fun startTicker() {
         ticker?.cancel()
         ticker = scope.launch {
@@ -291,23 +317,22 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
                     val elapsed = if (audioChapters.map { it.fileIndex }.distinct().size == 1) ms else elapsedAcrossFiles(file, ms)
                     _now.update { it.copy(currentChapter = chapter, elapsedMs = elapsed, chapterElapsedMs = ms - chapterStart, chapterTotalMs = (chapterEnd - chapterStart).coerceAtLeast(0)) }
                 } else if (n.segments.isNotEmpty()) {
+                    ensurePrefix(n.segments)
                     val idx = n.narration.currentIndex.coerceIn(0, n.segments.lastIndex)
-                    val seg = n.segments[idx]
-                    val chapter = seg.position.chapterIndex
-                    val charsBefore = n.segments.subList(0, idx).sumOf { it.text.length }
-                    val chapterSegs = n.segments.filter { it.position.chapterIndex == chapter }
-                    val chapterBefore = chapterSegs.takeWhile { it.position.segmentIndex < seg.position.segmentIndex }.sumOf { it.text.length }
+                    val chapter = n.segments[idx].position.chapterIndex
+                    val range = chapterBounds[chapter] ?: (idx..idx)
+                    val inSegment = narration.positionInSegmentMs()
                     _now.update {
                         it.copy(
                             currentChapter = chapter,
-                            elapsedMs = estimateMs(charsBefore) + narration.positionInSegmentMs(),
-                            totalMs = estimateMs(n.segments.sumOf { s -> s.text.length }),
-                            chapterElapsedMs = estimateMs(chapterBefore) + narration.positionInSegmentMs(),
-                            chapterTotalMs = estimateMs(chapterSegs.sumOf { s -> s.text.length }),
+                            elapsedMs = estimateMs(prefixChars[idx].toInt()) + inSegment,
+                            totalMs = estimateMs(prefixChars[n.segments.size].toInt()),
+                            chapterElapsedMs = estimateMs((prefixChars[idx] - prefixChars[range.first]).toInt()) + inSegment,
+                            chapterTotalMs = estimateMs((prefixChars[range.last + 1] - prefixChars[range.first]).toInt()),
                         )
                     }
                 }
-                delay(1_000)
+                if (player.isPlaying) delay(1_000) else tickNow.receive()
             }
         }
     }
@@ -435,7 +460,10 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
     fun skipBack() = seekBy(-graph.settings.value.rewindSeconds * 1000L)
     fun skipForward() = seekBy(graph.settings.value.forwardSeconds * 1000L)
 
-    fun seekBy(ms: Long) = if (_now.value.isAudioBook) audio.seekBy(ms) else narration.seekBy(ms)
+    fun seekBy(ms: Long) {
+        if (_now.value.isAudioBook) audio.seekBy(ms) else narration.seekBy(ms)
+        tickNow.trySend(Unit)
+    }
 
     fun nextChapter() = jumpChapter(+1)
     fun previousChapter() = jumpChapter(-1)

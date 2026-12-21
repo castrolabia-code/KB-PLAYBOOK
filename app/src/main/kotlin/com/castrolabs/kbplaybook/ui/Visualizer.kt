@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,17 +51,24 @@ fun AudioVisualizer(
     if (style == VisualizerStyle.OFF) return
     val analyzer = remember { SpectrumAnalyzer(fftSize = 1024, bandCount = 32, waveformPoints = 64) }
     var frame by remember { mutableStateOf(AudioFrame.silent(32, 64)) }
-    DisposableEffect(active) {
-        onActiveChange(active)
+    // Fase 9.1: con la pantalla apagada o la app en segundo plano la actividad deja de estar "iniciada":
+    // se suspende el análisis y también la copia de PCM en el hilo de audio.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val lifecycleState by lifecycle.currentStateFlow.collectAsState()
+    val running = active && lifecycleState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+    DisposableEffect(running) {
+        onActiveChange(running)
         onDispose { onActiveChange(false) }
     }
-    LaunchedEffect(active, sensitivity, smoothing) {
-        if (!active) { frame = AudioFrame.silent(32, 64); return@LaunchedEffect }
+    LaunchedEffect(running, sensitivity, smoothing) {
+        if (!running) { frame = AudioFrame.silent(32, 64); return@LaunchedEffect }
         while (true) {
             withFrameNanos { now ->
                 val fresh = now - pcm.lastWriteNanos < 300_000_000L && pcm.lastWriteNanos != 0L
                 frame = if (fresh) analyzer.analyze(pcm, sensitivity, smoothing) else decay(frame)
             }
+            // Unos 30 cuadros por segundo bastan para el visualizador (la pantalla puede ir a 120 Hz).
+            kotlinx.coroutines.delay(FRAME_GAP_MS)
         }
     }
     val vizLabel = stringResource(R.string.a11y_visualizer)
@@ -129,3 +137,6 @@ private fun decay(f: AudioFrame) = AudioFrame(
     FloatArray(f.bands.size) { (f.bands[it] - 0.04f).coerceAtLeast(0f) },
     (f.level - 0.04f).coerceAtLeast(0f),
 )
+
+/** Pausa entre cuadros del visualizador (~30 fps con el tiempo de dibujo). */
+private const val FRAME_GAP_MS = 28L

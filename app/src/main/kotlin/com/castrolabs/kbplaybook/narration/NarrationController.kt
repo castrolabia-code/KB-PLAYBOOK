@@ -13,6 +13,7 @@ import com.castrolabs.kbplaybook.engine.tts.SpeakRequest
 import com.castrolabs.kbplaybook.engine.tts.SynthesisParams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /** Fuente de síntesis: produce el WAV de un segmento. */
@@ -60,6 +62,8 @@ class NarrationController(
     tap: AudioTap? = null,
     /** Reproductor compartido con [AudioBookController] (una sola sesión multimedia). */
     private val sharedPlayer: ExoPlayer? = null,
+    /** Temperatura, hilos y coordinación con la preparación en segundo plano (Fase 9.1). */
+    private val governor: InferenceGovernor? = null,
 ) {
     private val player: ExoPlayer = sharedPlayer ?: tap?.newPlayer(context) ?: ExoPlayer.Builder(context).build()
     /** Solo el controlador activo reacciona a los eventos del reproductor compartido. */
@@ -83,8 +87,14 @@ class NarrationController(
     /** Se llama al guardar la posición: (libro, posición, índice del segmento, total de segmentos). */
     var onPositionSaved: ((String, TextPosition, Int, Int) -> Unit)? = null
 
-    /** Audio preparado por delante de la posición actual antes de pausar la síntesis. */
+    /** Umbral alto: audio preparado por delante de la posición actual antes de descansar (perfil de rendimiento). */
     var targetAheadMs: Long = 45_000
+
+    /** Despierta al productor ante eventos del reproductor (pausa, reanudación, salto, cambio de velocidad). */
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private fun poke() { wake.trySend(Unit) }
+    private var lastLibrarySave = 0L
+    private var session = 0
 
     init {
         player.addListener(object : Player.Listener {
@@ -92,13 +102,25 @@ class NarrationController(
                 if (!active) return
                 val idx = mediaItem?.mediaId?.toIntOrNull() ?: return
                 _state.update { it.copy(currentIndex = idx) }
-                savePosition()
+                savePosition(force = false)
+                poke()
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (!active) return
                 _state.update { it.copy(playing = isPlaying) }
                 if (!isPlaying) savePosition()
+                poke()
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!active) return
+                governor?.setNarrationActive(playWhenReady && producer?.isActive == true)
+                poke()
+            }
+
+            override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+                if (active) poke()
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -160,16 +182,44 @@ class NarrationController(
         player.playWhenReady = true
 
         val renderer = SegmentRenderer(cache, synthesizer, params, paragraphPauseMs, bookId)
+        while (wake.tryReceive().isSuccess) Unit
+        governor?.startWindow()
+        governor?.setNarrationActive(true)
+        val mySession = ++session
         producer = scope.launch {
             var i = firstIndex
+            // Histéresis del búfer: tras llenarlo hasta el umbral alto se descansa hasta el umbral bajo.
+            var resting = false
+            try {
             while (isActive && i < plan.size) {
-                // Control del búfer: no sintetizar más de lo necesario (ahorro de batería y almacenamiento).
-                while (isActive && aheadMs(i) > targetAheadMs) delay(250)
+                val level = governor?.level() ?: ThermalLevel.UNKNOWN
+                val speed = player.playbackParameters.speed
+                val ahead = aheadMs(i)
+                val high = SynthesisPolicy.highWatermark(targetAheadMs, level)
+                val low = SynthesisPolicy.lowWatermark(high)
+                when (val d = SynthesisPolicy.decide(ahead, player.playWhenReady, resting, targetAheadMs, level, speed)) {
+                    SynthesisDecision.Synthesize -> resting = false
+                    SynthesisDecision.WaitPaused -> {
+                        // En pausa no se infiere: se espera a que el usuario reanude.
+                        governor?.producer(ProducerState.PAUSED, ahead, high, low)
+                        wake.receive()
+                        continue
+                    }
+                    is SynthesisDecision.Wait -> {
+                        resting = true
+                        governor?.producer(ProducerState.BUFFER_FULL, ahead, high, low)
+                        withTimeoutOrNull(d.ms) { wake.receive() }
+                        continue
+                    }
+                }
+                if (!renderer.isCached(plan, i)) governor?.beforeSynthesis()
+                governor?.producer(ProducerState.SYNTHESIZING, ahead, high, low)
                 val rendered = renderer.render(plan, i).getOrElse { e ->
                     _state.update { it.copy(error = e.message ?: "Error de síntesis", buffering = false) }
                     return@launch
                 }
                 rendered.rtf?.let(::recordRtf)
+                governor?.recordSynthesis(rendered)
                 durationsMs[i] = rendered.durationMs
                 val item = MediaItem.Builder().setMediaId(i.toString()).setUri(Uri.fromFile(rendered.file)).setMediaMetadata(itemMetadata(plan[i])).build()
                 player.addMediaItem(item)
@@ -183,10 +233,25 @@ class NarrationController(
                 }
                 _state.update { it.copy(preparedUntil = i, bufferedAheadMs = aheadMs(i + 1)) }
                 i++
+                if (rendered.synthesized) {
+                    // Descanso real de CPU, proporcional al tiempo de síntesis, si el teléfono está caliente.
+                    val rest = SynthesisPolicy.restMs(rendered.synthMs, aheadMs(i), level, speed)
+                    if (rest > 0) {
+                        governor?.producer(ProducerState.COOLING, aheadMs(i), high, low)
+                        governor?.recordRest(rest)
+                        delay(rest)
+                    }
+                }
+            }
+            } finally {
+                // Todo preparado (o cancelado): la preparación en segundo plano puede usar el motor.
+                if (mySession == session && active) governor?.setNarrationActive(false)
+                governor?.producer(ProducerState.IDLE, 0, 0, 0)
             }
         }
         saver = scope.launch {
-            while (isActive) { delay(2_000); if (player.isPlaying) savePosition() }
+            // Posición en preferencias cada 10 s mientras suena; la biblioteca (Room) como mucho cada 30 s.
+            while (isActive) { delay(10_000); if (player.isPlaying) savePosition(force = false) }
         }
     }
 
@@ -215,6 +280,7 @@ class NarrationController(
             pos -= durationsMs[itemSegment(item)] ?: 0; item++
         }
         player.seekTo(item, pos.coerceAtLeast(0))
+        poke()
     }
 
     private fun itemSegment(item: Int): Int = player.getMediaItemAt(item).mediaId.toIntOrNull() ?: item
@@ -239,13 +305,23 @@ class NarrationController(
     /** Velocidad de reproducción (conserva el tono); no invalida la caché. */
     fun setPlaybackSpeed(speed: Float) {
         player.playbackParameters = PlaybackParameters(speed.coerceIn(0.5f, 3.0f))
+        poke()
     }
 
-    fun savePosition() {
+    /**
+     * Guarda la posición (preferencias, barato). Con [force] o si pasaron 30 s desde la última, también la
+     * avisa a la biblioteca (escritura en Room, que dispara los disparadores de búsqueda): así no se escribe
+     * la base de datos en cada frase.
+     */
+    fun savePosition(force: Boolean = true) {
         if (bookId.isEmpty() || segments.isEmpty()) return
         val idx = currentGlobalIndex().takeIf { it in segments.indices } ?: return
         positions.save(bookId, SavedPosition(segments[idx].position, player.currentPosition.coerceAtLeast(0), textVersion))
-        onPositionSaved?.invoke(bookId, segments[idx].position, idx, segments.size)
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (force || now - lastLibrarySave >= 30_000) {
+            lastLibrarySave = now
+            onPositionSaved?.invoke(bookId, segments[idx].position, idx, segments.size)
+        }
     }
 
     fun stop() {
@@ -253,6 +329,7 @@ class NarrationController(
         savePosition()
         producer?.cancel(); producer = null
         saver?.cancel(); saver = null
+        governor?.setNarrationActive(false)
         player.stop()
         player.clearMediaItems()
         _state.update { it.copy(playing = false, buffering = false) }

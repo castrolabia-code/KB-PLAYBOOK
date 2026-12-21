@@ -73,7 +73,7 @@ class AppGraph(app: Application) {
             ?.takeIf { it.packId == voice.packId && it.id != voice.id }
 
     /** Motor neuronal compartido: un único modelo cargado en memoria para toda la app. */
-    val neural = SherpaOnnxEngine(voiceInstaller)
+    val neural = SherpaOnnxEngine(voiceInstaller, runtimeDir = File(app.noBackupFilesDir, "onnx"))
 
     /** KB My Voice: grabación de referencia privada; su voz se resuelve como una voz más del catálogo. */
     val myVoice = com.castrolabs.kbplaybook.myvoice.MyVoiceStore(File(app.filesDir, "myvoice")).also { store ->
@@ -98,8 +98,21 @@ class AppGraph(app: Application) {
     fun planFor(p: com.castrolabs.kbplaybook.settings.PerformanceProfile) =
         com.castrolabs.kbplaybook.settings.PerformancePlan.resolve(p, device.first, device.second, device.third)
 
+    /** Temperatura del teléfono según Android (Fase 9.1). */
+    val thermal = com.castrolabs.kbplaybook.narration.ThermalMonitor(app)
+
+    /** Gobernador de la inferencia neuronal: hilos según temperatura, narración primero, descansos. */
+    val inference = com.castrolabs.kbplaybook.narration.InferenceGovernor(thermal, { performance.value.synthesisThreads }) { threads, spinning ->
+        neural.setRuntime(threads, spinning)
+    }
+
     init {
-        appScope.launch { performance.collect { neural.setThreads(it.synthesisThreads) } }
+        // Hilos iniciales para toda síntesis (también exportación y vista previa); el gobernador los ajusta luego.
+        appScope.launch {
+            performance.collect {
+                neural.setRuntime(com.castrolabs.kbplaybook.narration.SynthesisPolicy.threads(it.synthesisThreads, thermal.level.value), false)
+            }
+        }
         pinPrefs.getStringSet("pinned", emptySet()).orEmpty().forEach(audioCache::pin)
     }
 
