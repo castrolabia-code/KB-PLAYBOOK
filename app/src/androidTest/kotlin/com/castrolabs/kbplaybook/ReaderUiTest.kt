@@ -174,11 +174,17 @@ class ReaderUiTest {
     }
 
     /** Barras del sistema visibles según la ventana (pantalla completa = ocultas). */
+    @Suppress("DEPRECATION")
     private fun systemBarsVisible(): Boolean {
         var visible = true
         compose.runOnUiThread {
-            val insets = androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
-            visible = insets?.isVisible(androidx.core.view.WindowInsetsCompat.Type.statusBars()) ?: true
+            val decor = compose.activity.window.decorView
+            visible = if (android.os.Build.VERSION.SDK_INT >= 30) {
+                decor.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.statusBars()) ?: true
+            } else {
+                // Antes de Android 11 los márgenes "estables" no cambian al ocultar las barras: se leen las banderas.
+                decor.systemUiVisibility and android.view.View.SYSTEM_UI_FLAG_FULLSCREEN == 0
+            }
         }
         return visible
     }

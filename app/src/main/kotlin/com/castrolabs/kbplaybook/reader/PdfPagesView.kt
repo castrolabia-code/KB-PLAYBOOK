@@ -257,7 +257,7 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
                     modifier = Modifier.semantics { contentDescription = label }.testTag("reader_progress"),
                 )
                 ReaderActionRow {
-                    ReaderAction("🔖", stringResource(R.string.reader_marks), "reader_marks", highlighted = marked) { marksSheet = true }
+                    ReaderAction("🔖", stringResource(R.string.reader_marks_short), "reader_marks", highlighted = marked) { marksSheet = true }
                     if (doc != null) ReaderAction("▶", stringResource(R.string.reader_listen_here), "reader_listen", highlighted = true) {
                         vm.listenFrom(doc.positionAt(pager.currentPage.toFloat() / (pages.count - 1).coerceAtLeast(1))); onListen()
                     }

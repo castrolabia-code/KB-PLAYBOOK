@@ -322,9 +322,9 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
                 )
             }
             ReaderActionRow {
-                ReaderAction("☰", stringResource(R.string.reader_contents), "reader_contents") { sheet = ReaderSheet.CONTENTS }
-                ReaderAction("🔖", stringResource(R.string.reader_marks), "reader_marks", highlighted = marked) { sheet = ReaderSheet.BOOKMARKS }
-                ReaderAction("⌕", stringResource(R.string.reader_search), "reader_search") { sheet = ReaderSheet.SEARCH }
+                ReaderAction("☰", stringResource(R.string.reader_contents_short), "reader_contents") { sheet = ReaderSheet.CONTENTS }
+                ReaderAction("🔖", stringResource(R.string.reader_marks_short), "reader_marks", highlighted = marked) { sheet = ReaderSheet.BOOKMARKS }
+                ReaderAction("⌕", stringResource(R.string.reader_search_short), "reader_search") { sheet = ReaderSheet.SEARCH }
                 ReaderAction("▶", stringResource(R.string.reader_listen_here), "reader_listen", highlighted = true) { vm.listenFrom(current?.start ?: ui.position); onListen() }
                 ReaderAction("Aa", stringResource(R.string.reader_settings_short), "reader_quick_settings") { sheet = ReaderSheet.SETTINGS }
             }

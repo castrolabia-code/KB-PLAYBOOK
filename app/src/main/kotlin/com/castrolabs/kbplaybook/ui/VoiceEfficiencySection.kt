@@ -142,7 +142,7 @@ private fun EfficiencyRow(id: String, name: String, accent: String, m: VoiceMeas
                 if (isMain) Text(stringResource(R.string.eff_is_main), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 if (isLowPower) Text(stringResource(R.string.eff_is_low_power), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
             }
-            AssistChip(onClick = {}, label = { Text(cat?.let { categoryLabel(it) } ?: stringResource(R.string.eff_unmeasured)) })
+            AssistChip(onClick = {}, label = { Text(cat?.let { categoryLabel(it) } ?: stringResource(if (m == null) R.string.eff_unmeasured else R.string.eff_uncategorized)) })
         }
         if (m == null) {
             Text(stringResource(R.string.eff_no_data), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

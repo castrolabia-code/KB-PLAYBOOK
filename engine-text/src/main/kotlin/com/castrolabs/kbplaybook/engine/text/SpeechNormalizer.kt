@@ -135,10 +135,10 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
         val isInteger: Boolean get() = decDigits == null
     }
 
-    private val groupedDot = Regex("\\G\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?(?![\\d.,]\\d)")
-    private val groupedComma = Regex("\\G\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?(?![\\d.,]\\d)")
-    private val groupedSpace = Regex("\\G\\d{1,3}(?:[\\u00A0\\u202F\\u2009]\\d{3})+(?:,\\d+)?")
-    private val plain = Regex("\\G\\d+(?:[.,]\\d+)?")
+    private val groupedDot = Regex("\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?(?![\\d.,]\\d)")
+    private val groupedComma = Regex("\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?(?![\\d.,]\\d)")
+    private val groupedSpace = Regex("\\d{1,3}(?:[\\u00A0\\u202F\\u2009]\\d{3})+(?:,\\d+)?")
+    private val plain = Regex("\\d+(?:[.,]\\d+)?")
 
     private fun readNumber(t: String, i: Int): Num? {
         val style = options.decimalStyle
@@ -150,25 +150,25 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
             return Num(start, start + s.length, intPart, dec, if (decimal == ',') "coma" else "punto", thousands != null)
         }
         // Agrupados de forma inequívoca (dos o más grupos, o grupo y decimal del otro signo).
-        if (style != DecimalStyle.DOT) groupedDot.find(t, i)?.takeIf { it.range.first == i }?.let { m ->
+        if (style != DecimalStyle.DOT) groupedDot.matchAt(t, i)?.let { m ->
             val v = m.value
             if (v.count { it == '.' } >= 2 || ',' in v || style == DecimalStyle.COMMA || style == DecimalStyle.AUTO) return build(v, i, '.', ',')
         }
-        if (style != DecimalStyle.COMMA) groupedComma.find(t, i)?.takeIf { it.range.first == i }?.let { m ->
+        if (style != DecimalStyle.COMMA) groupedComma.matchAt(t, i)?.let { m ->
             val v = m.value
             if (v.count { it == ',' } >= 2 || '.' in v || style == DecimalStyle.DOT) return build(v, i, ',', '.')
         }
-        groupedSpace.find(t, i)?.takeIf { it.range.first == i }?.let { return build(it.value, i, ' ', ',') }
-        val m = plain.find(t, i)?.takeIf { it.range.first == i } ?: return null
+        groupedSpace.matchAt(t, i)?.let { return build(it.value, i, ' ', ',') }
+        val m = plain.matchAt(t, i) ?: return null
         val v = m.value
         val sep = v.firstOrNull { it == '.' || it == ',' }
         if (sep == null || !decimalsOn) {
-            val digits = Regex("\\G\\d+").find(t, i)!!.value
+            val digits = Regex("\\d+").matchAt(t, i)!!.value
             return Num(i, i + digits.length, digits, null, null, false)
         }
         return when (style) {
-            DecimalStyle.COMMA -> if (sep == ',') build(v, i, null, ',') else build(Regex("\\G\\d+").find(t, i)!!.value, i, null, null)
-            DecimalStyle.DOT -> if (sep == '.') build(v, i, null, '.') else build(Regex("\\G\\d+").find(t, i)!!.value, i, null, null)
+            DecimalStyle.COMMA -> if (sep == ',') build(v, i, null, ',') else build(Regex("\\d+").matchAt(t, i)!!.value, i, null, null)
+            DecimalStyle.DOT -> if (sep == '.') build(v, i, null, '.') else build(Regex("\\d+").matchAt(t, i)!!.value, i, null, null)
             DecimalStyle.AUTO -> build(v, i, null, sep)
         }
     }
@@ -215,7 +215,7 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
         // Letras pegadas: "4G", "3D" (código), sin tocar las letras.
         if (j < t.length && t[j].isLetter()) {
             if (!options.on(NormRule.CODES)) return null
-            val letters = Regex("\\G\\p{L}+").find(t, j)!!.value
+            val letters = Regex("\\p{L}+").matchAt(t, j)!!.value
             return Match(j + letters.length, speak(n) + " " + letters, NormRule.CODES)
         }
         if (!options.on(NormRule.CARDINALS) && n.isInteger) return null
@@ -267,15 +267,15 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
 
     // ------------------------------------------------------------------ fechas y horas
 
-    private val dmy = Regex("\\G(\\d{1,2})([/.\\-])(\\d{1,2})\\2(\\d{4})(?!\\d)")
-    private val iso = Regex("\\G(\\d{4})-(\\d{2})-(\\d{2})(?!\\d)")
+    private val dmy = Regex("(\\d{1,2})([/.\\-])(\\d{1,2})\\2(\\d{4})(?!\\d)")
+    private val iso = Regex("(\\d{4})-(\\d{2})-(\\d{2})(?!\\d)")
 
     private fun date(t: String, i: Int): Match? {
-        iso.find(t, i)?.takeIf { it.range.first == i }?.let { m ->
+        iso.matchAt(t, i)?.let { m ->
             val (y, mo, d) = m.destructured
             dateWords(d.toInt(), mo.toInt(), y.toInt())?.let { return Match(m.range.last + 1, it, NormRule.DATES) }
         }
-        val m = dmy.find(t, i)?.takeIf { it.range.first == i } ?: return null
+        val m = dmy.matchAt(t, i) ?: return null
         val a = m.groupValues[1].toInt(); val b = m.groupValues[3].toInt(); val y = m.groupValues[4].toInt()
         // Convención hispana día/mes; si solo vale mes/día (p. ej. 05/25/1810), se usa esa (única lectura posible).
         val words = dateWords(a, b, y) ?: dateWords(b, a, y) ?: return null
@@ -290,15 +290,15 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
         return "$d de ${SpanishNumbers.months[month - 1]} de ${SpanishNumbers.cardinal(year.toLong())}"
     }
 
-    private val hhmm = Regex("\\G([01]?\\d|2[0-3]):([0-5]\\d)(?::([0-5]\\d))?(?!\\d)")
-    private val hourSuffix = Regex("\\G ?(h|hs|hrs|horas|am|pm|a\\. ?m\\.|p\\. ?m\\.)(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+    private val hhmm = Regex("([01]?\\d|2[0-3]):([0-5]\\d)(?::([0-5]\\d))?(?!\\d)")
+    private val hourSuffix = Regex(" ?(h|hs|hrs|horas|am|pm|a\\. ?m\\.|p\\. ?m\\.)(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
 
     private fun time(t: String, i: Int): Match? {
-        val m = hhmm.find(t, i)?.takeIf { it.range.first == i } ?: return null
+        val m = hhmm.matchAt(t, i) ?: return null
         val hText = m.groupValues[1]
         val h = hText.toInt(); val mi = m.groupValues[2].toInt(); val s = m.groupValues[3].takeIf { it.isNotEmpty() }?.toInt()
         var end = m.range.last + 1
-        val suffix = hourSuffix.find(t, end)?.takeIf { it.range.first == end }
+        val suffix = hourSuffix.matchAt(t, end)
         val prev = prevWord(t, i).lowercase()
         // Solo es hora con indicios: dos dígitos de hora, "la/las" delante o "h", "horas", "a. m." detrás.
         val looksLikeTime = hText.length == 2 || prev == "la" || prev == "las" || suffix != null || s != null
@@ -347,21 +347,21 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
         else -> null
     }
 
-    private val prefixMoney = Regex("\\G(US\\$|U\\\$S|u\\\$s|R\\$|\\$|€|£|USD|EUR|GBP|BRL|ARS|MXN) ?(?=\\d)")
-    private val suffixMoney = Regex("\\G ?(€|USD|EUR|GBP|ARS|MXN|\\$)(?![\\p{L}\\p{N}])")
+    private val prefixMoney = Regex("(US\\$|U\\\$S|u\\\$s|R\\$|\\$|€|£|USD|EUR|GBP|BRL|ARS|MXN) ?(?=\\d)")
+    private val suffixMoney = Regex(" ?(€|USD|EUR|GBP|ARS|MXN|\\$)(?![\\p{L}\\p{N}])")
 
     private fun currency(t: String, i: Int): Match? {
         if (t[i].isDigit()) {
             val n = readNumber(t, i) ?: return null
-            val m = suffixMoney.find(t, n.end)?.takeIf { it.range.first == n.end } ?: return null
+            val m = suffixMoney.matchAt(t, n.end) ?: return null
             val money = moneyFor(m.groupValues[1]) ?: return null
             return Match(m.range.last + 1, moneyWords(n, money), NormRule.CURRENCY)
         }
-        val m = prefixMoney.find(t, i)?.takeIf { it.range.first == i } ?: return null
+        val m = prefixMoney.matchAt(t, i) ?: return null
         val money = moneyFor(m.groupValues[1]) ?: return null
         val n = readNumber(t, m.range.last + 1) ?: return null
         // Escala escrita después: "$5 millones" → "cinco millones de pesos".
-        val scale = Regex("\\G (millón|millones|mil millones|billón|billones)(?![\\p{L}])").find(t, n.end)?.takeIf { it.range.first == n.end }
+        val scale = Regex(" (millón|millones|mil millones|billón|billones)(?![\\p{L}])").matchAt(t, n.end)
         if (scale != null) {
             val unit = if (money.plural.isEmpty()) "" else " de " + money.plural
             return Match(scale.range.last + 1, speak(n, beforeNoun = true) + " " + scale.groupValues[1] + unit, NormRule.CURRENCY)
@@ -389,10 +389,10 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
 
     // ------------------------------------------------------------------ rangos, fracciones, teléfonos
 
-    private val rangeRe = Regex("\\G(\\d{1,4})(?:[-–]| – | - )(\\d{1,4})(?![\\d/:.,]\\d)")
+    private val rangeRe = Regex("(\\d{1,4})(?:[-–]| – | - )(\\d{1,4})(?![\\d/:.,]\\d)")
 
     private fun range(t: String, i: Int): Match? {
-        val m = rangeRe.find(t, i)?.takeIf { it.range.first == i } ?: return null
+        val m = rangeRe.matchAt(t, i) ?: return null
         val (a, b) = m.destructured
         if ((a.length > 1 && a.startsWith("0")) || (b.length > 1 && b.startsWith("0"))) return null
         // "1990-91": segundo año abreviado. En otro caso el segundo debe ser mayor (si no, puede ser un código).
@@ -410,10 +410,10 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
         return Match(end, "$first a $second", NormRule.RANGES)
     }
 
-    private val slashRe = Regex("\\G(\\d{1,4})/(\\d{1,4})(?![\\d/])")
+    private val slashRe = Regex("(\\d{1,4})/(\\d{1,4})(?![\\d/])")
 
     private fun slash(t: String, i: Int): Match? {
-        val m = slashRe.find(t, i)?.takeIf { it.range.first == i } ?: return null
+        val m = slashRe.matchAt(t, i) ?: return null
         val (a, b) = m.destructured
         if (a.startsWith("0") || b.startsWith("0")) {
             return Match(m.range.last + 1, SpanishNumbers.digits(a) + " barra " + SpanishNumbers.digits(b), NormRule.FRACTIONS)
@@ -431,11 +431,11 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
         return if (num == 1) "un $sing" else SpanishNumbers.cardinal(num.toLong(), beforeNoun = true) + " " + plural
     }
 
-    private val phoneRe = Regex("\\G(\\+\\d{1,3}[ .\\-]?)?(\\(\\d{1,5}\\)[ .\\-]?)?\\d{2,5}(?:[ .\\-]\\d{2,5}){1,4}(?!\\d)")
+    private val phoneRe = Regex("(\\+\\d{1,3}[ .\\-]?)?(\\(\\d{1,5}\\)[ .\\-]?)?\\d{2,5}(?:[ .\\-]\\d{2,5}){1,4}(?!\\d)")
     private val phoneKeyword = Regex("(tel\\.?|teléfono|telefono|celular|cel\\.|móvil|movil|whatsapp|fax|llam[ae]\\w* al?)[:\\s]*$", RegexOption.IGNORE_CASE)
 
     private fun phone(t: String, i: Int): Match? {
-        val m = phoneRe.find(t, i)?.takeIf { it.range.first == i } ?: return null
+        val m = phoneRe.matchAt(t, i) ?: return null
         val v = m.value
         val digits = v.count { it.isDigit() }
         if (digits !in 7..15) return null
@@ -485,10 +485,10 @@ class SpeechNormalizer(val options: NormalizerOptions = NormalizerOptions()) {
         }
     }
 
-    private val letterCodeRe = Regex("\\G(\\p{L}+)-?(\\d+)(?![\\p{L}\\p{N}])")
+    private val letterCodeRe = Regex("(\\p{L}+)-?(\\d+)(?![\\p{L}\\p{N}])")
 
     private fun letterCode(t: String, i: Int): Match? {
-        val m = letterCodeRe.find(t, i)?.takeIf { it.range.first == i } ?: return null
+        val m = letterCodeRe.matchAt(t, i) ?: return null
         val (letters, digits) = m.destructured
         val num = if (digits.length <= 4 && !(digits.length > 1 && digits.startsWith("0"))) SpanishNumbers.cardinal(digits.toLong()) else SpanishNumbers.digits(digits)
         return Match(m.range.last + 1, "$letters $num", NormRule.CODES)

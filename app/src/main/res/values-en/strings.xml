@@ -718,4 +718,8 @@
     <string name="reader_alignment">Alignment</string>
     <string name="reader_align_justify">Justified</string>
     <string name="reader_align_left">Left</string>
+    <string name="reader_contents_short">Contents</string>
+    <string name="reader_marks_short">Bookmarks</string>
+    <string name="reader_search_short">Search</string>
+    <string name="eff_uncategorized">No category (usage not measurable)</string>
 </resources>

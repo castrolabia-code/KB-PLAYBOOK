@@ -9,7 +9,7 @@ se indican como tales y **no** se dan por aprobadas.
 ### Local (contenedor de desarrollo, sin emulador)
 | Comando | Salida |
 |---|---|
-| `./gradlew :engine-text:test --offline` | 0 — `SpeechNormalizerTest` 15/15, incluidos los 11 ejemplos obligatorios |
+| `./gradlew :engine-text:test --offline` | 0 — `SpeechNormalizerTest` 16/16, incluidos los 11 ejemplos obligatorios |
 | `./gradlew :app:testDebugUnitTest --offline` | 0 — `SynthesisPolicyTest` 8/8, `VoiceEfficiencyTest` 4/4 y las anteriores |
 | `./gradlew :app:lintDebug --offline` | 0 |
 | `./gradlew :app:compileDebugAndroidTestKotlin --offline` | 0 |
@@ -29,12 +29,30 @@ se indican como tales y **no** se dan por aprobadas.
   myvoice-es-pack". Usa el paquete de Mi voz que generó la ejecución 47077606946 y ese artefacto venció (GitHub los
   borra a los 90 días como máximo). No lo causa el código de esta fase. Se registra como KI-048.
 
-### CI 50713620835 (e3295f9): en curso al escribir esto
-Incluye lo que todavía no pasó por CI: `ReaderUiTest.controlesInmersivos` (controles visibles al abrir, ocultar y
-mostrar sin cambiar la página ni repaginar, barras del sistema ocultas, fijar controles, panel rápido en vivo,
-orientación, restauración al cerrar), panel propio de las páginas PDF, `VoiceEfficiencyTest` (prueba local real con
-Piper claude/ald/miro/daniela, Supertonic M1, Kokoro y la voz del sistema) y
-`NeuralNarrationTest.c2_pronunciacionDeNumerosConSupertonicM1` (los 11 ejemplos en audio real de M1).
+### CI 50713620835 (e3295f9): rojo en ambos emuladores, causas encontradas y corregidas
+- **Aprobadas:** `VoiceEfficiencyTest` (7 voces medidas de verdad, tabla en PERFORMANCE_REPORT §5.g),
+  `ReaderUiTest.controlesInmersivos` en API 35 (`mostrar_ocultar=ok pagina=2/10 barras_sistema=ok`, `fijar_controles=ok`,
+  `panel_rapido=ok paginas_10_a_18 orientacion=vertical`, `restaurar_al_cerrar=ok`), `lectorEpubComoLibro`,
+  `lectorPdfConPaginasOriginales` (con el panel propio de PDF) y `ajustesDeLectura` (la espera del foco resolvió la
+  falla de API 35).
+- `NeuralNarrationTest.c2` (API 29 y 35): **error del producto encontrado por la prueba**. El normalizador usaba
+  expresiones con `\G` y `find(texto, inicio)`. En la JVM `\G` se ancla en el inicio pedido; en Android (ICU) se ancla
+  al final de la coincidencia anterior (0 tras un reset). Resultado: en el teléfono solo se normalizaban números al
+  comienzo del segmento ("1526." sí, "Año 1810." no). Corregido con `Regex.matchAt` (igual en ambas plataformas) y una
+  prueba nueva en el dispositivo, `SpeechNormalizerDeviceTest`, con los 11 ejemplos a mitad de frase (también en JVM).
+- `NeuralNarrationTest.d_modoPreparado…` (ambos): la prueba armaba su renderizador sin el normalizador y buscaba en la
+  caché claves distintas de las del modo preparado (el segmento 6 tiene números). Ahora usa `graph.neuralSynth`, el
+  mismo sintetizador del reproductor.
+- `AccessibilityTest` (ambos): un interruptor de las reglas de KB Smart Pronunciation no tenía nombre para TalkBack
+  (la fila no se fusionaba con el `Switch`). Ahora toda la fila es el interruptor (`toggleable`).
+- `ReaderUiTest.controlesInmersivos` (API 29): la prueba leía la visibilidad de las barras con
+  `WindowInsetsCompat.isVisible`, que antes de Android 11 sigue diciendo "visible" con la barra oculta (márgenes
+  estables del modo de borde a borde). La prueba ahora lee las banderas de la ventana en API < 30.
+- `LibraryManageTest` (ambos, 1.er intento): "Failed to inject touch input" / tiempo agotado; pasó en el reintento.
+  Intermitente del emulador, sin cambios en la biblioteca.
+- La captura `lector_controles_abiertos` mostró que las barras (fondo con 97 % de opacidad) dejaban ver el texto de la
+  página: ahora son opacas, y las etiquetas de la barra inferior son cortas (en inglés se cortaban).
+- La voz del sistema recibía "Equilibrada" sin CPU medida: ahora queda "Sin categoría (consumo no medible)".
 
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y

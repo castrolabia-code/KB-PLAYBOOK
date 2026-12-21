@@ -26,6 +26,22 @@ class SpeechNormalizerTest {
     }
 
     @Test
+    fun numerosAMitadDeFrase() {
+        // Los mismos casos que SpeechNormalizerDeviceTest (en Android las regex de ICU se comportan distinto con índices).
+        assertEquals("nació en mil quinientos veintiséis.", say("Nació en 1526."))
+        assertEquals("el año mil ochocientos diez cambió todo.", say("El Año 1810 cambió todo."))
+        assertEquals("costó un millón quinientos mil pesos.", say("Costó 1.500.000 pesos."))
+        assertEquals("vale tres coma catorce aproximadamente.", say("Vale 3,14 aproximadamente."))
+        assertEquals("subió un veinticinco por ciento este año.", say("Subió un 25% este año."))
+        assertEquals("era el siglo diecinueve en europa.", say("Era el Siglo XIX en Europa."))
+        assertEquals("reinaba felipe segundo entonces.", say("Reinaba Felipe II entonces."))
+        assertEquals("ocurrió el veinticinco de mayo de mil ochocientos diez en buenos aires.", say("Ocurrió el 25/05/1810 en Buenos Aires."))
+        assertEquals("iba a ciento veinte kilómetros por hora por la ruta.", say("Iba a 120 km/h por la ruta."))
+        assertEquals("tomó cinco miligramos por día.", say("Tomó 5 mg por día."))
+        assertEquals("lo atendió el doctor pérez ayer.", say("Lo atendió el Dr. Pérez ayer."))
+    }
+
+    @Test
     fun cardinales() {
         val c = { v: Long -> SpanishNumbers.cardinal(v) }
         assertEquals("cero", c(0)); assertEquals("quince", c(15)); assertEquals("dieciséis", c(16)); assertEquals("veintiuno", c(21))

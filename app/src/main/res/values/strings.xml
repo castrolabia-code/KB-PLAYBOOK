@@ -729,4 +729,8 @@
     <string name="reader_alignment">Alineación</string>
     <string name="reader_align_justify">Justificada</string>
     <string name="reader_align_left">A la izquierda</string>
+    <string name="reader_contents_short">Índice</string>
+    <string name="reader_marks_short">Marcadores</string>
+    <string name="reader_search_short">Buscar</string>
+    <string name="eff_uncategorized">Sin categoría (consumo no medible)</string>
 </resources>

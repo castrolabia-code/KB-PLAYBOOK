@@ -22,8 +22,9 @@ class VoiceEfficiencyTest {
         // "Alta calidad" solo con la valoración del usuario, nunca inventada.
         assertEquals(EfficiencyCategory.HIGH_QUALITY, VoiceEfficiency.categorize(m("d", 0.4, 0.6), 4))
         assertEquals(EfficiencyCategory.BALANCED, VoiceEfficiency.categorize(m("d", 0.4, 0.6), null))
-        // Motor de Android: sin CPU medible, solo cuenta la velocidad.
-        assertEquals(EfficiencyCategory.BALANCED, VoiceEfficiency.categorize(m(SYSTEM_VOICE_ID, 0.1, null), null))
+        // Motor de Android: su CPU no se puede medir desde la app, así que no recibe categoría de consumo.
+        assertNull(VoiceEfficiency.categorize(m(SYSTEM_VOICE_ID, 0.1, null), null))
+        assertEquals(EfficiencyCategory.HIGH_QUALITY, VoiceEfficiency.categorize(m(SYSTEM_VOICE_ID, 0.1, null), 5))
     }
 
     @Test

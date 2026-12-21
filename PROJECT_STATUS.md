@@ -13,9 +13,9 @@
 | Parte | Estado | Evidencia |
 |---|---|---|
 | Calentamiento: gobernador térmico, sin inferencia en pausa, espera activa apagada, ≤ 2 hilos | **Probada en emulador**; **sin comprobar en el teléfono** | CI 50709477900: `ThermalGovernorTest`, `supertonic_threads.txt` (PERFORMANCE_REPORT §5) |
-| KB Smart Pronunciation | **Probada** (JVM) · audio con M1 en CI | `SpeechNormalizerTest` 15/15; `NeuralNarrationTest.c2` en CI 50713620835 |
-| Eficiencia de voces en Voice Lab | **Probada** (JVM) · prueba real en CI | `VoiceEfficiencyTest` JVM 4/4; instrumentada en CI 50713620835 |
-| Controles inmersivos del lector y panel rápido | Implementada | `ReaderUiTest.controlesInmersivos` en CI 50713620835 |
+| KB Smart Pronunciation | **Probada** (JVM, 16 pruebas) · en dispositivo pendiente de CI | La CI 50713620835 encontró un error solo de Android (`\\G` en regex), corregido; `SpeechNormalizerDeviceTest` y `NeuralNarrationTest.c2` en la siguiente CI |
+| Eficiencia de voces en Voice Lab | **Probada** (JVM y emulador) | `VoiceEfficiencyTest` JVM 4/4; instrumentada aprobada en CI 50713620835 (7 voces, PERFORMANCE_REPORT §5.g) |
+| Controles inmersivos del lector y panel rápido | **Probada** en API 35; API 29 pendiente (ajuste de la prueba) | `ReaderUiTest.controlesInmersivos` en CI 50713620835 |
 | Lectura en desplazamiento continuo | Pendiente | KI-050 |
 
 **Pendiente del propietario:** probar el APK en el S23 FE con M1 (calor en narración larga, en pausa y con la pantalla

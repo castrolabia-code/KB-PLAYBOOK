@@ -159,6 +159,24 @@ verificado que el ONNX Runtime incluido en el AAR los traiga, ni cómo se compor
 (operaciones no soportadas vuelven a la CPU, con copias extra). No se activaron porque su efecto en consumo y
 estabilidad solo se puede medir en el teléfono; quedan como experimento opcional para una fase posterior.
 
+### 5.g Eficiencia de las voces (CI 50713620835, `VoiceEfficiencyTest`, la misma prueba local de Voice Lab)
+Tres frases sintéticas por voz, 1 hilo (perfil Ahorro elegido por el emulador). `CPU/s` = segundos de CPU por segundo
+de audio; memoria = aumento del heap nativo al cargar la voz. Categoría calculada con esas mediciones.
+
+| Voz | API 29: RTF | CPU/s | API 35: RTF | CPU/s | Memoria | Modelo | Categoría | Inmediata |
+|---|---|---|---|---|---|---|---|---|
+| Piper claude | 0,108 | 0,107 | 0,163 | 0,162 | 200 MB | 77 MB | Ahorro energético | sí |
+| Piper ald | 0,095 | 0,092 | 0,148 | 0,147 | 333 MB | 77 MB | Ahorro energético | sí |
+| Piper miro | 0,104 | 0,103 | 0,159 | 0,157 | 201 MB | 77 MB | Ahorro energético | sí |
+| Supertonic M1 | 0,375 | 0,371 | 0,571 | 0,566 | 254 MB | 138 MB | Equilibrada | sí |
+| Piper daniela | 0,735 | 0,732 | 1,140 | 1,132 | 244 MB | 125 MB | Procesamiento intensivo | preparar |
+| Kokoro Dora | 1,564 | 1,537 | 2,136 | 2,115 | 408 MB | 181 MB | Procesamiento intensivo | preparar |
+| Voz del sistema | 0,031 | no medible | 0,028 | no medible | — | — | sin categoría | sí |
+
+Estado térmico de los emuladores: normal en todo momento (no simulan temperatura). En emulador, M1 cuesta unas 3,5
+veces más CPU por segundo de audio que las voces Piper rápidas; Daniela "high" y Kokoro no siguen el tiempo real con un
+hilo. Los valores del teléfono serán otros: por eso Voice Lab mide en el propio teléfono y no muestra cifras de fábrica.
+
 ### 5.f Pendiente (teléfono del propietario)
 Temperatura y batería reales con M1 durante 30 minutos de narración, en pausa y con la pantalla apagada; la prueba
 "Medir en este teléfono" de Voice Lab (velocidad, CPU por segundo de audio, memoria) en el S23 FE.

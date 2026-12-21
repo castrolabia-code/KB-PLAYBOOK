@@ -122,7 +122,8 @@ class NeuralNarrationTest {
         val bytes = graph.audioCache.bookSizeBytes(book)
         assertTrue("audio preparado en caché", bytes > 0)
         // Todos los segmentos deben estar en caché con las mismas claves que usa el reproductor.
-        val renderer = SegmentRenderer(graph.audioCache, NeuralSynthesizer(graph.neural, voice), SynthesisParams(), 450, book)
+        // El mismo sintetizador que usan el reproductor y el modo preparado (diccionario y KB Smart Pronunciation incluidos).
+        val renderer = SegmentRenderer(graph.audioCache, graph.neuralSynth(voice), SynthesisParams(), 450, book)
         val segs = plan()
         segs.indices.forEach { assertTrue("segmento $it en caché", renderer.isCached(segs, it)) }
         Evidence.text("prepare_report.txt", "segmentos=$total bytes=$bytes estado=${info.state}\n")

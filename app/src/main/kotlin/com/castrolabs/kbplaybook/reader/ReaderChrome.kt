@@ -98,7 +98,7 @@ fun ReaderChromeOverlay(
             enter = slideInVertically(tween(220)) { -it } + fadeIn(tween(220)),
             exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(180)),
         ) {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f)).testTag("reader_top_bar")) {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).testTag("reader_top_bar")) {
                 Row(
                     Modifier.fillMaxWidth().windowInsetsPadding(insets).padding(horizontal = 4.dp).heightIn(min = 60.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -137,7 +137,7 @@ fun ReaderChromeOverlay(
             enter = slideInVertically(tween(220)) { it } + fadeIn(tween(220)),
             exit = slideOutVertically(tween(180)) { it } + fadeOut(tween(180)),
         ) {
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f)).testTag("reader_bottom_bar")) {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).testTag("reader_bottom_bar")) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), thickness = 1.dp)
                 Column(Modifier.fillMaxWidth().windowInsetsPadding(insets).padding(horizontal = 12.dp, vertical = 6.dp)) { bottom() }
             }

@@ -74,10 +74,11 @@ object VoiceEfficiency {
 
     fun categorize(m: VoiceMeasurement?, userRating: Int?): EfficiencyCategory? {
         m ?: return null
-        val cpu = m.cpuPerAudio
+        // Sin CPU medida (la voz del sistema corre en otro proceso) no hay base para una categoría de consumo.
+        val cpu = m.cpuPerAudio ?: return if ((userRating ?: 0) >= 4) EfficiencyCategory.HIGH_QUALITY else null
         return when {
-            m.rtf > IMMEDIATE_MAX_RTF || (cpu != null && cpu > INTENSIVE_MIN_CPU) -> EfficiencyCategory.INTENSIVE
-            cpu != null && cpu <= SAVER_MAX_CPU && m.rtf <= SAVER_MAX_RTF -> EfficiencyCategory.ENERGY_SAVER
+            m.rtf > IMMEDIATE_MAX_RTF || cpu > INTENSIVE_MIN_CPU -> EfficiencyCategory.INTENSIVE
+            cpu <= SAVER_MAX_CPU && m.rtf <= SAVER_MAX_RTF -> EfficiencyCategory.ENERGY_SAVER
             (userRating ?: 0) >= 4 -> EfficiencyCategory.HIGH_QUALITY
             else -> EfficiencyCategory.BALANCED
         }
