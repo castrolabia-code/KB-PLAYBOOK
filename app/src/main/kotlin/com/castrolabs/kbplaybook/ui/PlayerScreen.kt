@@ -116,6 +116,7 @@ fun PlayerScreen(vm: PlayerViewModel, onClose: () -> Unit, onOpenVoiceLab: () ->
                     return@Column
                 }
                 val controls: @Composable () -> Unit = {
+                    LowPowerSuggestion(vm, now)
                     if (!recapDismissed) ResumeRecapBanner(now, onRecap = { recapDismissed = true; vm.buildRecap(com.castrolabs.kbplaybook.engine.summary.RecapScope.LISTENED) }) { recapDismissed = true }
                     Controls(vm, now, settings.rewindSeconds, settings.forwardSeconds, onOpenVoiceLab) { sheet = it }
                     when (mode) {
@@ -449,6 +450,33 @@ private fun BookmarksSheet(vm: PlayerViewModel, onDismiss: () -> Unit) {
                     }
                     OutlinedButton(onClick = { vm.deleteBookmark(m) }) { Text("✕") }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Fase 9.1: con el teléfono caliente, si el usuario eligió una voz de bajo consumo distinta de la actual, se la
+ * sugiere. El cambio solo ocurre si el usuario toca "Cambiar"; "Ahora no" la oculta hasta que se enfríe.
+ */
+@Composable
+private fun LowPowerSuggestion(vm: PlayerViewModel, now: NowPlaying) {
+    val level by vm.thermal.collectAsStateWithLifecycle()
+    var dismissed by rememberSaveable { mutableStateOf(false) }
+    if (level < com.castrolabs.kbplaybook.narration.ThermalLevel.MODERATE) { dismissed = false; return }
+    val low = vm.lowPowerVoiceId() ?: return
+    val book = now.book ?: return
+    if (dismissed || now.isAudioBook || !now.narration.playing || (book.voiceId ?: vm.mainVoiceId()) == low) return
+    val voice = com.castrolabs.kbplaybook.engine.voicepack.VoiceCatalog.voice(low) ?: return
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("low_power_suggestion"),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(stringResource(R.string.low_power_suggest, thermalLabel(level), voice.displayName), style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { dismissed = true; vm.switchToLowPower() }) { Text(stringResource(R.string.low_power_switch)) }
+                TextButton(onClick = { dismissed = true }) { Text(stringResource(R.string.low_power_dismiss)) }
             }
         }
     }

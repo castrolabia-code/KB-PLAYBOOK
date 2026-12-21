@@ -55,8 +55,18 @@ class AppGraph(app: Application) {
     /** Diccionario de pronunciación del usuario (Voice Lab); se aplica a toda síntesis. */
     val pronunciation = com.castrolabs.kbplaybook.narration.PronunciationStore(File(app.filesDir, "pronunciation.tsv"))
 
+    /** KB Smart Pronunciation: reglas de números, fechas, unidades y abreviaturas (Fase 9.1). */
+    val normalizerSettings = com.castrolabs.kbplaybook.narration.NormalizerSettings(app)
+
+    /**
+     * Antes de sintetizar: primero el diccionario del usuario (sus reglas mandan) y luego el normalizador de números.
+     * Todas las voces del catálogo son en español; el normalizador es independiente del motor.
+     */
     fun pronounce(s: com.castrolabs.kbplaybook.narration.SegmentSynthesizer) =
-        com.castrolabs.kbplaybook.narration.PronouncingSynthesizer.wrap(s, pronunciation.dictionary.value)
+        com.castrolabs.kbplaybook.narration.PronouncingSynthesizer.wrap(
+            com.castrolabs.kbplaybook.narration.NormalizingSynthesizer.wrap(s, normalizerSettings.options.value),
+            pronunciation.dictionary.value,
+        )
 
     /**
      * Sintetizador neuronal completo para [voice]: diccionario de pronunciación y, si hay una voz de diálogos del mismo
@@ -104,6 +114,12 @@ class AppGraph(app: Application) {
     /** Gobernador de la inferencia neuronal: hilos según temperatura, narración primero, descansos. */
     val inference = com.castrolabs.kbplaybook.narration.InferenceGovernor(thermal, { performance.value.synthesisThreads }) { threads, spinning ->
         neural.setRuntime(threads, spinning)
+    }
+
+    /** Voice Lab: resultados de la prueba local de eficiencia y valoraciones del usuario. */
+    val voiceBench = com.castrolabs.kbplaybook.narration.VoiceBenchStore(app)
+    val benchmark by lazy {
+        com.castrolabs.kbplaybook.narration.VoiceBenchmark(app, neural, voiceInstaller, thermal) { inference.beforeSynthesis() }
     }
 
     init {

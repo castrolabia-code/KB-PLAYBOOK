@@ -161,6 +161,43 @@ class NeuralNarrationTest {
         Evidence.text("supertonic_threads.txt", lines.joinToString("\n") + "\n")
     }
 
+    /**
+     * Fase 9.1, KB Smart Pronunciation con audio real de Supertonic M1: los once ejemplos del pedido pasan por la
+     * cadena de la app (diccionario → normalizador → motor). Se guarda el audio para escucharlo y el texto enviado.
+     */
+    @Test
+    fun c2_pronunciacionDeNumerosConSupertonicM1(): Unit = runBlocking {
+        val graph = (ctx.applicationContext as KbApp).graph
+        val stPack = VoiceCatalog.pack("supertonic-3-int8")!!
+        installer.install(stPack)
+        val m1 = VoiceCatalog.voice("supertonic-m1")!!
+        val examples = listOf(
+            "1526.", "Año 1810.", "1.500.000.", "3,14.", "25%.", "Siglo XIX.", "Felipe II.", "25/05/1810.", "120 km/h.", "5 mg.", "Dr. Pérez.",
+        )
+        val normalizer = com.castrolabs.kbplaybook.engine.text.SpeechNormalizer(graph.normalizerSettings.options.value)
+        val plan = NarrationPlanner().prepare(listOf(RawChapter("Números", examples.joinToString("\n\n")))).flatMap { it.segments }
+        val cache = AudioSegmentCache(File(root, "kn-cache"), 50L * 1024 * 1024)
+        val renderer = SegmentRenderer(cache, graph.neuralSynth(m1), SynthesisParams(), 300, "test-numeros")
+        val raw = SegmentRenderer(cache, NeuralSynthesizer(graph.neural, m1), SynthesisParams(), 300, "test-numeros")
+        val lines = mutableListOf<String>()
+        val all = ArrayList<FloatArray>(); var rate = 0
+        plan.indices.forEach { i ->
+            val r = renderer.render(plan, i).getOrThrow()
+            assertTrue("audio del ejemplo $i", r.durationMs > 300)
+            val (pcm, sr) = WavWriter.readMono16(r.file); rate = sr; all += pcm
+            val spoken = normalizer.normalize(plan[i].text).text
+            lines += "\"${plan[i].text}\" -> \"$spoken\" ms=${r.durationMs}"
+            // La clave de caché cambia (versión del normalizador) solo si cambia lo que se dice.
+            assertTrue("clave distinta para ${plan[i].text}", renderer.keyFor(plan, i) != raw.keyFor(plan, i))
+        }
+        val plainPlan = NarrationPlanner().prepare(listOf(RawChapter("Sin números", "La tarde caía sobre la ciudad."))).flatMap { it.segments }
+        assertEquals("sin números la clave no cambia (el audio ya preparado sigue valiendo)", raw.keyFor(plainPlan, 0), renderer.keyFor(plainPlan, 0))
+        val joined = FloatArray(all.sumOf { it.size }); var o = 0; for (p in all) { p.copyInto(joined, o); o += p.size }
+        val out = File(root, "numeros.wav"); WavWriter.writeMono16(out, joined, rate)
+        androidx.test.services.storage.TestStorage().openOutputFile("pronunciacion_supertonic_m1.wav").use { w -> out.inputStream().use { it.copyTo(w) } }
+        Evidence.text("pronunciation_supertonic_m1.txt", "voz=supertonic-m1 normalizador=${com.castrolabs.kbplaybook.engine.text.SpeechNormalizer.VERSION}\n" + lines.joinToString("\n") + "\n")
+    }
+
     @Test
     fun c_midoRtfDeSupertonic(): Unit = runBlocking {
         val stPack = VoiceCatalog.pack("supertonic-3-int8")!!

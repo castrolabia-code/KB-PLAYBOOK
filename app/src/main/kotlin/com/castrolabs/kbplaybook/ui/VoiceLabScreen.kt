@@ -80,6 +80,8 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, settingsVm: SettingsViewModel, modifie
         } else {
             item { SystemVoices(ui, vm, sample) }
         }
+        item { SectionTitle(stringResource(R.string.eff_title)) }
+        item(key = "efficiency") { VoiceEfficiencySection(ui, vm) }
         item { SectionTitle(stringResource(R.string.voicelab_narration)) }
         item {
             Column(Modifier.padding(horizontal = 20.dp)) {
@@ -94,6 +96,8 @@ fun VoiceLabScreen(vm: VoiceLabViewModel, settingsVm: SettingsViewModel, modifie
         }
         item { SectionTitle(stringResource(R.string.pron_title)) }
         item(key = "pronunciation") { PronunciationSection() }
+        item { SectionTitle(stringResource(R.string.kn_title)) }
+        item(key = "smart_pronunciation") { SmartPronunciationSection() }
     }
 }
 

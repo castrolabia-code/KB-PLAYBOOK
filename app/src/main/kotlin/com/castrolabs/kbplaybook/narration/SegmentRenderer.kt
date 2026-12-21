@@ -43,7 +43,8 @@ class SegmentRenderer(
             textHash = AudioCacheKey.textHash(seg.text),
             voiceId = synthesizer.voiceKey,
             modelVersion = synthesizer.modelVersion,
-            synthesisParams = "p=${params.pitch};s=${params.speechRate};pause=${pauseAfter(plan, i)}",
+            synthesisParams = "p=${params.pitch};s=${params.speechRate};pause=${pauseAfter(plan, i)}" +
+                synthesizer.cacheSuffix(seg.text).let { if (it.isEmpty()) "" else ";$it" },
             position = seg.position,
         )
     }

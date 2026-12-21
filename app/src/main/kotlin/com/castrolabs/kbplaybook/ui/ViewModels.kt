@@ -68,6 +68,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun consumeToast() { _toast.value = null }
     val repeatSegment: StateFlow<Boolean> = playback.repeatSegment
 
+    // ---- Fase 9.1: sugerencia de voz de bajo consumo con el teléfono caliente (nunca se cambia sola) ----
+    val thermal = graph.thermal.level
+    fun lowPowerVoiceId(): String? = graph.voiceSettings.lowPowerVoiceId
+    fun mainVoiceId(): String? = graph.voiceSettings.neuralVoiceId
+    fun switchToLowPower() { lowPowerVoiceId()?.let(playback::switchVoice) }
+
     // ---- KB Smart Recap ----
     private val _recap = MutableStateFlow<Pair<com.castrolabs.kbplaybook.engine.summary.RecapScope, List<com.castrolabs.kbplaybook.engine.summary.RecapSection>>?>(null)
     val recap: StateFlow<Pair<com.castrolabs.kbplaybook.engine.summary.RecapScope, List<com.castrolabs.kbplaybook.engine.summary.RecapSection>>?> = _recap.asStateFlow()
@@ -241,13 +247,14 @@ data class VoiceLabUi(
     val pitch: Float = 1f,
     val showAllLanguages: Boolean = false,
     val previewing: String? = null,
+    val lowPowerVoice: String? = null,
 )
 
 /** KB Voice Lab: catálogo, descargas, voz global, voz del sistema, vista previa. */
 class VoiceLabViewModel(app: Application) : AndroidViewModel(app) {
     private val graph = (app as KbApp).graph
     private val vs = graph.voiceSettings
-    private val _ui = MutableStateFlow(VoiceLabUi(source = vs.source, selectedNeural = vs.neuralVoiceId, pitch = vs.pitch))
+    private val _ui = MutableStateFlow(VoiceLabUi(source = vs.source, selectedNeural = vs.neuralVoiceId, pitch = vs.pitch, lowPowerVoice = vs.lowPowerVoiceId))
     val ui: StateFlow<VoiceLabUi> = _ui.asStateFlow()
     private val downloads = mutableMapOf<String, Job>()
     private val cancelled = mutableSetOf<String>()
@@ -330,6 +337,29 @@ class VoiceLabViewModel(app: Application) : AndroidViewModel(app) {
     fun previewSystem(text: String) { vs.source = VoiceSource.SYSTEM; graph.playback.playText(text, null) }
 
     fun stopPreview() { graph.playback.stop(); _ui.update { it.copy(previewing = null) } }
+
+    // ---------- Eficiencia de voces (Fase 9.1) ----------
+    val bench = graph.voiceBench.results
+    val ratings = graph.voiceBench.ratings
+    val benchState get() = graph.benchmark.state
+    val thermal = graph.thermal.level
+    val telemetry = graph.inference.telemetry
+    private var benchJob: Job? = null
+    @Volatile private var benchCancelled = false
+
+    /** Prueba local voluntaria: detiene la reproducción y mide las voces instaladas con el mismo texto. */
+    fun runBenchmark(includeSystem: Boolean) {
+        if (benchJob?.isActive == true) return
+        graph.playback.stop()
+        benchCancelled = false
+        val ids = graph.benchmark.installedVoices().map { it.id }
+        benchJob = viewModelScope.launch { graph.benchmark.run(ids, graph.voiceBench, includeSystem) { benchCancelled } }
+    }
+
+    fun cancelBenchmark() { benchCancelled = true }
+    fun rate(voiceId: String, stars: Int?) = graph.voiceBench.rate(voiceId, stars)
+    fun lowPowerVoice(): String? = vs.lowPowerVoiceId
+    fun setLowPower(voiceId: String?) { vs.lowPowerVoiceId = voiceId; _ui.update { it.copy(lowPowerVoice = voiceId) } }
 
     fun selectSystemEngine(pkg: String) { vs.systemEngine = pkg; connectSystem(pkg) }
 

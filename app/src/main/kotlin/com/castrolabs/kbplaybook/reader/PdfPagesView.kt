@@ -38,6 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,6 +50,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -138,8 +140,11 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
     DisposableEffect(opened) { onDispose { opened?.getOrNull()?.close() } }
     val doc = ui.doc
     val scope = rememberCoroutineScope()
-    var chrome by remember { mutableStateOf(false) }
+    var chrome by rememberSaveable { mutableStateOf(true) }
     var marksSheet by remember { mutableStateOf(false) }
+    var settingsSheet by remember { mutableStateOf(false) }
+    val showChrome = chrome || prefs.pinControls
+    ImmersiveEffect(hide = prefs.immersive && !showChrome && !marksSheet && !settingsSheet)
 
     val pages = pdf?.getOrNull()
     when {
@@ -167,7 +172,7 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
             val inverted = remember { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
                 -1f, 0f, 0f, 0f, 255f, 0f, -1f, 0f, 0f, 255f, 0f, 0f, -1f, 0f, 255f, 0f, 0f, 0f, 1f, 0f,
             ))) }
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Column(Modifier.fillMaxSize().windowInsetsPadding(readerInsets())) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val widthPx = constraints.maxWidth
                     HorizontalPager(pager, Modifier.fillMaxSize().testTag("reader_pdf_pager"), userScrollEnabled = zoom <= 1.01f, beyondViewportPageCount = 1) { index ->
@@ -183,10 +188,10 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
                                         onDoubleTap = { zoom = if (zoom > 1.01f) 1f else 2.5f; pan = Offset.Zero },
                                         onTap = { o ->
                                             when {
-                                                zoom > 1.01f || prefs.tapMode == TapMode.OFF -> chrome = !chrome
+                                                zoom > 1.01f || prefs.tapMode == TapMode.OFF -> if (!prefs.pinControls) chrome = !chrome
                                                 o.x < size.width * 0.28f -> turn(if (prefs.tapMode == TapMode.BOOK) -1 else 1)
                                                 o.x > size.width * 0.72f -> turn(1)
-                                                else -> chrome = !chrome
+                                                else -> if (!prefs.pinControls) chrome = !chrome
                                             }
                                         },
                                     )
@@ -227,38 +232,40 @@ fun PdfPagesView(vm: ReaderViewModel, ui: ReaderUi, colors: ReaderColors, onClos
                 }
             }
 
-            AnimatedVisibility(chrome, enter = fadeIn(), exit = fadeOut()) {
-                val marked = marks.any { it.kind == ReaderMarkKind.BOOKMARK && it.pdfPage == pager.currentPage }
-                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PdfButton("✕", stringResource(R.string.reader_close), onClose, Modifier.testTag("reader_close"))
-                        Text(ui.book?.title.orEmpty(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        PdfButton("☰", stringResource(R.string.reader_marks), { marksSheet = true })
-                        PdfButton(if (marked) "🔖" else "◔", stringResource(if (marked) R.string.reader_bookmark_remove else R.string.reader_bookmark_add), { vm.togglePdfBookmark(pager.currentPage) }, Modifier.testTag("reader_bookmark"))
+            val marked = marks.any { it.kind == ReaderMarkKind.BOOKMARK && it.pdfPage == pager.currentPage }
+            val menu = listOf(
+                ReaderMenuItem(stringResource(if (marked) R.string.reader_bookmark_remove else R.string.reader_bookmark_add), "reader_bookmark") { vm.togglePdfBookmark(pager.currentPage) },
+                ReaderMenuItem(stringResource(R.string.reader_pdf_text), "reader_pdf_text") {
+                    // Del número de página a la parte proporcional del texto (no hay correspondencia exacta).
+                    if (doc != null && pages.count > 1) vm.jumpTo(doc.positionAt(pager.currentPage.toFloat() / (pages.count - 1)))
+                    vm.setPdfPagesMode(false)
+                },
+                ReaderMenuItem(stringResource(if (prefs.pinControls) R.string.reader_unpin_controls else R.string.reader_pin_controls), "reader_pin") {
+                    vm.updatePrefs { it.copy(pinControls = !it.pinControls) }
+                },
+            )
+            ReaderChromeOverlay(
+                visible = showChrome, title = ui.book?.title.orEmpty(), subtitle = stringResource(R.string.reader_pdf_page, pager.currentPage + 1, pages.count),
+                onBack = onClose, onSettings = { settingsSheet = true }, menu = menu,
+            ) {
+                var drag by remember { mutableFloatStateOf(-1f) }
+                val label = stringResource(R.string.reader_progress)
+                Slider(
+                    value = if (drag >= 0f) drag else pager.currentPage.toFloat(), onValueChange = { drag = it },
+                    valueRange = 0f..(pages.count - 1).coerceAtLeast(1).toFloat(),
+                    onValueChangeFinished = { val t = drag.roundToInt(); drag = -1f; scope.launch { pager.scrollToPage(t) } },
+                    modifier = Modifier.semantics { contentDescription = label }.testTag("reader_progress"),
+                )
+                ReaderActionRow {
+                    ReaderAction("🔖", stringResource(R.string.reader_marks), "reader_marks", highlighted = marked) { marksSheet = true }
+                    if (doc != null) ReaderAction("▶", stringResource(R.string.reader_listen_here), "reader_listen", highlighted = true) {
+                        vm.listenFrom(doc.positionAt(pager.currentPage.toFloat() / (pages.count - 1).coerceAtLeast(1))); onListen()
                     }
-                    Spacer(Modifier.weight(1f))
-                    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        TextButton(onClick = {
-                            // Del número de página a la parte proporcional del texto (no hay correspondencia exacta).
-                            if (doc != null && pages.count > 1) vm.jumpTo(doc.positionAt(pager.currentPage.toFloat() / (pages.count - 1)))
-                            vm.setPdfPagesMode(false)
-                        }, modifier = Modifier.testTag("reader_pdf_text")) { Text(stringResource(R.string.reader_pdf_text)) }
-                        var drag by remember { mutableFloatStateOf(-1f) }
-                        val label = stringResource(R.string.reader_progress)
-                        Slider(
-                            value = if (drag >= 0f) drag else pager.currentPage.toFloat(), onValueChange = { drag = it },
-                            valueRange = 0f..(pages.count - 1).coerceAtLeast(1).toFloat(),
-                            onValueChangeFinished = { val t = drag.roundToInt(); drag = -1f; scope.launch { pager.scrollToPage(t) } },
-                            modifier = Modifier.semantics { contentDescription = label },
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.reader_pdf_page, pager.currentPage + 1, pages.count), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                            if (doc != null) Button(onClick = {
-                                vm.listenFrom(doc.positionAt(pager.currentPage.toFloat() / (pages.count - 1).coerceAtLeast(1))); onListen()
-                            }) { Text("▶ " + stringResource(R.string.reader_listen)) }
-                        }
-                    }
+                    ReaderAction("Aa", stringResource(R.string.reader_settings_short), "reader_quick_settings") { settingsSheet = true }
                 }
+            }
+            if (settingsSheet) ModalBottomSheet(onDismissRequest = { settingsSheet = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                ReaderSettingsSheet(prefs, ReaderSettingsMode.PDF_PAGES, vm::updatePrefs)
             }
             if (marksSheet) ModalBottomSheet(onDismissRequest = { marksSheet = false }) {
                 val list = marks.filter { it.pdfPage >= 0 }.sortedBy { it.pdfPage }

@@ -15,6 +15,7 @@ class DialogueSynthesizer(
 ) : SegmentSynthesizer {
     override val voiceKey = narrator.voiceKey
     override val modelVersion = narrator.modelVersion + "+dlg:" + dialogue.voiceKey + "/" + dialogue.modelVersion
+    override fun cacheSuffix(text: String): String = narrator.cacheSuffix(text)
 
     /** Sin contexto de párrafo todo lo dice el narrador. */
     override suspend fun synthesize(text: String, target: File, trailingSilenceMs: Int): Result<Long> =

@@ -25,6 +25,10 @@ class VoiceSettings(context: Context) {
     var dialogueVoiceId: String?
         get() = p.getString("dialogue_voice", null)
         set(v) = p.edit { putString("dialogue_voice", v) }
+    /** Alternativa de bajo consumo elegida por el usuario (Fase 9.1). Solo se sugiere; nunca se cambia sola. */
+    var lowPowerVoiceId: String?
+        get() = p.getString("low_power_voice", null)
+        set(v) = p.edit { putString("low_power_voice", v) }
     var pitch: Float
         get() = p.getFloat("pitch", 1f)
         set(v) = p.edit { putFloat("pitch", v) }

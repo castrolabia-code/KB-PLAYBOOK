@@ -30,6 +30,12 @@ interface SegmentSynthesizer {
     val voiceKey: String
     val modelVersion: String
     suspend fun synthesize(text: String, target: File, trailingSilenceMs: Int): Result<Long>
+
+    /**
+     * Parte extra de la clave de caché que depende del texto (p. ej. la versión del normalizador si cambia lo que se
+     * dice). Vacía si el texto se sintetiza tal cual: así los segmentos sin números conservan su audio en caché.
+     */
+    fun cacheSuffix(text: String): String = ""
 }
 
 data class NarrationState(

@@ -478,6 +478,23 @@ class PlaybackManager(private val context: Context, private val graph: AppGraph,
         play(book.id, target)
     }
 
+    /**
+     * Cambia el narrador del libro en curso a [voiceId] (solo cuando el usuario lo autoriza, p. ej. desde la sugerencia
+     * de bajo consumo) y sigue desde la misma frase.
+     */
+    fun switchVoice(voiceId: String) {
+        val n = _now.value
+        val book = n.book ?: return
+        if (n.isAudioBook) return
+        val seg = n.segments.getOrNull(n.narration.currentIndex)
+        scope.launch {
+            graph.database.library().setVoice(listOf(book.id), voiceId)
+            val updated = book.copy(voiceId = voiceId)
+            _now.update { it.copy(book = updated, narrator = voiceLabel(updated)) }
+            startNarration(book.id, book.textVersion, n.segments, voiceId, seg?.position)
+        }
+    }
+
     fun goToChapter(chapter: Int) { _now.value.book?.let { play(it.id, chapter) } }
 
     fun setSpeed(speed: Float) {

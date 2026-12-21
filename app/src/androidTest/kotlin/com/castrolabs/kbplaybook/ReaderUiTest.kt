@@ -144,13 +144,43 @@ class ReaderUiTest {
         compose.waitForIdle()
     }
 
+    private fun pagerTag() = if (compose.onAllNodesWithTag("reader_pdf_pager").fetchSemanticsNodes().isNotEmpty()) "reader_pdf_pager" else "reader_pager"
+
+    private fun chromeVisible() = compose.onAllNodesWithTag("reader_top_bar").fetchSemanticsNodes().isNotEmpty()
+
     private fun showChrome() {
         // Si las páginas se están recalculando todavía no hay páginas que tocar.
         if (compose.onAllNodesWithTag("reader_pdf_pager").fetchSemanticsNodes().isEmpty()) waitPages()
-        if (compose.onAllNodesWithTag("reader_settings").fetchSemanticsNodes().isEmpty()) {
-            compose.onNodeWithTag("reader_pager").performTouchInput { click(percentOffset(0.5f, 0.5f)) }
+        if (!chromeVisible()) {
+            compose.onNodeWithTag(pagerTag()).performTouchInput { click(percentOffset(0.5f, 0.5f)) }
             waitTag("reader_settings", 5_000)
         }
+    }
+
+    private fun hideChrome() {
+        if (chromeVisible()) {
+            compose.onNodeWithTag(pagerTag()).performTouchInput { click(percentOffset(0.5f, 0.5f)) }
+            compose.waitUntil(5_000) { !chromeVisible() }
+        }
+    }
+
+    /** Elige una opción del menú ⋮ de la barra superior. */
+    private fun menu(tag: String) {
+        showChrome()
+        compose.onNodeWithTag("reader_menu").performClick()
+        waitTag(tag, 5_000)
+        compose.onNodeWithTag(tag).performClick()
+        compose.waitForIdle()
+    }
+
+    /** Barras del sistema visibles según la ventana (pantalla completa = ocultas). */
+    private fun systemBarsVisible(): Boolean {
+        var visible = true
+        compose.runOnUiThread {
+            val insets = androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
+            visible = insets?.isVisible(androidx.core.view.WindowInsetsCompat.Type.statusBars()) ?: true
+        }
+        return visible
     }
 
     @After
@@ -177,6 +207,10 @@ class ReaderUiTest {
         log.append("paginas=$total\n")
         Evidence.screenshot("lector_pagina1")
 
+        // Al abrir el libro los controles están a la vista; se ocultan para leer.
+        assertTrue("controles visibles al abrir", chromeVisible())
+        hideChrome()
+
         // Pasar la hoja tocando el borde derecho y volver con el izquierdo.
         compose.onNodeWithTag("reader_pager").performTouchInput { click(percentOffset(0.92f, 0.5f)) }
         compose.waitUntil(5_000) { pageNumber().first == 2 }
@@ -189,7 +223,7 @@ class ReaderUiTest {
         // Marcador en la página actual.
         showChrome()
         Evidence.screenshot("lector_menu")
-        compose.onNodeWithTag("reader_bookmark").performClick()
+        menu("reader_bookmark")
         compose.waitUntil(5_000) { runBlocking { dao.allMarks().any { it.bookId == book.id && it.kind == ReaderMarkKind.BOOKMARK } } }
         waitTag("reader_ribbon", 5_000)
         log.append("marcador=ok\n")
@@ -210,11 +244,10 @@ class ReaderUiTest {
         Evidence.screenshot("lector_resaltado")
         log.append("resaltado_con_nota=ok\n")
 
-        // Índice y marcadores.
+        // Marcadores, directo desde la barra inferior.
         showChrome()
-        compose.onNodeWithTag("reader_contents").performClick()
+        compose.onNodeWithTag("reader_marks").performClick()
         waitTag("reader_tab_marks", 5_000)
-        compose.onNodeWithTag("reader_tab_marks").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Nota sintética de prueba", substring = true).fetchSemanticsNodes().isNotEmpty() }
         Evidence.screenshot("lector_marcadores")
         back()
@@ -285,23 +318,33 @@ class ReaderUiTest {
             }
         }
         Evidence.screenshot("lector_pdf_pagina1")
+        assertTrue("controles visibles al abrir", chromeVisible())
+        hideChrome()
         compose.onNodeWithTag("reader_pdf_pager").performTouchInput { click(percentOffset(0.92f, 0.5f)) }
         compose.waitUntil(5_000) { pageNumber().first == 2 }
 
-        compose.onNodeWithTag("reader_pdf_pager").performTouchInput { click(percentOffset(0.5f, 0.5f)) }
-        waitTag("reader_bookmark", 5_000)
-        compose.onNodeWithTag("reader_bookmark").performClick()
+        menu("reader_bookmark")
         compose.waitUntil(5_000) {
             runBlocking { graph.database.reader().allMarks().any { it.bookId == book.id && it.kind == ReaderMarkKind.BOOKMARK && it.pdfPage == 1 } }
         }
         log.append("pdf_paginas=3 marcador_pagina=2\n")
 
+        // Las páginas originales tienen su propio panel: luz, fondo y gestos, sin los ajustes de letra.
+        showChrome()
+        compose.onNodeWithTag("reader_quick_settings").performClick()
+        waitTag("reader_settings_sheet", 5_000)
+        assertTrue("sin ajustes de letra en páginas PDF", compose.onAllNodesWithTag("reader_bigger").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("reader_invert_pdf").performScrollTo()
+        Evidence.screenshot("lector_pdf_ajustes")
+        back()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("reader_settings_sheet").fetchSemanticsNodes().isEmpty() }
+        log.append("pdf_panel_propio=ok\n")
+
         // Pasar a texto adaptable y volver.
-        compose.onNodeWithTag("reader_pdf_text").performClick()
+        menu("reader_pdf_text")
         diag("texto adaptable") { waitTag("reader_pager", 20_000); waitPages() }
         Evidence.screenshot("lector_pdf_texto")
-        showChrome()
-        compose.onNodeWithTag("reader_pdf_pages").performClick()
+        menu("reader_pdf_pages")
         waitTag("reader_pdf_pager", 10_000)
         log.append("pdf_texto_adaptable=ok\n")
     }
@@ -383,5 +426,88 @@ class ReaderUiTest {
         compose.runOnUiThread { windowBrightness = compose.activity.window.attributes.screenBrightness }
         assertTrue("brillo restaurado ($windowBrightness)", windowBrightness < 0f)
         log.append("restablecer=ok brillo_restaurado=ok\n")
+    }
+
+    @Test
+    fun controlesInmersivos() {
+        name = "controles"
+        val book = runBlocking { graph.library.import(Uri.fromFile(epub()), false, null) {} }
+        ids += book.id
+        openFromLibrary("Lector sintético de prueba")
+        waitPages()
+
+        // Al abrir: barra superior (título y capítulo) y barra inferior (acciones y progreso).
+        assertTrue("controles visibles al abrir", chromeVisible())
+        listOf("reader_close", "reader_menu", "reader_settings", "reader_chapter_title", "reader_contents", "reader_marks", "reader_search",
+            "reader_listen", "reader_quick_settings", "reader_progress").forEach { tag ->
+            assertTrue("falta $tag", compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty())
+        }
+        Evidence.screenshot("lector_controles_abiertos")
+
+        // Avanzar dos hojas con los controles visibles: los bordes siguen pasando páginas.
+        compose.onNodeWithTag("reader_pager").performTouchInput { click(percentOffset(0.92f, 0.5f)) }
+        compose.waitUntil(5_000) { pageNumber().first == 2 }
+        assertTrue("los controles no se ocultan al pasar la hoja", chromeVisible())
+
+        // Tocar el centro oculta los controles y las barras del sistema, sin mover la página ni repaginar.
+        val (page, total) = pageNumber()
+        hideChrome()
+        compose.waitUntil(5_000) { !systemBarsVisible() }
+        Evidence.screenshot("lector_pantalla_completa")
+        assertEquals(page to total, pageNumber())
+        assertTrue("no se recalculan las páginas", compose.onAllNodesWithTag("reader_pager").fetchSemanticsNodes().isNotEmpty())
+
+        // Otro toque los muestra de nuevo; la página sigue siendo la misma.
+        showChrome()
+        compose.waitUntil(5_000) { systemBarsVisible() }
+        assertEquals(page to total, pageNumber())
+        log.append("mostrar_ocultar=ok pagina=$page/$total barras_sistema=ok\n")
+
+        // Fijar controles: tocar el centro ya no los oculta.
+        menu("reader_pin")
+        assertTrue(graph.readerPrefs.state.value.pinControls)
+        compose.onNodeWithTag("reader_pager").performTouchInput { click(percentOffset(0.5f, 0.5f)) }
+        compose.waitForIdle()
+        Thread.sleep(400)
+        assertTrue("controles fijados", chromeVisible())
+        menu("reader_pin")
+        assertTrue(!graph.readerPrefs.state.value.pinControls)
+        log.append("fijar_controles=ok\n")
+
+        // Panel rápido: los cambios se aplican en vivo (letra más grande = más páginas), sin cerrar el panel.
+        compose.onNodeWithTag("reader_quick_settings").performClick()
+        waitTag("reader_settings_sheet", 5_000)
+        repeat(5) { compose.onNodeWithTag("reader_bigger").performClick() }
+        compose.onNodeWithTag("reader_align_1").performScrollTo().tapAction()
+        compose.onNodeWithTag("reader_orientation_1").performScrollTo().tapAction()
+        compose.onNodeWithTag("reader_immersive").performScrollTo()
+        Evidence.screenshot("lector_panel_rapido")
+        val p = graph.readerPrefs.state.value
+        assertEquals(com.castrolabs.kbplaybook.reader.ReaderPrefs().fontSizeSp + 5, p.fontSizeSp)
+        assertTrue("alineación a la izquierda", !p.justify)
+        var orientation = -1
+        compose.runOnUiThread { orientation = compose.activity.requestedOrientation }
+        assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT, orientation)
+        back()
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("reader_page_number").fetchSemanticsNodes().isNotEmpty() && pageNumber().second > total }
+        log.append("panel_rapido=ok paginas_${total}_a_${pageNumber().second} orientacion=vertical\n")
+
+        // Sin pantalla completa: al ocultar los controles las barras del sistema quedan.
+        graph.readerPrefs.update { it.copy(immersive = false) }
+        waitPages()
+        hideChrome()
+        Thread.sleep(500)
+        assertTrue("barras del sistema visibles sin pantalla completa", systemBarsVisible())
+
+        // Al cerrar el lector se restauran las barras y la orientación.
+        graph.readerPrefs.update { it.copy(immersive = true) }
+        compose.waitUntil(5_000) { !systemBarsVisible() }
+        showChrome()
+        compose.onNodeWithTag("reader_close").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("reader").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(5_000) { systemBarsVisible() }
+        compose.runOnUiThread { orientation = compose.activity.requestedOrientation }
+        assertTrue("orientación restaurada ($orientation)", orientation != android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT)
+        log.append("restaurar_al_cerrar=ok\n")
     }
 }

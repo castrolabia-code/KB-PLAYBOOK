@@ -65,6 +65,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -170,7 +171,8 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
 
-    var chrome by remember { mutableStateOf(false) }
+    // Los controles se ven al abrir el libro; tocar el centro los oculta (salvo que estén fijados).
+    var chrome by rememberSaveable { mutableStateOf(true) }
     var sheet by remember { mutableStateOf<ReaderSheet?>(null) }
     var selection by remember { mutableStateOf<Selection?>(null) }
     var editing by remember { mutableStateOf<ReaderMarkEntity?>(null) }
@@ -180,7 +182,10 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
     // Medidor propio para paginar en segundo plano.
     val measurer = remember(resolver, density, direction) { TextMeasurer(resolver, density, direction, 0) }
 
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    val showChrome = (chrome || prefs.pinControls) && selection == null
+    ImmersiveEffect(hide = prefs.immersive && !showChrome && sheet == null)
+
+    Column(Modifier.fillMaxSize().windowInsetsPadding(readerInsets())) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val marginPx = with(density) { prefs.marginDp.dp.roundToPx() }
             val topPx = with(density) { 20.dp.roundToPx() }
@@ -228,7 +233,7 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
                             onTapZone = { zone ->
                                 when {
                                     selection != null -> selection = null
-                                    zone == 0 || prefs.tapMode == TapMode.OFF -> chrome = !chrome
+                                    zone == 0 || prefs.tapMode == TapMode.OFF -> if (!prefs.pinControls) chrome = !chrome
                                     zone < 0 && prefs.tapMode == TapMode.BOOK -> turn(-1)
                                     else -> turn(1)
                                 }
@@ -268,7 +273,7 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
 
     // Aviso: lo escuchado va más adelante (o en otro lugar) que lo leído.
     ui.listenedAt?.let { pos ->
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(readerInsets()).padding(top = if (showChrome) 64.dp else 0.dp), contentAlignment = Alignment.TopCenter) {
             Row(
                 Modifier.padding(12.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -280,42 +285,48 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
         }
     }
 
-    // Controles (arriba y abajo), al tocar el centro.
-    AnimatedVisibility(chrome && selection == null, enter = fadeIn(), exit = fadeOut()) {
+    // Controles superpuestos (arriba y abajo): se muestran al abrir y al tocar el centro.
+    run {
         val current = ui.pages.getOrNull(pagerRef?.currentPage ?: -1)
         val marked = marks.isNotEmpty() && vm.bookmarkOn(current) != null
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Row(
-                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ChromeButton("✕", stringResource(R.string.reader_close), onClose, Modifier.testTag("reader_close"))
-                Text(ui.book?.title.orEmpty(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                ChromeButton("☰", stringResource(R.string.reader_contents), { sheet = ReaderSheet.CONTENTS }, Modifier.testTag("reader_contents"))
-                ChromeButton("⌕", stringResource(R.string.reader_search), { sheet = ReaderSheet.SEARCH }, Modifier.testTag("reader_search"))
-                ChromeButton("Aa", stringResource(R.string.reader_settings), { sheet = ReaderSheet.SETTINGS }, Modifier.testTag("reader_settings"))
-                ChromeButton(
-                    if (marked) "🔖" else "◔", stringResource(if (marked) R.string.reader_bookmark_remove else R.string.reader_bookmark_add),
-                    { vm.toggleBookmark(current, excerptOf(doc, current)) }, Modifier.testTag("reader_bookmark"),
+        val chapterTitle = doc.chapters.getOrNull(current?.chapter ?: ui.position.chapter)?.title.orEmpty()
+        val menu = buildList {
+            add(ReaderMenuItem(stringResource(if (marked) R.string.reader_bookmark_remove else R.string.reader_bookmark_add), "reader_bookmark") {
+                vm.toggleBookmark(current, excerptOf(doc, current))
+            })
+            if (ui.pdf != null) add(ReaderMenuItem(stringResource(R.string.reader_pdf_pages), "reader_pdf_pages") { switchToPdfPages(vm, ui, doc) })
+            add(ReaderMenuItem(stringResource(if (prefs.pinControls) R.string.reader_unpin_controls else R.string.reader_pin_controls), "reader_pin") {
+                vm.updatePrefs { it.copy(pinControls = !it.pinControls) }
+            })
+        }
+        ReaderChromeOverlay(
+            visible = showChrome, title = ui.book?.title.orEmpty(), subtitle = chapterTitle,
+            onBack = onClose, onSettings = { sheet = ReaderSheet.SETTINGS }, menu = menu,
+        ) {
+            var drag by remember { mutableFloatStateOf(-1f) }
+            val progressLabel = stringResource(R.string.reader_progress)
+            val fraction = if (drag >= 0f) drag else doc.fraction(ui.position)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.reader_percent, (fraction * 100).roundToInt()),
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp),
                 )
-            }
-            Spacer(Modifier.weight(1f))
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                if (ui.pdf != null) {
-                    TextButton(onClick = { switchToPdfPages(vm, ui, doc) }, modifier = Modifier.testTag("reader_pdf_pages")) { Text(stringResource(R.string.reader_pdf_pages)) }
-                }
-                var drag by remember { mutableFloatStateOf(-1f) }
-                val progressLabel = stringResource(R.string.reader_progress)
-                val fraction = if (drag >= 0f) drag else doc.fraction(ui.position)
                 Slider(
                     value = fraction, onValueChange = { drag = it },
                     onValueChangeFinished = { if (drag >= 0f) goTo(vm, ui, doc.positionAt(drag), scope, pagerRef); drag = -1f },
-                    modifier = Modifier.semantics { contentDescription = progressLabel }.testTag("reader_progress"),
+                    modifier = Modifier.weight(1f).semantics { contentDescription = progressLabel }.testTag("reader_progress"),
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(minutesLeft(doc, ui.position)?.let { stringResource(R.string.reader_minutes_left, it) }.orEmpty(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                    Button(onClick = { vm.listenFrom(current?.start ?: ui.position); onListen() }, modifier = Modifier.testTag("reader_listen")) { Text("▶ " + stringResource(R.string.reader_listen)) }
-                }
+                Text(
+                    minutesLeft(doc, ui.position)?.let { stringResource(R.string.reader_minutes_left, it) }.orEmpty(),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            ReaderActionRow {
+                ReaderAction("☰", stringResource(R.string.reader_contents), "reader_contents") { sheet = ReaderSheet.CONTENTS }
+                ReaderAction("🔖", stringResource(R.string.reader_marks), "reader_marks", highlighted = marked) { sheet = ReaderSheet.BOOKMARKS }
+                ReaderAction("⌕", stringResource(R.string.reader_search), "reader_search") { sheet = ReaderSheet.SEARCH }
+                ReaderAction("▶", stringResource(R.string.reader_listen_here), "reader_listen", highlighted = true) { vm.listenFrom(current?.start ?: ui.position); onListen() }
+                ReaderAction("Aa", stringResource(R.string.reader_settings_short), "reader_quick_settings") { sheet = ReaderSheet.SETTINGS }
             }
         }
     }
@@ -324,7 +335,7 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
     selection?.let { sel ->
         val para = doc.chapters[sel.chapter].paragraphs[sel.paragraph]
         val overlapping = marks.firstOrNull { it.kind == ReaderMarkKind.HIGHLIGHT && it.chapter == sel.chapter && it.paragraph == sel.paragraph && it.startChar < sel.end && it.endChar > sel.start }
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(readerInsets()), contentAlignment = Alignment.BottomCenter) {
             Column(
                 Modifier.padding(10.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(18.dp)).padding(10.dp).testTag("reader_selection"),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -364,17 +375,20 @@ private fun TextReader(vm: ReaderViewModel, ui: ReaderUi, doc: ReaderDocument, p
 
     when (sheet) {
         ReaderSheet.CONTENTS -> ModalBottomSheet(onDismissRequest = { sheet = null }) {
-            ContentsSheet(doc, ui, marks, onGo = { pos -> sheet = null; chrome = false; goTo(vm, ui, pos, scope, pagerRef) }, onDelete = { vm.deleteMark(it.id) })
+            ContentsSheet(doc, ui, marks, 0, onGo = { pos -> sheet = null; chrome = false; goTo(vm, ui, pos, scope, pagerRef) }, onDelete = { vm.deleteMark(it.id) })
+        }
+        ReaderSheet.BOOKMARKS -> ModalBottomSheet(onDismissRequest = { sheet = null }) {
+            ContentsSheet(doc, ui, marks, 1, onGo = { pos -> sheet = null; chrome = false; goTo(vm, ui, pos, scope, pagerRef) }, onDelete = { vm.deleteMark(it.id) })
         }
         ReaderSheet.SEARCH -> ModalBottomSheet(onDismissRequest = { sheet = null }) {
             SearchSheet(vm, onGo = { pos -> sheet = null; chrome = false; goTo(vm, ui, pos, scope, pagerRef) })
         }
-        ReaderSheet.SETTINGS -> ModalBottomSheet(onDismissRequest = { sheet = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { SettingsSheet(prefs, ui.pdf != null, vm::updatePrefs) }
+        ReaderSheet.SETTINGS -> ModalBottomSheet(onDismissRequest = { sheet = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { ReaderSettingsSheet(prefs, ReaderSettingsMode.TEXT, vm::updatePrefs) }
         null -> Unit
     }
 }
 
-private enum class ReaderSheet { CONTENTS, SEARCH, SETTINGS }
+private enum class ReaderSheet { CONTENTS, BOOKMARKS, SEARCH, SETTINGS }
 
 private val HIGHLIGHT_NAMES = listOf(R.string.reader_color_yellow, R.string.reader_color_green, R.string.reader_color_blue, R.string.reader_color_pink)
 
@@ -501,8 +515,8 @@ private fun PageView(
 }
 
 @Composable
-private fun ContentsSheet(doc: ReaderDocument, ui: ReaderUi, marks: List<ReaderMarkEntity>, onGo: (ReaderPosition) -> Unit, onDelete: (ReaderMarkEntity) -> Unit) {
-    var tab by remember { mutableIntStateOf(0) }
+private fun ContentsSheet(doc: ReaderDocument, ui: ReaderUi, marks: List<ReaderMarkEntity>, initialTab: Int, onGo: (ReaderPosition) -> Unit, onDelete: (ReaderMarkEntity) -> Unit) {
+    var tab by remember { mutableIntStateOf(initialTab) }
     Column(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
         TabRow(selectedTabIndex = tab) {
             Tab(tab == 0, { tab = 0 }, text = { Text(stringResource(R.string.reader_contents)) })
@@ -576,8 +590,16 @@ private fun SearchSheet(vm: ReaderViewModel, onGo: (ReaderPosition) -> Unit) {
     }
 }
 
+/** Qué ajustes corresponden: el texto que se reacomoda (EPUB, TXT, texto de un PDF) o las páginas originales del PDF. */
+enum class ReaderSettingsMode { TEXT, PDF_PAGES }
+
+/**
+ * Panel de ajustes del lector. Los cambios se aplican en vivo. Con [ReaderSettingsMode.PDF_PAGES] no se muestran los
+ * ajustes de letra y página, que no afectan a las páginas originales del PDF.
+ */
 @Composable
-private fun SettingsSheet(prefs: ReaderPrefs, isPdf: Boolean, update: ((ReaderPrefs) -> ReaderPrefs) -> Unit) {
+fun ReaderSettingsSheet(prefs: ReaderPrefs, mode: ReaderSettingsMode, update: ((ReaderPrefs) -> ReaderPrefs) -> Unit) {
+    val isPdf = mode == ReaderSettingsMode.PDF_PAGES
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val colors = readerColors(prefs.effectiveTheme(systemDark))
     val styles = remember(prefs, colors) { ReaderStyles(prefs, colors) }
@@ -585,6 +607,7 @@ private fun SettingsSheet(prefs: ReaderPrefs, isPdf: Boolean, update: ((ReaderPr
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp).testTag("reader_settings_sheet"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        if (!isPdf) {
         // Vista previa con los ajustes actuales.
         Box(Modifier.fillMaxWidth().background(colors.background, RoundedCornerShape(14.dp)).border(1.dp, Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(stringResource(R.string.reader_preview_text), style = styles.paragraph, maxLines = 4, overflow = TextOverflow.Ellipsis)
@@ -626,8 +649,12 @@ private fun SettingsSheet(prefs: ReaderPrefs, isPdf: Boolean, update: ((ReaderPr
         ChipRow(listOf(R.string.reader_margin_1, R.string.reader_margin_2, R.string.reader_margin_3, R.string.reader_margin_4), ReaderPrefs.MARGINS.indexOf(prefs.marginDp), tag = "reader_margin") { i ->
             update { it.copy(marginDp = ReaderPrefs.MARGINS[i]) }
         }
-        ToggleLine(stringResource(R.string.reader_justify), prefs.justify, "reader_justify") { v -> update { it.copy(justify = v) } }
+        Text(stringResource(R.string.reader_alignment), style = MaterialTheme.typography.titleSmall)
+        ChipRow(listOf(R.string.reader_align_justify, R.string.reader_align_left), if (prefs.justify) 0 else 1, tag = "reader_align") { i ->
+            update { it.copy(justify = i == 0) }
+        }
         ToggleLine(stringResource(R.string.reader_indent), prefs.indent, "reader_indent") { v -> update { it.copy(indent = v) } }
+        }
 
         Section(R.string.reader_section_light)
         Text(stringResource(R.string.reader_theme), style = MaterialTheme.typography.titleSmall)
@@ -675,6 +702,10 @@ private fun SettingsSheet(prefs: ReaderPrefs, isPdf: Boolean, update: ((ReaderPr
         ToggleLine(stringResource(R.string.reader_screen_on), prefs.keepScreenOn, "reader_screen_on") { v -> update { it.copy(keepScreenOn = v) } }
         ToggleLine(stringResource(R.string.reader_show_clock), prefs.showClock, "reader_show_clock") { v -> update { it.copy(showClock = v) } }
         ToggleLine(stringResource(R.string.reader_show_progress), prefs.showProgress, "reader_show_progress") { v -> update { it.copy(showProgress = v) } }
+
+        Section(R.string.reader_section_controls)
+        ToggleLine(stringResource(R.string.reader_pin_controls_option), prefs.pinControls, "reader_pin_option") { v -> update { it.copy(pinControls = v) } }
+        ToggleLine(stringResource(R.string.reader_immersive), prefs.immersive, "reader_immersive") { v -> update { it.copy(immersive = v) } }
 
         OutlinedButton(onClick = { update { ReaderPrefs() } }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("reader_reset")) {
             Text(stringResource(R.string.reader_reset))

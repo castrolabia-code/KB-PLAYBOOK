@@ -400,7 +400,7 @@ class BackupManager(private val context: Context, private val db: KbDatabase, pr
         const val FORMAT = "kbplaybook-backup"
         val TABLES = listOf("books", "tags", "book_tags", "collections", "book_collections", "bookmarks", "playlists", "playlist_items", "listening_sessions", "reader_marks", "reading_positions")
         /** Preferencias del usuario (no las de interfaz interna ni descargas en curso). */
-        val PREFS = listOf("kb_settings", "kb_lab", "kb_covers", "kb_reader")
+        val PREFS = listOf("kb_settings", "kb_lab", "kb_covers", "kb_reader", "kb_smart_pronunciation")
         val FILE_DIRS = listOf("library", "covers")
         val PROGRESS_COLS = listOf("progress", "pos_chapter", "pos_segment", "pos_offset_ms", "last_played_at", "reading_state")
         const val MAX_JSON = 64 * 1024 * 1024

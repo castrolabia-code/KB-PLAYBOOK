@@ -44,6 +44,10 @@ data class ReaderPrefs(
     val orientation: ReaderOrientation = ReaderOrientation.AUTO,
     /** En un fondo oscuro, las páginas originales del PDF se ven con los colores invertidos. */
     val invertPdf: Boolean = true,
+    /** Los controles quedan siempre a la vista (tocar el centro no los oculta). */
+    val pinControls: Boolean = false,
+    /** Al ocultar los controles se ocultan también las barras del sistema (pantalla completa). */
+    val immersive: Boolean = true,
 ) {
     /** Fondo que corresponde ahora, según el modo oscuro del teléfono. */
     fun effectiveTheme(systemDark: Boolean): ReaderTheme = if (autoNight && systemDark) nightTheme else theme
@@ -91,6 +95,8 @@ class ReaderPrefsStore(context: Context) {
             showProgress = p.getBoolean("showProgress", d.showProgress),
             orientation = enum("orientation", d.orientation),
             invertPdf = p.getBoolean("invertPdf", d.invertPdf),
+            pinControls = p.getBoolean("pinControls", d.pinControls),
+            immersive = p.getBoolean("immersive", d.immersive),
         ).let(::sane)
     }
 
@@ -114,7 +120,8 @@ class ReaderPrefsStore(context: Context) {
             .putFloat("letterSpacing", n.letterSpacing).putFloat("paragraphSpacing", n.paragraphSpacing).putBoolean("indent", n.indent)
             .putString("tapMode", n.tapMode.name).putBoolean("volumeKeys", n.volumeKeys).putBoolean("animatePages", n.animatePages)
             .putBoolean("showClock", n.showClock).putBoolean("showProgress", n.showProgress)
-            .putString("orientation", n.orientation.name).putBoolean("invertPdf", n.invertPdf).apply()
+            .putString("orientation", n.orientation.name).putBoolean("invertPdf", n.invertPdf)
+            .putBoolean("pinControls", n.pinControls).putBoolean("immersive", n.immersive).apply()
         _state.value = n
     }
 

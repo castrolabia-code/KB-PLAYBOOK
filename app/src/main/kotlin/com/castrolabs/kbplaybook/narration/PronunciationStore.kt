@@ -57,9 +57,67 @@ class PronouncingSynthesizer private constructor(
     override val modelVersion = inner.modelVersion + "+pd:" + dictionary.version
     override suspend fun synthesize(text: String, target: File, trailingSilenceMs: Int): Result<Long> =
         inner.synthesize(dictionary.apply(text), target, trailingSilenceMs)
+    override fun cacheSuffix(text: String): String = inner.cacheSuffix(dictionary.apply(text))
 
     companion object {
         fun wrap(inner: SegmentSynthesizer, dictionary: PronunciationDictionary): SegmentSynthesizer =
             if (dictionary.isEmpty) inner else PronouncingSynthesizer(inner, dictionary)
     }
+}
+
+/**
+ * KB Smart Pronunciation (Fase 9.1): normaliza números, fechas, unidades, abreviaturas, etc. antes de sintetizar, con
+ * cualquier motor. El texto mostrado no cambia. Si un segmento cambia, su clave de caché lleva la versión de las reglas
+ * y la huella de las opciones; si no cambia, la clave es la de siempre (el audio ya preparado sigue valiendo).
+ */
+class NormalizingSynthesizer private constructor(
+    private val inner: SegmentSynthesizer,
+    private val normalizer: com.castrolabs.kbplaybook.engine.text.SpeechNormalizer,
+) : SegmentSynthesizer {
+    override val voiceKey = inner.voiceKey
+    override val modelVersion = inner.modelVersion
+    override suspend fun synthesize(text: String, target: File, trailingSilenceMs: Int): Result<Long> =
+        inner.synthesize(normalizer.normalize(text).text, target, trailingSilenceMs)
+
+    override fun cacheSuffix(text: String): String {
+        val r = normalizer.normalize(text)
+        val own = if (r.changed) "kn${com.castrolabs.kbplaybook.engine.text.SpeechNormalizer.VERSION}.${normalizer.options.fingerprint}" else ""
+        val rest = inner.cacheSuffix(r.text)
+        return listOf(own, rest).filter { it.isNotEmpty() }.joinToString(";")
+    }
+
+    companion object {
+        /** Sin reglas activas devuelve el sintetizador original. */
+        fun wrap(inner: SegmentSynthesizer, options: com.castrolabs.kbplaybook.engine.text.NormalizerOptions): SegmentSynthesizer =
+            if (options.enabled.isEmpty()) inner else NormalizingSynthesizer(inner, com.castrolabs.kbplaybook.engine.text.SpeechNormalizer(options))
+    }
+}
+
+/** Opciones de KB Smart Pronunciation guardadas en el teléfono (reglas activas, separador decimal, "$"). */
+class NormalizerSettings(context: android.content.Context) {
+    private val prefs = context.getSharedPreferences("kb_smart_pronunciation", android.content.Context.MODE_PRIVATE)
+    private val _options = kotlinx.coroutines.flow.MutableStateFlow(load())
+    val options: kotlinx.coroutines.flow.StateFlow<com.castrolabs.kbplaybook.engine.text.NormalizerOptions> = _options
+
+    private fun load(): com.castrolabs.kbplaybook.engine.text.NormalizerOptions {
+        val d = com.castrolabs.kbplaybook.engine.text.NormalizerOptions()
+        val disabled = prefs.getStringSet("disabled", emptySet()).orEmpty()
+        return d.copy(
+            enabled = com.castrolabs.kbplaybook.engine.text.NormRule.entries.filter { it.name !in disabled }.toSet(),
+            decimalStyle = runCatching { com.castrolabs.kbplaybook.engine.text.DecimalStyle.valueOf(prefs.getString("decimal", d.decimalStyle.name)!!) }.getOrDefault(d.decimalStyle),
+            dollar = runCatching { com.castrolabs.kbplaybook.engine.text.DollarReading.valueOf(prefs.getString("dollar", d.dollar.name)!!) }.getOrDefault(d.dollar),
+            firstOfMonthOrdinal = prefs.getBoolean("first_ordinal", d.firstOfMonthOrdinal),
+        )
+    }
+
+    fun update(f: (com.castrolabs.kbplaybook.engine.text.NormalizerOptions) -> com.castrolabs.kbplaybook.engine.text.NormalizerOptions) {
+        val o = f(_options.value)
+        prefs.edit()
+            .putStringSet("disabled", com.castrolabs.kbplaybook.engine.text.NormRule.entries.filter { it !in o.enabled }.map { it.name }.toSet())
+            .putString("decimal", o.decimalStyle.name).putString("dollar", o.dollar.name).putBoolean("first_ordinal", o.firstOfMonthOrdinal)
+            .apply()
+        _options.value = o
+    }
+
+    fun reset() = update { com.castrolabs.kbplaybook.engine.text.NormalizerOptions() }
 }
