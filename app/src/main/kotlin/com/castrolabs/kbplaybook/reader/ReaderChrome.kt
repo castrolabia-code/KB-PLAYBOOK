@@ -27,9 +27,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +93,8 @@ fun ReaderChromeOverlay(
     bottom: @Composable () -> Unit,
 ) {
     val insets = readerInsets()
+    // Fuera de un Surface el color de contenido por defecto es negro: se fija el del tema (claro sobre grafito).
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(
             visible,
@@ -142,6 +146,7 @@ fun ReaderChromeOverlay(
                 Column(Modifier.fillMaxWidth().windowInsetsPadding(insets).padding(horizontal = 12.dp, vertical = 6.dp)) { bottom() }
             }
         }
+    }
     }
 }
 

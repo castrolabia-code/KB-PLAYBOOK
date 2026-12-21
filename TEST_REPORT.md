@@ -54,6 +54,19 @@ se indican como tales y **no** se dan por aprobadas.
   página: ahora son opacas, y las etiquetas de la barra inferior son cortas (en inglés se cortaban).
 - La voz del sistema recibía "Equilibrada" sin CPU medida: ahora queda "Sin categoría (consumo no medible)".
 
+### CI 50719245637 (0decf5e, con las correcciones): **verde completo**
+Build, lint y unitarias; emulador API 29 y API 35 **sin fallas y sin reintentos**. Evidencia:
+- `normalizador_dispositivo.txt` (ambos): los 11 ejemplos obligatorios a mitad de frase, correctos en Android.
+- `pronunciation_supertonic_m1.txt` + `pronunciacion_supertonic_m1.mp3`: los 11 ejemplos sintetizados con M1
+  ("Año 1810." → "Año mil ochocientos diez.", "25/05/1810." → "veinticinco de mayo de mil ochocientos diez.", etc.).
+- `lector_controles.txt` (ambos): `mostrar_ocultar=ok pagina=2/10 barras_sistema=ok`, `fijar_controles=ok`,
+  `panel_rapido=ok paginas_10_a_18 orientacion=vertical`, `restaurar_al_cerrar=ok`.
+- `accesibilidad.txt`: 552 y 554 controles revisados, **0 problemas**.
+- `thermal_governor_report.txt`, `supertonic_threads.txt` y `voice_efficiency.txt`: como en §5 de PERFORMANCE_REPORT.
+
+Después de esta ejecución se corrigió el color del título y los íconos de la barra superior del lector (salían oscuros
+sobre fondo grafito en la captura `lector_controles_abiertos`); cambio solo visual, su CI corre en el commit siguiente.
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.
