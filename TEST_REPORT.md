@@ -86,6 +86,9 @@ Pedido del propietario tras su prueba ("solo falla en las siglas, ejemplo C.A.B.
 `direccionesWebYCorreos`). `:app:lintDebug`, `:app:testDebugUnitTest`, `:app:compileDebugAndroidTestKotlin`: salida 0.
 `SpeechNormalizerDeviceTest` suma 4 casos (siglas, correo y web) para el emulador.
 
+### CI 50777248986 (615607c, siglas y web): **todo en verde**
+Los tres trabajos en `success`. `normalizador_dispositivo.txt` (API 29 y 35, idéntico): "C.A.B.A." → "caba", "DNI" → "de ene i", "F.B.I." → "efe be i", "www.googe.com" → "doble ve doble ve doble ve punto googe punto com", "juan.perez@correo.com.ar" → "juan punto perez arroba correo punto com punto a erre"; los 11 ejemplos de números siguen correctos a mitad de frase.
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.
