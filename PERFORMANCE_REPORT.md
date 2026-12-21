@@ -97,4 +97,68 @@ Las voces no van en el APK: se descargan a pedido (67 a 132 MB cada paquete).
 
 ## 4. Pendiente de medir
 Tiempo de apertura en un teléfono real (en emulador: ver 2c), tiempo hasta la primera palabra en un teléfono, memoria pico (PSS)
-por voz, batería y temperatura (hardware) y biblioteca de 5.000 o más libros (fase 3).
+por voz, batería y temperatura (hardware; ver 5.f) y biblioteca de 5.000 o más libros (fase 3).
+
+## 5. Fase 9.1 — calentamiento con Supertonic M1 (2026-12-21)
+
+Informe del propietario: Galaxy S23 FE con Supertonic 3 (narrador M1) se calienta a los pocos minutos, también con la
+pantalla apagada y durante las pausas. **El problema no se da por resuelto hasta probarlo en ese teléfono.** Lo que
+sigue son causas encontradas leyendo el código y mediciones en emuladores de CI, que no representan a un teléfono ARM.
+
+### 5.a Causas encontradas (auditoría del código anterior a a33d25d)
+| # | Causa | Efecto esperado |
+|---|---|---|
+| 1 | El productor de audio seguía sintetizando **en pausa** hasta llenar el búfer (25 s / 45 s / 120 s de audio según el perfil) | CPU al máximo en pausa |
+| 2 | Sin histéresis: sondeaba cada 250 ms y sintetizaba una frase cada vez que se consumía una | El procesador nunca descansaba, ráfagas continuas |
+| 3 | `numThreads` = núcleos/2 (4 en un S23 FE en Equilibrado) con la **espera activa** de ONNX Runtime encendida (sherpa-onnx 1.13.6 no la desactiva; verificado en `session.cc`) | Hilos girando sin trabajo útil entre operaciones |
+| 4 | "Preparar todo el audio" (WorkManager) podía correr a la vez que la narración, sin descansos | Dos inferencias simultáneas |
+| 5 | Posición escrita en Room cada 2 s; temporizador que recorría todo el libro cada segundo, también en pausa | Despertares constantes (menor) |
+| 6 | Visualizador con FFT a la frecuencia de pantalla (hasta 120 Hz) y copia de PCM con la pantalla apagada | CPU de interfaz innecesaria |
+
+### 5.b Cambios (a33d25d)
+Gobernador de inferencia (`InferenceGovernor`, `SynthesisPolicy`, `ThermalMonitor`): en pausa no se sintetiza nada;
+búfer con umbral alto (≥ 15 s) y bajo (40 % del alto, ≥ 10 s): al llegar al alto el productor duerme hasta que el audio
+baja al umbral bajo; descansos reales entre frases según el estado térmico de Android (API 29+) y el margen térmico
+(API 30+); hilos ≤ 2 en narración, 1 desde "moderado"; espera activa de ONNX Runtime **desactivada** (configuración
+`SessionConfig.session.*.allow_spinning=0` vía el proveedor `cpu:<archivo>` de sherpa-onnx); una sola síntesis neuronal
+a la vez (la preparación en segundo plano espera mientras se narra o si hace calor); posición en Room cada 30 s
+(SharedPreferences cada 10 s); temporizador dormido en pausa; visualizador a ~30 fps y detenido con la pantalla apagada.
+La voz, los 5 pasos de difusión de Supertonic y la frecuencia de muestreo **no cambian**: la naturalidad de M1 se conserva.
+
+### 5.c Hilos y espera activa (CI 50709477900, `NeuralNarrationTest.c1`, M1, 32,6 s de audio)
+`cpu_por_seg_audio` = segundos de CPU del proceso por segundo de audio generado (proporcional a la energía de cálculo).
+
+| Hilos | Espera activa | API 29: RTF | API 29: CPU/s audio | API 35: RTF | API 35: CPU/s audio |
+|---|---|---|---|---|---|
+| 1 | sí | 0,436 | 0,432 | 0,394 | 0,392 |
+| 1 | no | 0,441 | 0,433 | 0,398 | 0,394 |
+| 2 | sí | 0,278 | 0,543 | 0,245 | 0,480 |
+| 2 | no | 0,275 | 0,503 | 0,242 | 0,433 |
+| 4 | sí | 0,767 | **1,500** | 0,595 | **1,166** |
+| 4 | no | 0,295 | 0,537 | 0,250 | 0,449 |
+
+Emuladores x86_64 de **2 núcleos**. Lectura: con más hilos que núcleos y espera activa (la situación más parecida a la
+configuración anterior), el mismo audio costó **2,6 a 2,8 veces más CPU** y además salió más lento. Sin espera activa,
+4 hilos cuestan casi lo mismo que 2. Un hilo es lo más eficiente (≈ 0,39–0,43 s de CPU por segundo de audio) y sigue
+siendo 2,3–2,5 veces más rápido que el tiempo real; dos hilos generan más rápido a cambio de 10–25 % más CPU. Por eso
+la narración usa como máximo 2 hilos (1 con calor moderado). En el S23 FE (8 núcleos) la proporción puede ser otra:
+se debe confirmar con la prueba local de Voice Lab en el teléfono.
+
+### 5.d Gobernador (CI 50709477900, `ThermalGovernorTest`, sintetizador contador, datos sintéticos)
+| Medida | API 29 | API 35 |
+|---|---|---|
+| Síntesis hasta llenar el búfer (umbral alto 15 s) | 6 (17,3 s de audio) y descanso | 6 (17,2 s) y descanso |
+| Síntesis durante 6 s de **pausa** | **0** | **0** |
+| Al reanudar | sigue (7), 0 faltas de búfer | sigue (8), 0 faltas de búfer |
+| Umbral bajo / estado térmico | 10 s / normal | 10 s / normal |
+
+### 5.e Cuantización y aceleración
+Se mantiene el paquete int8 de Supertonic (ya cuantizado); una cuantización más agresiva cambiaría la voz y la orden
+es no reducir la naturalidad de M1. sherpa-onnx acepta los proveedores `nnapi` y `xnnpack` por nombre, pero no está
+verificado que el ONNX Runtime incluido en el AAR los traiga, ni cómo se comportan con el modelo de difusión
+(operaciones no soportadas vuelven a la CPU, con copias extra). No se activaron porque su efecto en consumo y
+estabilidad solo se puede medir en el teléfono; quedan como experimento opcional para una fase posterior.
+
+### 5.f Pendiente (teléfono del propietario)
+Temperatura y batería reales con M1 durante 30 minutos de narración, en pausa y con la pantalla apagada; la prueba
+"Medir en este teléfono" de Voice Lab (velocidad, CPU por segundo de audio, memoria) en el S23 FE.

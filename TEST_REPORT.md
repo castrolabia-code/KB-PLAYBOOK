@@ -4,6 +4,42 @@ Toda cifra de este informe sale de una ejecución registrada. Las pruebas que re
 se indican como tales y **no** se dan por aprobadas.
 
 
+## Fase 9.1 (2026-12-21)
+
+### Local (contenedor de desarrollo, sin emulador)
+| Comando | Salida |
+|---|---|
+| `./gradlew :engine-text:test --offline` | 0 — `SpeechNormalizerTest` 15/15, incluidos los 11 ejemplos obligatorios |
+| `./gradlew :app:testDebugUnitTest --offline` | 0 — `SynthesisPolicyTest` 8/8, `VoiceEfficiencyTest` 4/4 y las anteriores |
+| `./gradlew :app:lintDebug --offline` | 0 |
+| `./gradlew :app:compileDebugAndroidTestKotlin --offline` | 0 |
+| `./gradlew :app:assembleDebug --offline` | 0 — `app-arm64-v8a-debug.apk` 109,5 MB |
+
+### CI 50709477900 (a33d25d: gobernador térmico)
+- Compilación, unitarias y lint: **verde**. Emulador **API 29: verde** (todas las pruebas de la app).
+- Emulador API 35: **rojo**. 1.er intento: `LibraryManageTest.verOrdenarSeleccionarYBorrar` (tiempo agotado; pasó en el
+  reintento, sin cambios en la biblioteca: intermitente) y `ReaderUiTest.ajustesDeLectura`. Reintento:
+  `ajustesDeLectura` otra vez. La evidencia se corta después de aplicar los ajustes y antes de `teclas_volumen=ok`:
+  la tecla se envió mientras el panel de ajustes (otra ventana) todavía tenía el foco. Es un problema de sincronización
+  de la prueba; esa misma prueba había pasado en API 35 en 50660661245. Corrección: esperar a que la ventana del lector
+  recupere el foco antes de enviar teclas (e3295f9).
+- Evidencia nueva, en ambos emuladores: `supertonic_threads.txt` (hilos 1/2/4 × espera activa sí/no con M1) y
+  `thermal_governor_report.txt` (0 síntesis durante 6 s de pausa, 0 faltas de búfer). Detalle en PERFORMANCE_REPORT §5.
+- Workflow aparte `myvoice-device` (50709477892): **falló por infraestructura**: "Artifact not found for name:
+  myvoice-es-pack". Usa el paquete de Mi voz que generó la ejecución 47077606946 y ese artefacto venció (GitHub los
+  borra a los 90 días como máximo). No lo causa el código de esta fase. Se registra como KI-048.
+
+### CI 50713620835 (e3295f9): en curso al escribir esto
+Incluye lo que todavía no pasó por CI: `ReaderUiTest.controlesInmersivos` (controles visibles al abrir, ocultar y
+mostrar sin cambiar la página ni repaginar, barras del sistema ocultas, fijar controles, panel rápido en vivo,
+orientación, restauración al cerrar), panel propio de las páginas PDF, `VoiceEfficiencyTest` (prueba local real con
+Piper claude/ald/miro/daniela, Supertonic M1, Kokoro y la voz del sistema) y
+`NeuralNarrationTest.c2_pronunciacionDeNumerosConSupertonicM1` (los 11 ejemplos en audio real de M1).
+
+### Requieren el teléfono del propietario (no se dan por aprobadas)
+Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
+escucha de la pronunciación de números con M1 en el parlante del teléfono.
+
 ## Lector: ejecuciones de CI (2026-12-20)
 - **50649410647** (0813cc5): build, lint y unitarias en verde; emulador API 29 y 35 en rojo, 2 fallas de `ReaderUiTest`:
   - `lectorEpubComoLibro`: la prueba miraba el capítulo del reproductor un instante antes de que la narración lo

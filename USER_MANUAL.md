@@ -89,7 +89,7 @@ Descargá voces, escuchalas con tu propio texto y elegí la voz global. En la fi
   *doctor Pérez*; también horas, monedas, fracciones, rangos, teléfonos y códigos.
 - Funciona sin conexión y con todas las voces. El texto que leés no cambia: solo cambia lo que se pronuncia.
 - En Voice Lab podés probar cualquier frase y escucharla, activar o desactivar cada regla, elegir si la coma es
-  decimal, cómo leer «$» y si «1/5» se lee «primero de mayo». Cuando el caso es ambiguo, la app no inventa: lee los
+  decimal, cómo leer «$» y si el día 1 se lee «primero de mayo» o «uno de mayo». Cuando el caso es ambiguo, la app no inventa: lee los
   números tal cual. Tu diccionario de pronunciación se aplica primero.
 
 ### Calor y batería

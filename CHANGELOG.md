@@ -2,6 +2,26 @@
 
 ## [Sin publicar] — fase 8 en curso
 
+### Fase 9.1 — calor, números, eficiencia de voces y controles del lector (2026-12-21, D-036)
+- **Calentamiento (Supertonic M1):** en pausa no se genera audio; búfer con umbral alto y bajo (el motor descansa
+  hasta que hace falta); descansos según el estado térmico de Android; como máximo 2 hilos en narración (1 con calor
+  moderado); espera activa de ONNX Runtime desactivada; una sola síntesis neuronal a la vez (la preparación espera
+  mientras se narra o si hace calor); menos escrituras de posición; temporizador y visualizador dormidos cuando no
+  hacen falta. En emulador, la configuración anterior gastaba hasta 2,8 veces más CPU por el mismo audio. **Sin
+  comprobar todavía en el teléfono.**
+- **KB Smart Pronunciation:** normalizador local en español de números, ordinales, decimales, millones, fechas, horas,
+  romanos, monedas, porcentajes, unidades, fracciones, rangos, teléfonos, códigos y abreviaturas, con reglas
+  activables y prueba en vivo en Voice Lab; el texto mostrado no cambia y el audio en caché se regenera solo donde
+  la lectura cambia.
+- **Eficiencia de las voces (Voice Lab):** estado térmico en vivo, diagnóstico de la narración, prueba local voluntaria
+  que se detiene con calor, categorías calculadas con mediciones reales, filtros y orden, voz principal y alternativa
+  de bajo consumo; el reproductor sugiere la alternativa con calor, sin cambiar de narrador por su cuenta.
+- **Lector:** controles superpuestos visibles al abrir; tocar el centro los oculta y la lectura queda a pantalla
+  completa sin repaginar ni mover la página; opción de fijarlos; barra superior (volver, título, capítulo, ⋮, Aa) y
+  barra inferior (progreso, Índice, Marcadores, Buscar, Escuchar, Ajustes) con animaciones; alineación justificada o
+  a la izquierda; panel propio para las páginas originales del PDF.
+- CI: `myvoice-device` falla porque venció el artefacto que usa (KI-048).
+
 ### Agregado
 - **KB Smart Recap**: resumen local de lo escuchado (o del capítulo), con frases textuales del libro, sin spoilers por defecto; se puede escuchar y luego seguir. Aviso al retomar un libro tras varios días.
 

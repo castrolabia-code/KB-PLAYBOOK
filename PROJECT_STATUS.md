@@ -1,6 +1,6 @@
 # Estado del proyecto — KB-PLAYBOOK
 
-**Última actualización:** 2026-12-20 · **Fase activa:** 9 (calidad, iniciada con autorización del propietario, D-034); 1 a 8 esperan la prueba en el teléfono · **Rama:** `claude/serene-galileo-gxbtyp`
+**Última actualización:** 2026-12-21 · **Fase activa:** 9.1 (calor, números, eficiencia de voces y controles del lector, D-036) dentro de la 9 (D-034); 1 a 8 esperan la prueba en el teléfono · **Rama:** `claude/serene-galileo-gxbtyp`
 
 ## Resumen
 - **Fases 0 a 3 verificadas en CI** (ejecución verde 46975284340). **Fases 4 y 5**: compilación, lint y 13 de 14 pruebas instrumentadas en verde; la 14.ª (`PlayerUiTest`) fallaba por un error de la propia prueba (hilo), corregido en la fase 6.
@@ -8,6 +8,18 @@
 - El propietario autorizó avanzar ("sigue"). **Pendiente del propietario:** probar el APK en su teléfono
   (narración audible, RTF real, importación de sus libros).
 - Voz predeterminada: Daniela (es-AR). 18 voces en el catálogo (D-012). Licencias de venta: ver D-001 y D-008.
+
+## Fase 9.1 (2026-12-21)
+| Parte | Estado | Evidencia |
+|---|---|---|
+| Calentamiento: gobernador térmico, sin inferencia en pausa, espera activa apagada, ≤ 2 hilos | **Probada en emulador**; **sin comprobar en el teléfono** | CI 50709477900: `ThermalGovernorTest`, `supertonic_threads.txt` (PERFORMANCE_REPORT §5) |
+| KB Smart Pronunciation | **Probada** (JVM) · audio con M1 en CI | `SpeechNormalizerTest` 15/15; `NeuralNarrationTest.c2` en CI 50713620835 |
+| Eficiencia de voces en Voice Lab | **Probada** (JVM) · prueba real en CI | `VoiceEfficiencyTest` JVM 4/4; instrumentada en CI 50713620835 |
+| Controles inmersivos del lector y panel rápido | Implementada | `ReaderUiTest.controlesInmersivos` en CI 50713620835 |
+| Lectura en desplazamiento continuo | Pendiente | KI-050 |
+
+**Pendiente del propietario:** probar el APK en el S23 FE con M1 (calor en narración larga, en pausa y con la pantalla
+apagada), correr "Medir en este teléfono" en Voice Lab y escuchar los números con M1.
 
 ## Estado por función
 Estados: Pendiente · En desarrollo · Implementada · Probada · Experimental · Bloqueada.
