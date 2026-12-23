@@ -110,6 +110,11 @@ corregido a "cincuentaiún"). Nuevas pruebas de emulador: `ThermalGovernorTest.c
   60 ms); la mejora debe juzgarse de oído (`anios_supertonic_m1_antes.mp3` / `_sin_pausa.mp3`).
 - `myvoice-device` (51400052348): falla conocida por el artefacto vencido (KI-048).
 
+### CI 51407151047 (prueba de años sin coma): **todo en verde**
+Pausa interna máxima (ms), con «y» → grafía simple. API 29: 70→60, 90→90, 110→100. API 35: 60→50, 130→70, 210→60.
+La grafía simple nunca dio una pausa mayor y en API 35 quitó las dos más largas («setenta y dos» 130 ms, «ochenta y
+tres» 210 ms). Confirmación de oído en el teléfono: pendiente del propietario.
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.
