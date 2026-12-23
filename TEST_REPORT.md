@@ -95,6 +95,21 @@ Los tres trabajos en `success`. `normalizador_dispositivo.txt` (API 29 y 35, id�
 corregido a "cincuentaiún"). Nuevas pruebas de emulador: `ThermalGovernorTest.colaDelReproductorAcotadaEnSesionLarga` y
 `NeuralNarrationTest.c3_pausaEnAniosCompuestosConSupertonicM1` (resultado en la próxima CI).
 
+### CI 51400052420 (39c974c, correcciones D-037): API 29 verde; API 35 rojo
+- `colaDelReproductorAcotadaEnSesionLarga` **aprobada** en ambos: frase 45 con cola máxima 20 (API 35) y 19 (API 29),
+  0 faltas de búfer, retroceder 6 s → frase 43. Antes de la corrección la cola habría tenido 46 elementos y seguiría creciendo.
+- `c3_pausaEnAniosCompuestosConSupertonicM1`: pausa interna máxima (ms), con «y» → grafía simple:
+  | Frase | API 35 | API 29 |
+  |---|---|---|
+  | «…cuarenta y cinco.» | 80 → 70 | 80 → 60 |
+  | «…setenta y dos, a los treinta y siete años.» | 230 → 290 | 260 → 290 |
+  | «…ochenta y tres volvió…» | 200 → 60 | 80 → 100 |
+  Falló en API 35 por un error de la prueba: el máximo de la segunda frase es la pausa de la **coma**, no la de la «y».
+  Se quitó la coma y la prueba pasa a informar la medición sin umbral, porque Supertonic varía entre corridas.
+  Lectura honesta: en el emulador la pausa en la «y» fue corta salvo una vez (200 ms, que con la grafía simple bajó a
+  60 ms); la mejora debe juzgarse de oído (`anios_supertonic_m1_antes.mp3` / `_sin_pausa.mp3`).
+- `myvoice-device` (51400052348): falla conocida por el artefacto vencido (KI-048).
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.
