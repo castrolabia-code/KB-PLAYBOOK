@@ -654,6 +654,7 @@
     <string name="eff_intro">Measure your installed voices on this phone to see which one narrates without heating it up. The test is optional, uses the same text for every voice and stops by itself if the phone gets warm. No category is shown without a measurement.</string>
     <string name="eff_thermal_now">Thermal state now (reported by Android): %1$s</string>
     <string name="eff_diagnostics">Last narration: %1$d threads · %2$d s of audio ready · %3$d sentences synthesized · speed %4$s× · CPU %5$s s per audio second · synthesis active %6$d %% of the time</string>
+    <string name="eff_diagnostics_memory">memory %1$d MB · %2$d sentences queued · %3$d pauses for lack of audio</string>
     <string name="eff_running">Measuring voice %1$d of %2$d…</string>
     <string name="eff_cancel">Cancel</string>
     <string name="eff_start">Start</string>

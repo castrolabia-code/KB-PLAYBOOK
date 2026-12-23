@@ -199,6 +199,60 @@ class NeuralNarrationTest {
         Evidence.text("pronunciation_supertonic_m1.txt", "voz=supertonic-m1 normalizador=${com.castrolabs.kbplaybook.engine.text.SpeechNormalizer.VERSION}\n" + lines.joinToString("\n") + "\n")
     }
 
+    /**
+     * Fase 9.2: el propietario oyó "mil quinientos cuarenta … cinco" con M1. Se mide el silencio interno más largo
+     * con el texto tal cual ("cuarenta y cinco") y con la grafía simple que ahora recibe Supertonic ("cuarentaicinco").
+     */
+    @Test
+    fun c3_pausaEnAniosCompuestosConSupertonicM1(): Unit = runBlocking {
+        val stPack = VoiceCatalog.pack("supertonic-3-int8")!!
+        installer.install(stPack)
+        val m1 = VoiceCatalog.voice("supertonic-m1")!!
+        val engine = SherpaOnnxEngine(installer)
+        assertTrue(engine.selectVoice(with(SherpaOnnxEngine) { m1.toDescriptor() }))
+        val sentences = listOf(
+            "Nació en mil quinientos cuarenta y cinco.",
+            "Murió en mil quinientos setenta y dos, a los treinta y siete años.",
+            "En mil novecientos ochenta y tres volvió la democracia.",
+        )
+        val lines = mutableListOf<String>()
+        val parts = mutableMapOf<Boolean, ArrayList<FloatArray>>()
+        var rate = 0
+        var oldMax = 0L; var newMax = 0L
+        for (join in listOf(false, true)) {
+            engine.joinCompoundTens = join
+            sentences.forEachIndexed { i, text ->
+                val f = engine.synthesizeToFile(SpeakRequest("st-y-$join-$i", text), SynthesisParams(), File(root, "anio-$join-$i.wav")).getOrThrow()
+                val (pcm, sr) = WavWriter.readMono16(f); rate = sr
+                parts.getOrPut(join) { ArrayList() } += pcm
+                parts.getValue(join) += FloatArray(sr / 2)
+                val pause = longestInnerSilenceMs(pcm, sr)
+                if (join) newMax = maxOf(newMax, pause) else oldMax = maxOf(oldMax, pause)
+                lines += "forma=${if (join) "simple" else "con_y"} pausa_interna_max_ms=$pause audio_ms=${pcm.size * 1000L / sr} \"${if (join) com.castrolabs.kbplaybook.engine.tts.neural.SupertonicText.prepare(text, "es") else text}\""
+            }
+        }
+        engine.shutdown()
+        for ((join, list) in parts) {
+            val all = FloatArray(list.sumOf { it.size }); var o = 0; for (p in list) { p.copyInto(all, o); o += p.size }
+            val out = File(root, "anios-$join.wav"); WavWriter.writeMono16(out, all, rate)
+            val name = if (join) "anios_supertonic_m1_sin_pausa.wav" else "anios_supertonic_m1_antes.wav"
+            androidx.test.services.storage.TestStorage().openOutputFile(name).use { w -> out.inputStream().use { it.copyTo(w) } }
+        }
+        Evidence.text("anios_supertonic_m1.txt", "voz=supertonic-m1 pausa_max_con_y=$oldMax pausa_max_simple=$newMax\n" + lines.joinToString("\n") + "\n")
+        assertTrue("con la grafía simple la pausa interna no debe ser mayor ($newMax vs $oldMax)", newMax <= oldMax + 40)
+    }
+
+    /** Silencio más largo entre el primer y el último sonido (ventanas de 10 ms con amplitud máxima < 0,02). */
+    private fun longestInnerSilenceMs(pcm: FloatArray, sr: Int): Long {
+        val win = sr / 100
+        val loud = (0 until pcm.size / win).map { w -> (w * win until (w + 1) * win).maxOf { kotlin.math.abs(pcm[it]) } >= 0.02f }
+        val first = loud.indexOfFirst { it }; val last = loud.indexOfLast { it }
+        if (first < 0) return 0
+        var best = 0; var run = 0
+        for (k in first..last) { if (loud[k]) run = 0 else { run++; best = maxOf(best, run) } }
+        return best * 10L
+    }
+
     @Test
     fun c_midoRtfDeSupertonic(): Unit = runBlocking {
         val stPack = VoiceCatalog.pack("supertonic-3-int8")!!

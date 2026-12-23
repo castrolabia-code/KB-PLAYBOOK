@@ -18,6 +18,7 @@ class NeuralSynthesizer(
 ) : SegmentSynthesizer {
     override val voiceKey = "neural:${voice.id}"
     override val modelVersion = engine.modelVersionFor(voice)
+    override fun cacheSuffix(text: String): String = engine.cacheSuffixFor(voice, text)
 
     override suspend fun synthesize(text: String, target: File, trailingSilenceMs: Int): Result<Long> =
         engine.synthesizeToFile(

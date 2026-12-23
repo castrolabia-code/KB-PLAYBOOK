@@ -89,6 +89,12 @@ Pedido del propietario tras su prueba ("solo falla en las siglas, ejemplo C.A.B.
 ### CI 50777248986 (615607c, siglas y web): **todo en verde**
 Los tres trabajos en `success`. `normalizador_dispositivo.txt` (API 29 y 35, idéntico): "C.A.B.A." → "caba", "DNI" → "de ene i", "F.B.I." → "efe be i", "www.googe.com" → "doble ve doble ve doble ve punto googe punto com", "juan.perez@correo.com.ar" → "juan punto perez arroba correo punto com punto a erre"; los 11 ejemplos de números siguen correctos a mitad de frase.
 
+### Correcciones D-037 (2026-12-23) — local
+`./gradlew :engine-tts-neural:testDebugUnitTest :engine-text:test :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
+:app:lintDebug --offline`: salida 0 (`SupertonicTextTest` 2/2; el primer intento falló por "cincuentaiun" sin tilde,
+corregido a "cincuentaiún"). Nuevas pruebas de emulador: `ThermalGovernorTest.colaDelReproductorAcotadaEnSesionLarga` y
+`NeuralNarrationTest.c3_pausaEnAniosCompuestosConSupertonicM1` (resultado en la próxima CI).
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.

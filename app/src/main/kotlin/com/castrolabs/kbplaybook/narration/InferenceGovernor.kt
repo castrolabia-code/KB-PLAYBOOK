@@ -36,6 +36,12 @@ data class SynthesisTelemetry(
     val restMs: Long = 0,
     /** Veces que la preparación en segundo plano cedió el motor a la narración o esperó por temperatura. */
     val backgroundYields: Int = 0,
+    /** Memoria del proceso (Java + nativa) en MB tras la última síntesis. */
+    val memoryMb: Int = 0,
+    /** Frases en la cola del reproductor (acotada desde la Fase 9.2). */
+    val queuedItems: Int = 0,
+    /** Veces que se acabó el audio preparado antes de la síntesis (pausas por falta de búfer). */
+    val underruns: Int = 0,
 ) {
     /** Fracción del tiempo de la ventana que se pasó infiriendo. */
     fun dutyCycle(nowMs: Long): Double? = (nowMs - windowStartMs).takeIf { it > 0 && segments > 0 }?.let { synthMs.toDouble() / it }
@@ -104,7 +110,17 @@ class InferenceGovernor(
 
     fun recordSynthesis(r: RenderedSegment) {
         if (!r.synthesized) return
-        _telemetry.update { it.copy(segments = it.segments + 1, synthMs = it.synthMs + r.synthMs, cpuMs = it.cpuMs + r.cpuMs, audioMs = it.audioMs + r.durationMs) }
+        _telemetry.update { it.copy(segments = it.segments + 1, synthMs = it.synthMs + r.synthMs, cpuMs = it.cpuMs + r.cpuMs, audioMs = it.audioMs + r.durationMs, memoryMb = processMemoryMb()) }
+    }
+
+    fun recordQueue(items: Int) { _telemetry.update { it.copy(queuedItems = items) } }
+
+    fun recordUnderrun() { _telemetry.update { it.copy(underruns = it.underruns + 1) } }
+
+    private fun processMemoryMb(): Int {
+        val rt = Runtime.getRuntime()
+        val bytes = (rt.totalMemory() - rt.freeMemory()) + android.os.Debug.getNativeHeapAllocatedSize()
+        return (bytes / (1024 * 1024)).toInt()
     }
 
     fun recordRest(ms: Long) { if (ms > 0) _telemetry.update { it.copy(restMs = it.restMs + ms) } }

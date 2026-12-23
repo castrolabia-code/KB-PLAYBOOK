@@ -9,6 +9,10 @@
   (narración audible, RTF real, importación de sus libros).
 - Voz predeterminada: Daniela (es-AR). 18 voces en el catálogo (D-012). Licencias de venta: ver D-001 y D-008.
 
+## Correcciones tras la 9.1 (2026-12-23, D-037)
+Pausas largas tras ~35 min (cola del reproductor sin límite, KI-052) y pausa en años compuestos con Supertonic (KI-053):
+**implementadas**, verificación en CI pendiente; confirmación en el teléfono pendiente del propietario.
+
 ## Fase 9.1 (2026-12-21) — **CERRADA**
 Cerrada el 2026-12-21 con la aceptación explícita del propietario ("Cerrar fase 9.1") tras la CI 50777248986 en verde
 (compilación, API 29 y API 35) y su prueba en el S23 FE.

@@ -184,7 +184,7 @@ class SherpaOnnxEngine(
                 val speed = params.speechRate.coerceIn(0.5f, 3.0f)
                 val audio = when (pack.family) {
                     ModelFamily.SUPERTONIC -> engine.generateWithConfig(
-                        request.text,
+                        if (joinCompoundTens) SupertonicText.prepare(request.text, v.modelLang ?: "es") else request.text,
                         GenerationConfig(sid = v.speakerId, speed = speed, numSteps = SUPERTONIC_STEPS, extra = mapOf("lang" to (v.modelLang ?: "es"))),
                     )
                     ModelFamily.POCKET -> {
@@ -228,6 +228,14 @@ class SherpaOnnxEngine(
     }
 
     /** Clave de versión del modelo para la caché de audio. */
+    /** Grafía simple de los números compuestos para Supertonic (Fase 9.2). Solo las pruebas comparativas la apagan. */
+    @Volatile var joinCompoundTens: Boolean = true
+
+    /** Parte de la clave de caché que depende del texto: solo si los ajustes de Supertonic lo cambian. */
+    fun cacheSuffixFor(v: NeuralVoice, text: String): String =
+        if (joinCompoundTens && VoiceCatalog.pack(v.packId)?.family == ModelFamily.SUPERTONIC && SupertonicText.prepare(text, v.modelLang ?: "es") != text)
+            "st${SupertonicText.VERSION}" else ""
+
     fun modelVersionFor(v: NeuralVoice): String =
         (VoiceCatalog.pack(v.packId)?.modelVersion ?: "desconocido") + (v.referenceFingerprint?.let { "+ref:$it" } ?: "")
 

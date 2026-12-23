@@ -2,6 +2,13 @@
 
 ## [Sin publicar] — fase 8 en curso
 
+### Correcciones tras la fase 9.1 (2026-12-23, D-037)
+- **Sesiones largas:** la cola del reproductor ya no crece con cada frase durante toda la sesión (conserva 2 min hacia
+  atrás para retroceder). Era la causa probable de las pausas largas tras unos 35 min.
+- **Años compuestos con Supertonic:** «1545» ya no se oye «mil quinientos cuarenta … cinco»: Supertonic recibe
+  «cuarentaicinco» (grafía admitida por la RAE).
+- **Diagnóstico en Voice Lab:** memoria del proceso, frases en cola y pausas por falta de audio.
+
 ### Fase 9.1 — calor, números, eficiencia de voces y controles del lector (2026-12-21, D-036) — **cerrada**
 - **Cierre:** aceptada por el propietario el 2026-12-21; CI 50777248986 en verde.
 - **Calentamiento (Supertonic M1):** en pausa no se genera audio; búfer con umbral alto y bajo (el motor descansa

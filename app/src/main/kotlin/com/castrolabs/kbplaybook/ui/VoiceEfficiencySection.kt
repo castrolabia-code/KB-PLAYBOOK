@@ -77,7 +77,7 @@ fun VoiceEfficiencySection(ui: VoiceLabUi, vm: VoiceLabViewModel) {
                     R.string.eff_diagnostics, tele.threads, tele.bufferedAheadMs / 1000, tele.segments,
                     fmt(tele.rtf ?: 0.0), tele.cpuPerAudio?.let(::fmt) ?: "—",
                     ((tele.dutyCycle(android.os.SystemClock.elapsedRealtime()) ?: 0.0) * 100).toInt(),
-                ),
+                ) + " · " + stringResource(R.string.eff_diagnostics_memory, tele.memoryMb, tele.queuedItems, tele.underruns),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

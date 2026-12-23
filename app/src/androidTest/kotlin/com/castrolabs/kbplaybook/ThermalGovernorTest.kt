@@ -105,4 +105,52 @@ class ThermalGovernorTest {
             Evidence.text("thermal_governor_report.txt", report.toString())
         }
     }
+
+    /**
+     * Fase 9.2: en una sesión larga la cola del reproductor no crece sin límite (antes guardaba todas las frases
+     * escuchadas desde el inicio). Se narra a 3× con un umbral de retroceso corto para recorrer muchas frases rápido.
+     */
+    @Test
+    fun colaDelReproductorAcotadaEnSesionLarga(): Unit = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val root = File(ctx.cacheDir, "queue-test").apply { deleteRecursively(); mkdirs() }
+        val cache = AudioSegmentCache(File(root, "cache"), 200L * 1024 * 1024)
+        val positions = PositionStore(ctx)
+        val book = "test-cola-${System.nanoTime()}"
+        val governor = InferenceGovernor(ThermalMonitor(ctx), { 2 }) { _, _ -> }
+        val report = StringBuilder()
+        try {
+            val c = withContext(Dispatchers.Main) { NarrationController(ctx, scope, cache, positions, governor = governor) }
+            withContext(Dispatchers.Main) {
+                c.targetAheadMs = 15_000
+                c.keepBehindMs = 15_000
+                c.start(book, "v1", plan(80), CountingSynth(), SynthesisParams(), 0, 0)
+                c.setPlaybackSpeed(3f)
+            }
+            var maxQueue = 0
+            withTimeout(150_000) {
+                while (c.state.value.currentIndex < 45) {
+                    maxQueue = maxOf(maxQueue, withContext(Dispatchers.Main) { c.queuedItems })
+                    delay(250)
+                }
+            }
+            val idx = c.state.value.currentIndex
+            report.appendLine("frase_actual=$idx cola_maxima=$maxQueue cola_ahora=${withContext(Dispatchers.Main) { c.queuedItems }} " +
+                "faltas_de_bufer=${c.state.value.underruns} memoria_mb=${governor.telemetry.value.memoryMb}")
+            // 15 s detrás = 5 frases (mínimo 3) + tanda de 10 + ~7 por delante.
+            assertTrue("la cola debe quedar acotada (máximo $maxQueue con frase $idx)", maxQueue <= 26)
+            // Retroceder dentro de lo conservado sigue funcionando.
+            withContext(Dispatchers.Main) { c.seekBy(-6_000) }
+            delay(500)
+            val back = c.state.value.currentIndex
+            report.appendLine("retroceso_6s: frase=$back")
+            assertTrue("retroceder 6 s vuelve a una frase anterior ($back de $idx)", back < c.state.value.preparedUntil)
+            withContext(Dispatchers.Main) { c.release() }
+        } finally {
+            positions.clear(book)
+            scope.cancel()
+            root.deleteRecursively()
+            Evidence.text("cola_reproductor.txt", report.toString())
+        }
+    }
 }

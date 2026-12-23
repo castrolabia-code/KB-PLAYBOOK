@@ -96,6 +96,13 @@ class NarrationController(
     /** Umbral alto: audio preparado por delante de la posición actual antes de descansar (perfil de rendimiento). */
     var targetAheadMs: Long = 45_000
 
+    /**
+     * Audio ya escuchado que queda en la cola del reproductor para retroceder. Lo anterior se saca de la cola (el
+     * archivo sigue en la caché): sin este límite la cola crecía con cada frase durante toda la sesión y, tras
+     * media hora, cada frase nueva costaba más memoria y trabajo al reproductor y a la sesión multimedia.
+     */
+    var keepBehindMs: Long = KEEP_BEHIND_MS
+
     /** Despierta al productor ante eventos del reproductor (pausa, reanudación, salto, cambio de velocidad). */
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private fun poke() { wake.trySend(Unit) }
@@ -109,6 +116,7 @@ class NarrationController(
                 val idx = mediaItem?.mediaId?.toIntOrNull() ?: return
                 _state.update { it.copy(currentIndex = idx) }
                 savePosition(force = false)
+                trimPlayed()
                 poke()
             }
 
@@ -144,6 +152,7 @@ class NarrationController(
                         } else {
                             // Se terminó el audio preparado antes que la síntesis: falta de búfer.
                             _state.update { it.copy(buffering = true, underruns = it.underruns + 1) }
+                            governor?.recordUnderrun()
                         }
                     }
                     Player.STATE_BUFFERING -> _state.update { it.copy(buffering = true) }
@@ -229,6 +238,7 @@ class NarrationController(
                 durationsMs[i] = rendered.durationMs
                 val item = MediaItem.Builder().setMediaId(i.toString()).setUri(Uri.fromFile(rendered.file)).setMediaMetadata(itemMetadata(plan[i])).build()
                 player.addMediaItem(item)
+                governor?.recordQueue(player.mediaItemCount)
                 if (i == firstIndex) {
                     player.prepare()
                     if (seekMs > 0) player.seekTo(0, seekMs)
@@ -288,6 +298,28 @@ class NarrationController(
         player.seekTo(item, pos.coerceAtLeast(0))
         poke()
     }
+
+    /** Saca de la cola las frases ya escuchadas que exceden [keepBehindMs], en tandas para no tocarla en cada frase. */
+    private fun trimPlayed() {
+        val cur = player.currentMediaItemIndex
+        if (cur <= MIN_KEEP_ITEMS) return
+        var keep = 0
+        var behind = 0L
+        while (keep < cur) {
+            val d = durationsMs[itemSegment(cur - 1 - keep)] ?: 0L
+            if (keep >= MIN_KEEP_ITEMS && behind + d > keepBehindMs) break
+            behind += d
+            keep++
+        }
+        val drop = cur - keep
+        if (drop < TRIM_BATCH) return
+        for (k in 0 until drop) durationsMs.remove(itemSegment(k))
+        player.removeMediaItems(0, drop)
+        governor?.recordQueue(player.mediaItemCount)
+    }
+
+    /** Elementos en la cola del reproductor (diagnóstico y pruebas). */
+    val queuedItems: Int get() = player.mediaItemCount
 
     private fun itemSegment(item: Int): Int = player.getMediaItemAt(item).mediaId.toIntOrNull() ?: item
 
@@ -349,4 +381,11 @@ class NarrationController(
 
     /** Posición actual expresada como [TextPosition] (para la UI y las pruebas). */
     fun currentPosition(): TextPosition? = segments.getOrNull(currentGlobalIndex())?.position
+
+    companion object {
+        /** Dos minutos de audio escuchado alcanzan para "retroceder 30 s" y "frase anterior" varias veces. */
+        const val KEEP_BEHIND_MS = 120_000L
+        const val MIN_KEEP_ITEMS = 3
+        const val TRIM_BATCH = 10
+    }
 }

@@ -665,6 +665,7 @@
     <string name="eff_intro">Meça as vozes instaladas neste telefone para ver qual narra sem esquentá-lo. O teste é opcional, usa o mesmo texto para todas e para sozinho se o telefone esquentar. Sem medição nenhuma categoria é exibida.</string>
     <string name="eff_thermal_now">Estado térmico agora (segundo o Android): %1$s</string>
     <string name="eff_diagnostics">Última narração: %1$d threads · %2$d s de áudio pronto · %3$d frases sintetizadas · velocidade %4$s× · CPU %5$s s por s de áudio · síntese ativa %6$d %% do tempo</string>
+    <string name="eff_diagnostics_memory">memória %1$d MB · %2$d frases na fila · %3$d pausas por falta de áudio</string>
     <string name="eff_running">Medindo voz %1$d de %2$d…</string>
     <string name="eff_cancel">Cancelar</string>
     <string name="eff_start">Começar</string>

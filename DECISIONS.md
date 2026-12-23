@@ -445,3 +445,12 @@ comprobarlo en un teléfono físico". Decisiones de implementación:
 **Cierre (2026-12-21):** el propietario aceptó explícitamente cerrar la fase 9.1 ("Cerrar fase 9.1") después de probar
 el APK en su S23 FE ("funciona muy bien", "ya no calienta") y con la CI 50777248986 en verde (incluye siglas y
 direcciones web). La lectura en desplazamiento continuo (KI-050) queda fuera del cierre.
+
+## D-037 · Correcciones tras la fase 9.1: sesiones largas y años compuestos (2026-12-23)
+Informes del propietario con el APK 9.1: (1) tras unos 35 min de narración "el búfer se llena hasta 512 MB" y aparecen
+pausas largas; (2) los años como 1545 se oyen "mil quinientos cuarenta … cinco". Son correcciones de errores, no una fase
+nueva. (1) La cola de ExoPlayer acumulaba todas las frases de la sesión: se acota a 2 minutos de audio escuchado (el
+archivo sigue en la caché). No hay medición en el teléfono, así que Voice Lab ahora muestra memoria del proceso, frases
+en cola y pausas por falta de audio. (2) El texto normalizado ya era correcto; la pausa la hace Supertonic en "y". Solo
+para Supertonic en español se envía la grafía simple de 31–99 que admite la Ortografía de la RAE (2010):
+"cuarentaicinco", "treintaidós", "cincuentaiún". El texto mostrado no cambia y solo se regeneran esos fragmentos.
