@@ -185,7 +185,11 @@ class SherpaOnnxEngine(
                 val audio = when (pack.family) {
                     ModelFamily.SUPERTONIC -> engine.generateWithConfig(
                         if (joinCompoundTens) SupertonicText.prepare(request.text, v.modelLang ?: "es") else request.text,
-                        GenerationConfig(sid = v.speakerId, speed = speed, numSteps = SUPERTONIC_STEPS, extra = mapOf("lang" to (v.modelLang ?: "es"))),
+                        GenerationConfig(
+                            sid = v.speakerId, speed = speed, numSteps = SUPERTONIC_STEPS,
+                            extra = mapOf("lang" to (v.modelLang ?: "es")) +
+                                (supertonicMaxLen?.let { mapOf("max_len" to it.toString()) } ?: emptyMap()),
+                        ),
                     )
                     ModelFamily.POCKET -> {
                         val text = PocketText.prepare(request.text)
@@ -231,10 +235,16 @@ class SherpaOnnxEngine(
     /** Grafía simple de los números compuestos para Supertonic (Fase 9.2). Solo las pruebas comparativas la apagan. */
     @Volatile var joinCompoundTens: Boolean = true
 
+    /** `max_len` de Supertonic ([SupertonicText.MAX_LEN]); null usa el de sherpa-onnx (solo para pruebas comparativas). */
+    @Volatile var supertonicMaxLen: Int? = SupertonicText.MAX_LEN
+
     /** Parte de la clave de caché que depende del texto: solo si los ajustes de Supertonic lo cambian. */
     fun cacheSuffixFor(v: NeuralVoice, text: String): String =
-        if (joinCompoundTens && VoiceCatalog.pack(v.packId)?.family == ModelFamily.SUPERTONIC && SupertonicText.prepare(text, v.modelLang ?: "es") != text)
-            "st${SupertonicText.VERSION}" else ""
+        if (VoiceCatalog.pack(v.packId)?.family == ModelFamily.SUPERTONIC && (
+                (joinCompoundTens && SupertonicText.prepare(text, v.modelLang ?: "es") != text) ||
+                    (supertonicMaxLen != null && text.length > SupertonicText.DEFAULT_MAX_LEN)
+                )
+        ) "st${SupertonicText.VERSION}" else ""
 
     fun modelVersionFor(v: NeuralVoice): String =
         (VoiceCatalog.pack(v.packId)?.modelVersion ?: "desconocido") + (v.referenceFingerprint?.let { "+ref:$it" } ?: "")

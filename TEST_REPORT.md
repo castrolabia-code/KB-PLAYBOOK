@@ -115,6 +115,13 @@ Pausa interna máxima (ms), con «y» → grafía simple. API 29: 70→60, 90→
 La grafía simple nunca dio una pausa mayor y en API 35 quitó las dos más largas («setenta y dos» 130 ms, «ochenta y
 tres» 210 ms). Confirmación de oído en el teléfono: pendiente del propietario.
 
+### Pausas sin signos y tildes sueltas (2026-12-24) — local
+`./gradlew :engine-text:test :engine-tts-neural:testDebugUnitTest :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin
+:app:lintDebug --offline`: salida 0. Nuevas: `SentenceContinuationTest` (4), `SupertonicAccentRepairTest` (2). Fallas
+previas, corregidas: una expectativa mal escrita en la prueba nueva y `DialogueSynthesizerTest`, que esperaba "Hola"
+sin la coma de continuación que ahora se agrega a propósito. Emulador: `NeuralNarrationTest.c4_oracionLargaSinPausaInventadaConSupertonicM1`
+(próxima CI).
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.

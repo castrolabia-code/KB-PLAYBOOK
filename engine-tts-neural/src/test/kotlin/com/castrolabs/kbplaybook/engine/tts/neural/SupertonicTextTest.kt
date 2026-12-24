@@ -22,3 +22,17 @@ class SupertonicTextTest {
         assertEquals("cuarenta y cinco", SupertonicText.prepare("cuarenta y cinco", "en"))
     }
 }
+
+class SupertonicAccentRepairTest {
+    @Test
+    fun recomponeTildesSueltasDePdf() {
+        assertEquals("acción, niño, pingüino, árbol", SupertonicText.repairAccents("accio´n, nin˜o, pingu¨ino, ´arbol"))
+        assertEquals("Está", SupertonicText.repairAccents("Esta´"))
+    }
+
+    @Test
+    fun noTocaApostrofosNiCombinacionesAjenas() {
+        assertEquals("rock'n'roll, x´y", SupertonicText.repairAccents("rock'n'roll, x´y"))
+        assertEquals("sin cambios", SupertonicText.repairAccents("sin cambios"))
+    }
+}

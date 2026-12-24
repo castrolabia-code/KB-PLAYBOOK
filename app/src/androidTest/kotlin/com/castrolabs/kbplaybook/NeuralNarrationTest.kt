@@ -243,6 +243,39 @@ class NeuralNarrationTest {
         assertTrue("hay audio con ambas formas", parts.size == 2 && parts.values.all { it.isNotEmpty() })
     }
 
+    /**
+     * Fase 9.2: pausas donde no hay signos. sherpa-onnx corta a los 300 caracteres en un espacio y mete 0,3 s de silencio
+     * (más un punto). Oración sintética de más de 300 caracteres sin comas, con el límite por defecto y con el de la app.
+     */
+    @Test
+    fun c4_oracionLargaSinPausaInventadaConSupertonicM1(): Unit = runBlocking {
+        val stPack = VoiceCatalog.pack("supertonic-3-int8")!!
+        installer.install(stPack)
+        val m1 = VoiceCatalog.voice("supertonic-m1")!!
+        val engine = SherpaOnnxEngine(installer)
+        assertTrue(engine.selectVoice(with(SherpaOnnxEngine) { m1.toDescriptor() }))
+        val text = "Cuando el tren salió de la estación todavía era de noche y los pasajeros que viajaban hacia el sur " +
+            "miraban por la ventanilla los campos oscuros que se extendían hasta el horizonte mientras el guarda recorría " +
+            "los vagones pidiendo los boletos con una linterna pequeña que apenas alcanzaba para leer los números impresos " +
+            "en el papel arrugado que cada uno sacaba del bolsillo del abrigo."
+        assertTrue("la oración de prueba supera los 300 caracteres", text.length > 300)
+        val lines = mutableListOf("caracteres=${text.length}")
+        val out = mutableMapOf<String, Long>()
+        for ((label, maxLen) in listOf("sherpa_300" to null, "app_${com.castrolabs.kbplaybook.engine.tts.neural.SupertonicText.MAX_LEN}" to com.castrolabs.kbplaybook.engine.tts.neural.SupertonicText.MAX_LEN)) {
+            engine.supertonicMaxLen = maxLen
+            val f = engine.synthesizeToFile(SpeakRequest("st-largo-$label", text), SynthesisParams(), File(root, "largo-$label.wav")).getOrThrow()
+            val (pcm, sr) = WavWriter.readMono16(f)
+            val pause = longestInnerSilenceMs(pcm, sr)
+            out[label] = pause
+            lines += "limite=$label pausa_interna_max_ms=$pause audio_ms=${pcm.size * 1000L / sr}"
+            androidx.test.services.storage.TestStorage().openOutputFile("oracion_larga_m1_$label.wav").use { w -> f.inputStream().use { it.copyTo(w) } }
+        }
+        engine.shutdown()
+        Evidence.text("oracion_larga_supertonic_m1.txt", lines.joinToString("\n") + "\n")
+        // Con el límite de sherpa-onnx se espera el silencio insertado (300 ms); con el de la app, ninguna pausa así.
+        assertTrue("con el límite de la app no debe haber un silencio de 0,3 s (${out.values})", out.values.last() < 250)
+    }
+
     /** Silencio más largo entre el primer y el último sonido (ventanas de 10 ms con amplitud máxima < 0,02). */
     private fun longestInnerSilenceMs(pcm: FloatArray, sr: Int): Long {
         val win = sr / 100

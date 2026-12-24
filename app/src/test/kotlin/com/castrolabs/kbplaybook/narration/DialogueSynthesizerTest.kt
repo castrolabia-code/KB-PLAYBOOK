@@ -28,12 +28,13 @@ class DialogueSynthesizerTest {
         val s = DialogueSynthesizer(narrator, dialogue)
         val out = Files.createTempFile("dlg", ".wav").toFile()
         s.synthesizeSpans(listOf(SpeechSpan("Hola", true), SpeechSpan("dijo", false)), out, 0).getOrThrow()
-        assertEquals(listOf("Hola"), dialogue.said)
+        // Tramo intermedio sin puntuación: coma de continuación (Fase 9.2), no el punto que agrega Supertonic.
+        assertEquals(listOf("Hola,"), dialogue.said)
         assertEquals(listOf("dijo"), narrator.said)
         val (pcm, rate) = WavWriter.readMono16(out)
         assertEquals(22_050, rate)
         val gap = rate * DialogueSynthesizer.GAP_MS / 1000
-        assertEquals(rate / 10 * 8 + gap, pcm.size)
+        assertEquals(rate / 10 * 9 + gap, pcm.size) // el tono de prueba dura 0,1 s por carácter: "Hola," + "dijo"
         assertEquals(0.5f, pcm[10], 1e-3f)
         assertEquals(0.1f, pcm[pcm.size - 10], 1e-3f)
         assertTrue(out.parentFile!!.listFiles()!!.none { it.name.startsWith(out.name + ".part") })

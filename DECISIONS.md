@@ -454,3 +454,13 @@ archivo sigue en la caché). No hay medición en el teléfono, así que Voice La
 en cola y pausas por falta de audio. (2) El texto normalizado ya era correcto; la pausa la hace Supertonic en "y". Solo
 para Supertonic en español se envía la grafía simple de 31–99 que admite la Ortografía de la RAE (2010):
 "cuarentaicinco", "treintaidós", "cincuentaiún". El texto mostrado no cambia y solo se regeneran esos fragmentos.
+
+**Ampliación (2026-12-24): pausas sin signos y acentuación.** El propietario informó pausas de coma o punto donde el
+texto no tiene signos y errores de acento. Revisado el código de sherpa-onnx 1.13.6 (`offline-tts-supertonic-impl.cc`,
+`text-utils.cc`, `offline-tts-supertonic-unicode-processor.cc`): `ChunkText` parte el texto a los 300 caracteres en el
+último espacio e inserta 0,3 s de silencio, y `PreprocessText` agrega "." a todo trozo que no termina en puntuación. Se
+pasa `max_len=1000` (los fragmentos del plan miden hasta 400) y los fragmentos que no cierran la oración (cortes de
+oraciones largas, oraciones partidas entre párrafos, incisos de diálogo) se sintetizan con coma final y sin pausa de
+párrafo. No se cambió la segmentación del plan, para no mover posiciones guardadas, marcadores ni resaltados. Acento:
+Supertonic es grafémico y no acepta fonemas; la app solo puede corregir texto (tildes sueltas de PDF). Para palabras
+concretas mal acentuadas está el diccionario de pronunciación; se piden ejemplos al propietario antes de otra cosa.

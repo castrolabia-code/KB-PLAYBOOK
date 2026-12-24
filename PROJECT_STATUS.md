@@ -11,7 +11,8 @@
 
 ## Correcciones tras la 9.1 (2026-12-23, D-037)
 Pausas largas tras ~35 min (cola del reproductor sin límite, KI-052) y pausa en años compuestos con Supertonic (KI-053):
-**implementadas**, verificación en CI pendiente; confirmación en el teléfono pendiente del propietario.
+**implementadas** y probadas en CI (51407151047). Pausas de puntuación donde no hay signos (KI-054): **implementado**,
+CI pendiente. Acentuación (KI-055): límite del modelo; se piden ejemplos al propietario. Todo pendiente de confirmar en el teléfono.
 
 ## Fase 9.1 (2026-12-21) — **CERRADA**
 Cerrada el 2026-12-21 con la aceptación explícita del propietario ("Cerrar fase 9.1") tras la CI 50777248986 en verde

@@ -1,5 +1,7 @@
 package com.castrolabs.kbplaybook.narration
 
+import com.castrolabs.kbplaybook.engine.text.SentenceContinuation
+
 import com.castrolabs.kbplaybook.engine.cache.AudioCacheKey
 import com.castrolabs.kbplaybook.engine.cache.AudioSegmentCache
 import com.castrolabs.kbplaybook.engine.cache.WavWriter
@@ -30,6 +32,8 @@ class SegmentRenderer(
     private val bookId: String,
 ) {
     fun pauseAfter(plan: List<PreparedSegment>, i: Int): Int {
+        // Oración que sigue en el próximo fragmento: sin pausa de párrafo (Fase 9.2).
+        if (SentenceContinuation.continues(plan, i)) return 0
         val seg = plan[i]
         val endsParagraph = i == plan.lastIndex || plan[i + 1].paragraphIndex != seg.paragraphIndex ||
             plan[i + 1].position.chapterIndex != seg.position.chapterIndex
@@ -44,6 +48,8 @@ class SegmentRenderer(
             voiceId = synthesizer.voiceKey,
             modelVersion = synthesizer.modelVersion,
             synthesisParams = "p=${params.pitch};s=${params.speechRate};pause=${pauseAfter(plan, i)}" +
+                (if (SentenceContinuation.continues(plan, i)) ";cont1" else "") +
+                (if (synthesizer is DialogueSynthesizer) ";sp1" else "") +
                 synthesizer.cacheSuffix(seg.text).let { if (it.isEmpty()) "" else ";$it" },
             position = seg.position,
         )
@@ -60,9 +66,16 @@ class SegmentRenderer(
         val tmp = withContext(Dispatchers.IO) { cache.tempFileFor(key) }
         val t0 = System.nanoTime()
         val cpu0 = android.os.Process.getElapsedCpuTime()
+        val continues = SentenceContinuation.continues(plan, i)
         val synth = (synthesizer as? DialogueSynthesizer)
-            ?.synthesizeSpans(com.castrolabs.kbplaybook.engine.text.DialogueSplitter.spansFor(plan, i), tmp, pauseAfter(plan, i))
-            ?: synthesizer.synthesize(plan[i].text, tmp, pauseAfter(plan, i))
+            ?.synthesizeSpans(
+                com.castrolabs.kbplaybook.engine.text.DialogueSplitter.spansFor(plan, i).let { spans ->
+                    if (!continues || spans.isEmpty()) spans
+                    else spans.dropLast(1) + spans.last().copy(text = SentenceContinuation.mark(spans.last().text))
+                },
+                tmp, pauseAfter(plan, i),
+            )
+            ?: synthesizer.synthesize(if (continues) SentenceContinuation.mark(plan[i].text) else plan[i].text, tmp, pauseAfter(plan, i))
         return withContext(Dispatchers.IO) {
             runCatching {
                 synth.getOrThrow()

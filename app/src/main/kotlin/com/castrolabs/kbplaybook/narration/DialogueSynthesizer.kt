@@ -29,7 +29,9 @@ class DialogueSynthesizer(
             spans.forEachIndexed { k, s ->
                 val part = File(target.parentFile, "${target.name}.part$k.wav")
                 try {
-                    (if (s.dialogue) dialogue else narrator).synthesize(s.text, part, 0).getOrThrow()
+                    // Un tramo intermedio sin puntuación (inciso con raya) no es fin de oración: coma, no punto.
+                    val text = if (k < spans.lastIndex) com.castrolabs.kbplaybook.engine.text.SentenceContinuation.mark(s.text) else s.text
+                    (if (s.dialogue) dialogue else narrator).synthesize(text, part, 0).getOrThrow()
                     val (pcm, r) = WavWriter.readMono16(part)
                     check(rate == 0 || r == rate) { "Las voces de narrador y diálogo tienen frecuencias distintas ($rate y $r Hz)" }
                     rate = r
