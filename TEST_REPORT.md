@@ -122,6 +122,14 @@ previas, corregidas: una expectativa mal escrita en la prueba nueva y `DialogueS
 sin la coma de continuación que ahora se agrega a propósito. Emulador: `NeuralNarrationTest.c4_oracionLargaSinPausaInventadaConSupertonicM1`
 (próxima CI).
 
+### CI 51557476092 (pausas sin signos): API 29 y 35 rojo en `c4` (la medición mostró algo más)
+Oración sintética de 383 caracteres sin comas, M1. Pausa interna máxima: límite de sherpa-onnx (300) **1340 ms**
+(API 35) / 910 ms (API 29); con `max_len` 1000: 390 / 420 ms. El silencio insertado por el corte desapareció, pero
+`silencedetect` sobre el mp3 mostró que el propio modelo hace pausas de 0,3–0,4 s cada 2–4 s de habla sin ningún signo
+(9 en esa oración). La prueba falló porque exigía < 250 ms. Se agregó `PauseShaper` (acorta a 120 ms las pausas internas
+que exceden la cantidad de signos del texto, conserva las más largas, que caen en los signos) y la prueba mide ahora
+tres configuraciones más una oración con comas. Local: `PauseShaperTest` 3/3, resto salida 0.
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.

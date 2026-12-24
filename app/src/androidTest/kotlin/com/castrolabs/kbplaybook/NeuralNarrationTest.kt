@@ -261,8 +261,10 @@ class NeuralNarrationTest {
         assertTrue("la oración de prueba supera los 300 caracteres", text.length > 300)
         val lines = mutableListOf("caracteres=${text.length}")
         val out = mutableMapOf<String, Long>()
-        for ((label, maxLen) in listOf("sherpa_300" to null, "app_${com.castrolabs.kbplaybook.engine.tts.neural.SupertonicText.MAX_LEN}" to com.castrolabs.kbplaybook.engine.tts.neural.SupertonicText.MAX_LEN)) {
-            engine.supertonicMaxLen = maxLen
+        val maxLen = com.castrolabs.kbplaybook.engine.tts.neural.SupertonicText.MAX_LEN
+        for ((label, cfg) in listOf("sherpa_300" to (null to false), "max_len_$maxLen" to (maxLen to false), "app" to (maxLen to true))) {
+            engine.supertonicMaxLen = cfg.first
+            engine.shapePauses = cfg.second
             val f = engine.synthesizeToFile(SpeakRequest("st-largo-$label", text), SynthesisParams(), File(root, "largo-$label.wav")).getOrThrow()
             val (pcm, sr) = WavWriter.readMono16(f)
             val pause = longestInnerSilenceMs(pcm, sr)
@@ -270,10 +272,17 @@ class NeuralNarrationTest {
             lines += "limite=$label pausa_interna_max_ms=$pause audio_ms=${pcm.size * 1000L / sr}"
             androidx.test.services.storage.TestStorage().openOutputFile("oracion_larga_m1_$label.wav").use { w -> f.inputStream().use { it.copyTo(w) } }
         }
-        engine.shutdown()
         Evidence.text("oracion_larga_supertonic_m1.txt", lines.joinToString("\n") + "\n")
-        // Con el límite de sherpa-onnx se espera el silencio insertado (300 ms); con el de la app, ninguna pausa así.
-        assertTrue("con el límite de la app no debe haber un silencio de 0,3 s (${out.values})", out.values.last() < 250)
+        // Sin signos en el texto, la app no debe dejar pausas de 0,25 s o más (antes: 1,35 s del corte y 0,3–0,4 s del modelo).
+        assertTrue("con la app no debe quedar un silencio de 0,25 s (${out})", out.getValue("app") < 250)
+        // Una oración con comas conserva sus pausas de coma.
+        engine.supertonicMaxLen = maxLen; engine.shapePauses = true
+        val comma = "Llegó a la casa, abrió la puerta y, sin decir una palabra, se sentó junto a la ventana."
+        val fc = engine.synthesizeToFile(SpeakRequest("st-comas", comma), SynthesisParams(), File(root, "comas.wav")).getOrThrow()
+        val (pc, src) = WavWriter.readMono16(fc)
+        Evidence.text("oracion_comas_supertonic_m1.txt", "texto=$comma\npausa_interna_max_ms=${longestInnerSilenceMs(pc, src)}\n")
+        androidx.test.services.storage.TestStorage().openOutputFile("oracion_comas_m1_app.wav").use { w -> fc.inputStream().use { it.copyTo(w) } }
+        engine.shutdown()
     }
 
     /** Silencio más largo entre el primer y el último sonido (ventanas de 10 ms con amplitud máxima < 0,02). */

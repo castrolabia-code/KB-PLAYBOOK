@@ -11,6 +11,8 @@
 - **Pausas donde no hay signos (Supertonic):** los fragmentos llegan enteros al modelo (antes se partían a los 300
   caracteres con 0,3 s de silencio); los cortes de oración y las oraciones partidas entre párrafos llevan coma de
   continuación, no el punto que agregaba el motor, ni pausa de párrafo.
+- **Pausas que inventa la voz (Supertonic):** en oraciones largas el modelo hacía silencios de 0,3–0,4 s sin ningún
+  signo; ahora se acortan, y se conservan las pausas de los signos reales. El audio de Supertonic se regenera una vez.
 - **Tildes sueltas de PDF:** «accio´n», «nin˜o» se leen «acción», «niño».
 
 ### Fase 9.1 — calor, números, eficiencia de voces y controles del lector (2026-12-21, D-036) — **cerrada**

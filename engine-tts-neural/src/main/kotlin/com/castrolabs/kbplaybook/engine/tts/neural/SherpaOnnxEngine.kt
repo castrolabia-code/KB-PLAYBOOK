@@ -3,6 +3,7 @@ package com.castrolabs.kbplaybook.engine.tts.neural
 import com.castrolabs.kbplaybook.core.model.EngineCapabilities
 import com.castrolabs.kbplaybook.core.model.EngineKind
 import com.castrolabs.kbplaybook.core.model.VoiceDescriptor
+import com.castrolabs.kbplaybook.engine.cache.PauseShaper
 import com.castrolabs.kbplaybook.engine.cache.WavWriter
 import com.castrolabs.kbplaybook.engine.tts.NarrationEvent
 import com.castrolabs.kbplaybook.engine.tts.SpeakRequest
@@ -207,7 +208,11 @@ class SherpaOnnxEngine(
                 }
                 val synthMs = (System.nanoTime() - t0) / 1_000_000
                 val cpuMs = android.os.Process.getElapsedCpuTime() - cpu0
-                val samples = audio.samples
+                val samples = audio.samples.let { raw ->
+                    if (pack.family == ModelFamily.SUPERTONIC && shapePauses && raw.isNotEmpty())
+                        PauseShaper.shape(raw, audio.sampleRate, keep = PauseShaper.punctuationPauses(request.text)).samples
+                    else raw
+                }
                 check(samples.isNotEmpty()) { "El motor no generó audio" }
                 WavWriter.writeMono16(target, samples, audio.sampleRate, trailingSilenceMs)
                 lastStats = SynthesisStats(synthMs, samples.size * 1000L / audio.sampleRate, cpuMs, numThreads, allowSpinning, loadMs)
@@ -235,6 +240,9 @@ class SherpaOnnxEngine(
     /** Grafía simple de los números compuestos para Supertonic (Fase 9.2). Solo las pruebas comparativas la apagan. */
     @Volatile var joinCompoundTens: Boolean = true
 
+    /** Acorta las pausas que Supertonic inventa sin signo en el texto ([PauseShaper]). Solo las pruebas la apagan. */
+    @Volatile var shapePauses: Boolean = true
+
     /** `max_len` de Supertonic ([SupertonicText.MAX_LEN]); null usa el de sherpa-onnx (solo para pruebas comparativas). */
     @Volatile var supertonicMaxLen: Int? = SupertonicText.MAX_LEN
 
@@ -247,7 +255,9 @@ class SherpaOnnxEngine(
         ) "st${SupertonicText.VERSION}" else ""
 
     fun modelVersionFor(v: NeuralVoice): String =
-        (VoiceCatalog.pack(v.packId)?.modelVersion ?: "desconocido") + (v.referenceFingerprint?.let { "+ref:$it" } ?: "")
+        (VoiceCatalog.pack(v.packId)?.modelVersion ?: "desconocido") + (v.referenceFingerprint?.let { "+ref:$it" } ?: "") +
+            // Las pausas acortadas cambian todo el audio de Supertonic: se regenera una vez.
+            (if (shapePauses && VoiceCatalog.pack(v.packId)?.family == ModelFamily.SUPERTONIC) "+ps1" else "")
 
     private fun ensureLoaded(v: NeuralVoice): OfflineTts {
         if (loadedPackId == v.packId && tts != null) return tts!!
