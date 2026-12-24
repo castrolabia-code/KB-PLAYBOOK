@@ -130,6 +130,12 @@ Oración sintética de 383 caracteres sin comas, M1. Pausa interna máxima: lím
 que exceden la cantidad de signos del texto, conserva las más largas, que caen en los signos) y la prueba mide ahora
 tres configuraciones más una oración con comas. Local: `PauseShaperTest` 3/3, resto salida 0.
 
+### CI 51564626305 (PauseShaper): **todo en verde**
+Oración de 383 caracteres sin comas, M1, pausa interna máxima (API 29 / API 35): límite de sherpa-onnx 1130 / 1140 ms →
+`max_len` 1000: 330 / 400 ms → app (además `PauseShaper`): **210 / 160 ms**. Oración con tres comas: conserva pausas de
+320 / 390 ms en las comas. Años: grafía simple 70–130 ms. Audios: `oracion_larga_m1_sherpa_300.mp3`,
+`oracion_larga_m1_app.mp3`, `oracion_comas_m1_app.mp3`. Juicio de oído en el teléfono: pendiente del propietario.
+
 ### Requieren el teléfono del propietario (no se dan por aprobadas)
 Temperatura y batería con M1 (narración larga, pausa, pantalla apagada), "Medir en este teléfono" en el S23 FE y
 escucha de la pronunciación de números con M1 en el parlante del teléfono.
