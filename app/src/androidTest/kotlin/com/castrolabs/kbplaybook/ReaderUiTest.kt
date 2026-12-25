@@ -37,6 +37,22 @@ import java.util.zip.ZipOutputStream
 /** Lector tipo libro: pasar hojas, marcador, resaltado con nota, búsqueda, tamaño de letra, posición guardada, escuchar desde aquí y PDF con páginas originales. Datos sintéticos. */
 @RunWith(AndroidJUnit4::class)
 class ReaderUiTest {
+    companion object {
+        /** Capturas del lector en español latinoamericano (Android 13+, idioma por app), como las de SmokeTest. */
+        @org.junit.BeforeClass @JvmStatic
+        fun idiomaEspanol() = setLocales("es-419")
+
+        @org.junit.AfterClass @JvmStatic
+        fun restaurarIdioma() = setLocales("")
+
+        private fun setLocales(tags: String) {
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+                ctx.getSystemService(android.app.LocaleManager::class.java).applicationLocales = android.os.LocaleList.forLanguageTags(tags)
+            }
+        }
+    }
+
     @get:org.junit.Rule
     val compose = createAndroidComposeRule<MainActivity>()
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
